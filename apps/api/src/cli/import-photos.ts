@@ -1,10 +1,11 @@
 /**
- * Moves photos from folders into the photo store: each sub folder is named
- * after a trip and holds its photos, like libs/shared-assets/src/images/trips.
- * Every photo is converted like an upload (upright, at most 2000 px, WebP,
- * without metadata) and the trip's photo list is rewritten to match.
+ * Moves many photos at once into the photo store, for what would take long
+ * through the gallery's upload: each sub folder of a folder is named after a
+ * trip (like 2025-03-dakhla) and holds its photos. Every photo is converted
+ * like an upload (upright, at most 2000 px, WebP, without metadata) and the
+ * trip's photo list is rewritten to match.
  *
- *   docker compose run --rm -v ./libs/shared-assets/src/images/trips:/import:ro \
+ *   docker compose run --rm -v /path/to/trip-photos:/import:ro \
  *     api node apps/api/src/cli/import-photos.js /import
  *
  * Running it again does no harm: an imported photo keeps its name, so it is
