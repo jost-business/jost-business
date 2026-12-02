@@ -50,6 +50,9 @@ chmod 755 "$HOOK"
 #    method in /etc/letsencrypt/renewal/$DOMAIN.conf for every renewal after.
 "$CERTBOT" certonly --webroot -w "$WEBROOT" -d "$DOMAIN" --cert-name "$DOMAIN" \
   --force-renewal --non-interactive
+# The hooks in renewal-hooks/deploy only run for 'certbot renew', not for this
+# certonly: load the new certificate by hand this once
+"$HOOK"
 
 # 4. Try a renewal without saving anything
 "$CERTBOT" renew --dry-run
