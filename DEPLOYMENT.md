@@ -102,6 +102,7 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
 
 ### Or use Let's Encrypt (recommended for production)
 ```bash
+# First certificate only, before nginx runs; renewals use the webroot (see below)
 sudo certbot certonly --standalone -d jost.business
 sudo cp /etc/letsencrypt/live/jost.business/fullchain.pem /home/projects/jost-business/certs/cert.pem
 sudo cp /etc/letsencrypt/live/jost.business/privkey.pem /home/projects/jost-business/certs/key.pem
@@ -170,14 +171,28 @@ docker compose down -v
 
 ## SSL Certificate Auto-Renewal (Let's Encrypt)
 
-Create a cron job to renew certificates automatically:
+Renewal runs while nginx keeps port 80: certbot writes the challenge file into
+`/var/www/certbot`, which the nginx container serves (see `nginx.conf` and the
+nginx volumes in `docker-compose.yml`). A deploy hook reloads nginx after every
+renewal. Set it up once, after deploying:
 
 ```bash
-sudo crontab -e
-
-# Add this line:
-0 2 * * * certbot renew --quiet && cp /etc/letsencrypt/live/jost.business/fullchain.pem /home/projects/jost-business/certs/cert.pem && cp /etc/letsencrypt/live/jost.business/privkey.pem /home/projects/jost-business/certs/key.pem && docker-compose -f /home/projects/jost-business/docker-compose.yml restart nginx
+sudo ./scripts/setup-certbot-renew.sh
 ```
+
+It checks that nginx serves the webroot, switches the renewal to the webroot
+method, tries a dry run and installs a timer that checks twice a day.
+
+Check it later with:
+
+```bash
+sudo certbot certificates          # expiry date
+sudo certbot renew --dry-run       # would the next renewal work?
+systemctl list-timers | grep certbot
+```
+
+Do not use `certbot --standalone` for renewals: it needs port 80 itself, which
+nginx has, so it fails every time.
 
 ## Monitoring & Health Checks
 
