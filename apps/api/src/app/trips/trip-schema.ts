@@ -3,7 +3,7 @@
 // are written as ISO 8601 strings because of format: date-time.
 export const tripSchema = {
   type: 'object',
-  required: ['id', 'destination', 'startsAt', 'endsAt', 'photos', 'photoLabels', 'labelOrder'],
+  required: ['id', 'destination', 'startsAt', 'endsAt', 'photos', 'photoLabels', 'labelOrder', 'routeMap'],
   properties: {
     id: { type: 'string' },
     destination: { type: 'string' },
@@ -14,6 +14,8 @@ export const tripSchema = {
     photoLabels: { type: 'object', additionalProperties: { type: 'array', items: { type: 'string' } } },
     // The order of the labels' sections; labels not in it come after, A to Z
     labelOrder: { type: 'array', items: { type: 'string' } },
+    // File name of the route map of a road trip, next to its photos; null without one
+    routeMap: { type: ['string', 'null'] },
   },
 } as const;
 
@@ -25,7 +27,7 @@ export const idSchema = { type: 'string', pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', m
  * The labels come along as one JSON object per trip, only for photos the trip
  * still has.
  */
-export const TRIP_COLUMNS = `id, destination, starts_at AS "startsAt", ends_at AS "endsAt", photos, label_order AS "labelOrder",
+export const TRIP_COLUMNS = `id, destination, starts_at AS "startsAt", ends_at AS "endsAt", photos, label_order AS "labelOrder", route_map AS "routeMap",
   (SELECT coalesce(jsonb_object_agg(l.photo, l.labels), '{}'::jsonb)
      FROM (SELECT photo, array_agg(label ORDER BY lower(label)) AS labels
              FROM photo_labels

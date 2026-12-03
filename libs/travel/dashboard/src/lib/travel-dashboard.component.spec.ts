@@ -13,6 +13,7 @@ const trip = (id: string, destination: string, startsAt: string, endsAt: string)
   photos: [],
   photoLabels: {},
   labelOrder: [],
+  routeMap: null,
 });
 
 const TRIPS: TripDto[] = [

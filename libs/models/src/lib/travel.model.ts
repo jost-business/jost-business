@@ -6,6 +6,14 @@ export interface Trip {
   photos: Photo[];
   /** The order of the photo labels' sections; labels not in it come after, A to Z. */
   labelOrder: string[];
+  /** A picture of a road trip's route, shown above its photos; null for other trips. */
+  routeMap: RouteMap | null;
+}
+
+/** The route map of a road trip, served by the API like the photos. */
+export interface RouteMap {
+  name: string;
+  url: string;
 }
 
 /** A trip photo, served by the API. */
@@ -32,6 +40,8 @@ export interface TripDto {
   photoLabels: Record<string, string[]>;
   /** The order of the photo labels' sections. */
   labelOrder: string[];
+  /** File name of the route map, next to the photos; null for trips without one. */
+  routeMap: string | null;
 }
 
 /**

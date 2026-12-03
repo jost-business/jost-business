@@ -16,6 +16,7 @@ const PAST: TripDto = {
   photos: [],
   photoLabels: {},
   labelOrder: [],
+  routeMap: null,
 };
 const NEXT: TripDto = {
   id: 'next',
@@ -25,6 +26,7 @@ const NEXT: TripDto = {
   photos: [],
   photoLabels: {},
   labelOrder: [],
+  routeMap: null,
 };
 const TRIPS = [NEXT, PAST];
 const nextStart = Date.parse(NEXT.startsAt);

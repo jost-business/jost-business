@@ -13,6 +13,7 @@ const LISBON: TripDto = {
   photos: [],
   photoLabels: {},
   labelOrder: [],
+  routeMap: null,
 };
 
 describe('TripEditorComponent', () => {
@@ -136,6 +137,7 @@ describe('TripEditorComponent', () => {
       to: new Date(LISBON.endsAt),
       photos: [],
       labelOrder: [],
+      routeMap: null,
     });
 
     await expect.element(field('Id')).toHaveValue('2027-03-lisbon');

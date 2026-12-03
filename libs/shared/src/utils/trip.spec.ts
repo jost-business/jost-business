@@ -21,6 +21,7 @@ const trip: Trip = {
   to: new Date(2030, 5, 10, 8, 0),
   photos: [],
   labelOrder: [],
+  routeMap: null,
 };
 const start = trip.from.getTime();
 const end = trip.to.getTime();

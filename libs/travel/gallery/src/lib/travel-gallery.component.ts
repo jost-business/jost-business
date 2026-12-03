@@ -3,10 +3,10 @@ import { formatDate } from '@angular/common';
 import { type CdkDragDrop, CdkDrag, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, concatMap, EMPTY, finalize, from, tap } from 'rxjs';
+import { catchError, concatMap, EMPTY, finalize, from, type Observable, tap } from 'rxjs';
 import type { Photo, PhotoLabelChange, Trip } from '@jost/models';
 import { AuthStore, TripsStore, tripCity } from '@jost/shared';
-import { PhotoGalleryComponent, TripDetailCardComponent } from '@jost/travel/ui';
+import { PhotoGalleryComponent, RouteMapComponent, TripDetailCardComponent } from '@jost/travel/ui';
 
 /**
  * Whether a dropped file is a photo. iPhone photos (.heic) often come without
@@ -34,7 +34,7 @@ interface Album {
  */
 @Component({
   selector: 'jost-travel-gallery',
-  imports: [CdkDropList, CdkDrag, PhotoGalleryComponent, TripDetailCardComponent],
+  imports: [CdkDropList, CdkDrag, PhotoGalleryComponent, RouteMapComponent, TripDetailCardComponent],
   templateUrl: './travel-gallery.component.html',
   styleUrl: './travel-gallery.component.scss',
 })
@@ -243,6 +243,41 @@ export class TravelGalleryComponent {
           ),
         ),
         finalize(() => this.upload.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
+  }
+
+  /** While the route map is being saved or removed. */
+  protected readonly routeMapBusy = signal(false);
+
+  protected routeMapChosen(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) this.setRouteMap(file);
+  }
+
+  /** A trip with a route map is a road trip: the map shows above its photos. */
+  protected setRouteMap(file: File): void {
+    const trip = this.selectedTrip();
+    if (trip) this.changeRouteMap(this.store.uploadRouteMap(trip.id, file), 'The route map could not be saved');
+  }
+
+  protected removeRouteMap(): void {
+    const trip = this.selectedTrip();
+    if (!trip || !confirm('Remove the route map? This cannot be undone.')) return;
+    this.changeRouteMap(this.store.deleteRouteMap(trip.id), 'The route map could not be removed');
+  }
+
+  private changeRouteMap(change: Observable<Trip>, failure: string): void {
+    if (this.routeMapBusy()) return;
+    this.problems.set([]);
+    this.routeMapBusy.set(true);
+    change
+      .pipe(
+        tap({ error: (error: unknown) => this.report(`${failure}: ${this.describe(error)}`, error) }),
+        catchError(() => EMPTY),
+        finalize(() => this.routeMapBusy.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();

@@ -15,6 +15,7 @@ const trip = (id: string, destination: string, startsAt: string, endsAt: string,
   photos,
   photoLabels: {},
   labelOrder: [],
+  routeMap: null,
 });
 
 const TRIPS: TripDto[] = [
@@ -216,6 +217,69 @@ describe('TravelGalleryComponent', () => {
         await expect.element(page.getByText(/^The new order could not be saved/)).toBeVisible();
         expect(photoSources()).toEqual([expect.stringContaining('a.jpg'), expect.stringContaining('b.jpg')]);
       });
+    });
+  });
+
+  describe('route map', () => {
+    const peru = TRIPS[1];
+    const withMap: TripDto = { ...peru, routeMap: 'route-1.webp' };
+    const map = () => page.getByRole('img', { name: /Map of the road trip/ });
+
+    it('shows the route above the photos of a road trip only', async () => {
+      await open('2030-03-peru', false, undefined, [withMap, TRIPS[2]]);
+
+      await expect.element(page.getByText('Road Trip')).toBeVisible();
+      await expect.element(map().first()).toHaveAttribute('src', '/api/photos/2030-03-peru/route-1.webp');
+      expect(page.getByRole('button', { name: 'Replace' }).elements()).toHaveLength(0);
+    });
+
+    it('has no route tile for a trip without a map', async () => {
+      await open('2030-03-peru');
+
+      await expect.element(page.getByRole('heading', { name: 'Lima, Peru' })).toBeVisible();
+      expect(page.getByText('Road Trip').elements()).toHaveLength(0);
+    });
+
+    it('shows the map larger in a dialog and closes it again', async () => {
+      await open('2030-03-peru', false, undefined, [withMap]);
+
+      await page.getByRole('button', { name: 'Show the route map larger' }).click();
+      await expect.element(page.getByRole('dialog', { name: 'Route map' })).toBeVisible();
+      await page.getByRole('button', { name: 'Close map' }).click();
+      await expect.element(page.getByRole('dialog', { name: 'Route map' })).not.toBeInTheDocument();
+    });
+
+    it('lets a logged-in user add a map, which makes it a road trip', async () => {
+      await open('2030-03-peru', true);
+
+      await userEvent.upload(page.getByLabelText('Add route map'), new File(['map'], 'route.png', { type: 'image/png' }));
+
+      const upload = await nextRequest('PUT', '/api/trips/2030-03-peru/route-map');
+      expect((upload.request.body as FormData).get('map')).toBeInstanceOf(File);
+      upload.flush(withMap);
+      await expect.element(page.getByText('Road Trip')).toBeVisible();
+      expect(page.getByLabelText('Add route map').elements()).toHaveLength(0);
+    });
+
+    it('removes the map after asking', async () => {
+      await open('2030-03-peru', true, undefined, [withMap]);
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+      await page.getByRole('button', { name: 'Remove' }).click();
+
+      (await nextRequest('DELETE', '/api/trips/2030-03-peru/route-map')).flush(peru);
+      await expect.element(page.getByText('Road Trip')).not.toBeInTheDocument();
+      await expect.element(page.getByLabelText('Add route map')).toBeInTheDocument();
+      confirm.mockRestore();
+    });
+
+    it('says so when the map cannot be saved', async () => {
+      await open('2030-03-peru', true);
+
+      await userEvent.upload(page.getByLabelText('Add route map'), new File(['x'], 'route.txt', { type: 'image/png' }));
+      (await nextRequest('PUT', '/api/trips/2030-03-peru/route-map')).flush(null, { status: 415, statusText: 'Unsupported Media Type' });
+
+      await expect.element(page.getByRole('alert')).toHaveTextContent('The route map could not be saved: this is not an image the server can read.');
     });
   });
 

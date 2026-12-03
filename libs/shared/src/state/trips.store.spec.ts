@@ -14,6 +14,7 @@ const trip = (id: string, startsAt: string, endsAt: string): TripDto => ({
   photos: [],
   photoLabels: {},
   labelOrder: [],
+  routeMap: null,
 });
 
 // Deliberately not sorted: the store must order them itself

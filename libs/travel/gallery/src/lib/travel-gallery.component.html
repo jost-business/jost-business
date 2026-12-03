@@ -24,6 +24,11 @@
     @if (selectedTrip(); as trip) {
       <jost-trip-detail-card [trip]="trip" />
 
+      @if (trip.routeMap; as map) {
+        <jost-route-map [map]="map" [destination]="trip.destination" [editable]="editable()" [busy]="routeMapBusy()"
+                        (replaceRequested)="setRouteMap($event)" (removeRequested)="removeRouteMap()" />
+      }
+
       @if (editable()) {
         <!-- A label around the hidden file input: click or keyboard opens the file picker -->
         <label class="upload" [class.dragging]="dragging()" [class.busy]="upload()"
@@ -37,6 +42,16 @@
             <span><strong>Add photos</strong> – choose them or drop them here</span>
           }
         </label>
+        @if (!trip.routeMap) {
+          <div class="photo-tools">
+            <label class="tool-button route-add" [class.busy]="routeMapBusy()">
+              <input #routeInput type="file" accept="image/*,.heic,.heif" class="upload-input" [disabled]="routeMapBusy()"
+                     (change)="routeMapChosen(routeInput)" />
+              {{ routeMapBusy() ? 'Saving the route map…' : 'Add route map' }}
+            </label>
+            <span class="hint">For a road trip: a picture of the route, shown above the photos.</span>
+          </div>
+        }
         @for (problem of problems(); track $index) {
           <p class="problem" role="alert">{{ problem }}</p>
         }

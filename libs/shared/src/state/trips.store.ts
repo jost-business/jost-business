@@ -213,6 +213,25 @@ export const TripsStore = signalStore(
       });
     },
 
+    /**
+     * Sets the route map of a trip (needs a login) once subscribed to, which
+     * makes it a road trip; an earlier map is replaced.
+     */
+    uploadRouteMap(tripId: string, file: File): Observable<Trip> {
+      const body = new FormData();
+      body.append('map', file);
+      return store._http
+        .put<TripDto>(`${store._apiBaseUrl}/trips/${tripId}/route-map`, body)
+        .pipe(map(dto => upsert(store._tripsResource, dto, store._apiBaseUrl)));
+    },
+
+    /** Takes the route map off a trip (needs a login) once subscribed to. */
+    deleteRouteMap(tripId: string): Observable<Trip> {
+      return store._http
+        .delete<TripDto>(`${store._apiBaseUrl}/trips/${tripId}/route-map`)
+        .pipe(map(dto => upsert(store._tripsResource, dto, store._apiBaseUrl)));
+    },
+
     /** Deletes a photo of a trip (needs a login) once subscribed to. */
     deletePhoto(tripId: string, photoName: string): Observable<Trip> {
       return store._http
@@ -238,15 +257,17 @@ function toTrips(raw: unknown, apiBaseUrl: string): Trip[] {
 
 /** The API sends photo names; the photos themselves are at /photos/<trip>/<name>. */
 function toTrip(dto: TripDto, apiBaseUrl: string): Trip {
+  const url = (name: string) => `${apiBaseUrl}/photos/${encodeURIComponent(dto.id)}/${encodeURIComponent(name)}`;
   return {
     id: dto.id,
     destination: dto.destination,
     from: new Date(dto.startsAt),
     to: new Date(dto.endsAt),
     labelOrder: dto.labelOrder,
+    routeMap: dto.routeMap ? { name: dto.routeMap, url: url(dto.routeMap) } : null,
     photos: dto.photos.map(name => ({
       name,
-      url: `${apiBaseUrl}/photos/${encodeURIComponent(dto.id)}/${encodeURIComponent(name)}`,
+      url: url(name),
       labels: dto.photoLabels[name] ?? [],
     })),
   };

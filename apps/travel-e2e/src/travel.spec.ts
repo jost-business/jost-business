@@ -45,19 +45,35 @@ test.describe('travel app', () => {
     await expect(page.getByRole('row', { name: /Lima/ })).toBeVisible();
   });
 
-  test('deep-links to a trip page with its own content and a deferred gallery', async ({ page }) => {
+  test('sends an old trip link to the gallery, with the route of a road trip above the photos', async ({ page }) => {
+    await page.route('**/api/trips', route =>
+      route.fulfill({ json: TRIPS.map(trip => (trip.id === '2025-10-turkey' ? { ...trip, routeMap: 'route-1.webp' } : trip)) }),
+    );
+    // A landscape picture with a line on it, like a map with the route
+    await page.route('**/api/photos/2025-10-turkey/route-1.webp', route =>
+      route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#cfe3d6"/><path d="M150 700 C 500 200, 900 800, 1450 250" stroke="#ff765f" stroke-width="14" fill="none"/></svg>',
+      }),
+    );
     await page.goto('/trip/2025-10-turkey');
 
+    await expect(page).toHaveURL(/\/gallery\?trip=2025-10-turkey$/);
     await expect(page.getByRole('heading', { name: 'Alanya, Turkey' })).toBeVisible();
     await expect(page.getByText('Road Trip')).toBeVisible();
-
-    await page.locator('.gallery-placeholder, .photo-gallery').first().scrollIntoViewIfNeeded();
     await expect(page.getByRole('button', { name: /Open photo/ })).toHaveCount(3);
 
-    await page.getByRole('button', { name: 'Open photo 2' }).click();
-    await expect(page.locator('.lightbox-image')).toBeVisible();
+    await page.getByRole('button', { name: 'Show the route map larger' }).click();
+    await expect(page.getByRole('dialog', { name: 'Route map' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.lightbox-image')).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Route map' })).toBeHidden();
+  });
+
+  test('has no route for a trip that is not a road trip', async ({ page }) => {
+    await page.goto('/gallery?trip=2025-10-turkey');
+
+    await expect(page.getByRole('heading', { name: 'Alanya, Turkey' })).toBeVisible();
+    await expect(page.getByText('Road Trip')).toBeHidden();
   });
 
   test('says so for a trip that does not exist', async ({ page }) => {

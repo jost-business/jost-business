@@ -1,4 +1,5 @@
-import { Route } from '@angular/router';
+import { inject } from '@angular/core';
+import { Route, Router } from '@angular/router';
 import { authGuard } from '@jost/shared';
 import { DashboardRouteComponent } from './dashboard-route.component';
 
@@ -46,20 +47,8 @@ export const TRAVEL_ROUTES: Route[] = [
     loadComponent: () => import('./trip-editor-route.component').then(m => m.TripEditorRouteComponent),
   },
   {
-    // A trip with its own page content. Static data binds to the same `id`
-    // input that the :id parameter fills on the generic route below.
-    path: 'trip/2025-10-turkey',
-    loadComponent: () => import('./trip-detail-route.component').then(m => m.TripDetailRouteComponent),
-    data: { id: '2025-10-turkey' },
-    children: [
-      {
-        path: '',
-        loadComponent: () => import('./trips/2025-10-turkey.component').then(m => m.Turkey2025Component),
-      },
-    ],
-  },
-  {
+    // Old links to a trip's own page: its photos are in the gallery now
     path: 'trip/:id',
-    loadComponent: () => import('./trip-detail-route.component').then(m => m.TripDetailRouteComponent),
+    redirectTo: ({ params }) => inject(Router).createUrlTree(['/gallery'], { queryParams: { trip: params['id'] } }),
   },
 ];

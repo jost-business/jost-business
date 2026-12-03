@@ -1,0 +1,24 @@
+<figure class="route">
+  <figcaption class="route-head">
+    <span class="route-kicker">Road Trip</span>
+    <span class="route-title">The route</span>
+    @if (editable()) {
+      <span class="route-tools">
+        <label class="route-tool" [class.disabled]="busy()">
+          <input #fileInput type="file" accept="image/*,.heic,.heif" class="route-input" [disabled]="busy()"
+                 (change)="fileChosen(fileInput)" />
+          Replace
+        </label>
+        <button type="button" class="route-tool" [disabled]="busy()" (click)="removeRequested.emit()">Remove</button>
+      </span>
+    }
+  </figcaption>
+  <button type="button" class="route-open" (click)="open()" aria-label="Show the route map larger">
+    <img class="route-image" [src]="map().url" [alt]="'Map of the road trip through ' + destination()" decoding="async" />
+  </button>
+</figure>
+
+<dialog #dialog class="route-dialog" aria-label="Route map" (click)="close()">
+  <button type="button" class="route-close" (click)="close()" aria-label="Close map">&times;</button>
+  <img class="route-dialog-image" [src]="map().url" [alt]="'Map of the road trip through ' + destination()" />
+</dialog>

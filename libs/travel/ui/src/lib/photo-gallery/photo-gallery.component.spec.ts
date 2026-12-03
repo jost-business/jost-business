@@ -11,6 +11,7 @@ const TRIP: Trip = {
   to: new Date('2030-03-08T10:00:00.000Z'),
   photos: ['a.webp', 'b.webp', 'c.webp'].map(name => ({ name, url: `/api/photos/2030-03-peru/${name}`, labels: [] })),
   labelOrder: [],
+  routeMap: null,
 };
 
 describe('PhotoGalleryComponent', () => {

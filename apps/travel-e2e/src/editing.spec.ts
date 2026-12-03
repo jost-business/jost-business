@@ -21,7 +21,7 @@ test('logs in, creates a trip and finds it in the gallery', async ({ page }) => 
   await page.route('**/api/trips', async route => {
     if (route.request().method() !== 'POST') return route.fulfill({ json: trips });
     const body: NewTripRequest = route.request().postDataJSON();
-    const trip: TripDto = { ...body, photos: [], photoLabels: {}, labelOrder: [] };
+    const trip: TripDto = { ...body, photos: [], photoLabels: {}, labelOrder: [], routeMap: null };
     trips.push(trip);
     return route.fulfill({ status: 201, json: trip });
   });

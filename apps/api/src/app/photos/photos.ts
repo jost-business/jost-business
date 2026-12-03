@@ -58,6 +58,11 @@ export function newPhotoName(): string {
   return `${randomBytes(8).toString('hex')}.webp`;
 }
 
+/** Like a photo name, but recognisable as a route map among the trip's files. */
+export function newRouteMapName(): string {
+  return `route-${newPhotoName()}`;
+}
+
 export function photoPath(tripId: string, name: string): string {
   return join(PHOTOS_DIR, tripId, name);
 }

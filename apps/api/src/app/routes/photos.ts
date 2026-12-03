@@ -1,6 +1,6 @@
-import { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { PhotoLabelChange, TripDto } from '@jost/models';
-import { deletePhotoFile, newPhotoName, PHOTO_NAME_PATTERN, savePhoto, toGalleryPhoto } from '../photos/photos';
+import { deletePhotoFile, newPhotoName, newRouteMapName, PHOTO_NAME_PATTERN, savePhoto, toGalleryPhoto } from '../photos/photos';
 import { idSchema, TRIP_COLUMNS, tripSchema } from '../trips/trip-schema';
 
 /**
@@ -24,17 +24,8 @@ export default async function (fastify: FastifyInstance) {
     const [exists] = await sql`SELECT 1 FROM trips WHERE id = ${id}`;
     if (!exists) return reply.notFound(`Trip ${id} does not exist`);
 
-    const file = await request.file();
-    if (!file) return reply.badRequest('Send the photo as multipart/form-data');
-    // Throws a 413 once the upload passes the size limit
-    const upload = await file.toBuffer();
-
-    let photo: Buffer;
-    try {
-      photo = await toGalleryPhoto(upload);
-    } catch {
-      return reply.unsupportedMediaType('This is not an image the server can read (JPEG, HEIC, PNG, WebP, AVIF, GIF or TIFF)');
-    }
+    const photo = await uploadedImage(request, reply);
+    if (!photo) return reply;
 
     const name = newPhotoName();
     await savePhoto(id, name, photo);
@@ -178,4 +169,79 @@ export default async function (fastify: FastifyInstance) {
     await deletePhotoFile(id, name);
     return trip;
   });
+  // The route map of a road trip: a picture of the route, shown above the
+  // photos. A new one replaces the old one, under a new name, so browsers that
+  // keep photos for good still fetch it.
+  fastify.put<{ Params: { id: string } }>('/trips/:id/route-map', {
+    preHandler: fastify.requireUser,
+    schema: {
+      params: { type: 'object', required: ['id'], properties: { id: idSchema } },
+      response: { 200: tripSchema },
+    },
+  }, async (request, reply) => {
+    const { id } = request.params;
+    const [exists] = await sql`SELECT 1 FROM trips WHERE id = ${id}`;
+    if (!exists) return reply.notFound(`Trip ${id} does not exist`);
+
+    const map = await uploadedImage(request, reply);
+    if (!map) return reply;
+
+    const name = newRouteMapName();
+    await savePhoto(id, name, map);
+    const [trip] = await sql<(TripDto & { previous: string | null })[]>`
+      UPDATE trips SET route_map = ${name}
+      FROM (SELECT route_map AS previous FROM trips WHERE id = ${id} FOR UPDATE) old
+      WHERE id = ${id}
+      RETURNING ${columns}, old.previous
+    `;
+    if (!trip) {
+      await deletePhotoFile(id, name);
+      return reply.notFound(`Trip ${id} does not exist`);
+    }
+    const { previous, ...saved } = trip;
+    // The new state is saved; a file left behind only takes space
+    if (previous) await deletePhotoFile(id, previous).catch(error => request.log.warn({ err: error }, 'Old route map not deleted'));
+    return saved;
+  });
+
+  fastify.delete<{ Params: { id: string } }>('/trips/:id/route-map', {
+    preHandler: fastify.requireUser,
+    schema: {
+      params: { type: 'object', required: ['id'], properties: { id: idSchema } },
+      response: { 200: tripSchema },
+    },
+  }, async (request, reply) => {
+    const { id } = request.params;
+    const [trip] = await sql<(TripDto & { previous: string | null })[]>`
+      UPDATE trips SET route_map = NULL
+      FROM (SELECT route_map AS previous FROM trips WHERE id = ${id} FOR UPDATE) old
+      WHERE id = ${id}
+      RETURNING ${columns}, old.previous
+    `;
+    if (!trip) return reply.notFound(`Trip ${id} does not exist`);
+    const { previous, ...saved } = trip;
+    // The new state is saved; a file left behind only takes space
+    if (previous) await deletePhotoFile(id, previous).catch(error => request.log.warn({ err: error }, 'Old route map not deleted'));
+    return saved;
+  });
+}
+
+/**
+ * The image of a multipart upload, converted like every photo. Answers the
+ * request itself and gives undefined when there is none or it is no image.
+ */
+async function uploadedImage(request: FastifyRequest, reply: FastifyReply): Promise<Buffer | undefined> {
+  const file = await request.file();
+  if (!file) {
+    reply.badRequest('Send the image as multipart/form-data');
+    return undefined;
+  }
+  // Throws a 413 once the upload passes the size limit
+  const upload = await file.toBuffer();
+  try {
+    return await toGalleryPhoto(upload);
+  } catch {
+    reply.unsupportedMediaType('This is not an image the server can read (JPEG, HEIC, PNG, WebP, AVIF, GIF or TIFF)');
+    return undefined;
+  }
 }
