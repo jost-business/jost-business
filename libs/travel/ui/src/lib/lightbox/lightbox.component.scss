@@ -1,0 +1,161 @@
+// The dialog fills the window; the photo sits in the middle, the controls float over it
+.lightbox {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: zoom-out;
+  // Sideways swipes are ours; the browser keeps pinch-zoom and nothing else
+  touch-action: pinch-zoom;
+  user-select: none;
+
+  &::backdrop {
+    background: rgba(8, 14, 16, 0.95);
+    animation: fade-in 0.2s ease;
+  }
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.lightbox-frame {
+  position: absolute;
+  inset: max(56px, env(safe-area-inset-top)) 4vw 56px;
+  transition: translate 0.25s ease, opacity 0.25s ease;
+
+  &.swiping {
+    transition: none;
+  }
+}
+
+.lightbox-image {
+  object-fit: contain;
+  // drop-shadow follows the visible photo, not the letterboxed frame
+  filter: drop-shadow(0 8px 32px rgba(0, 0, 0, 0.6));
+  animation: fade-in 0.25s ease;
+}
+
+.lightbox-bar {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lightbox-counter {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+// Big enough for a thumb
+.lightbox-close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(0, 0, 0, 0.8);
+  }
+}
+
+.lightbox-labels {
+  position: absolute;
+  right: 0;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  pointer-events: none;
+}
+
+.lightbox-label {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  font-size: 0.8rem;
+}
+
+.lightbox-arrow {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  padding: 1rem;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 4rem;
+  line-height: 1;
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &--left {
+    left: max(0px, env(safe-area-inset-left));
+  }
+
+  &--right {
+    right: max(0px, env(safe-area-inset-right));
+  }
+}
+
+// On a phone swiping pages; the arrows would only cover the photo
+@media (pointer: coarse) {
+  .lightbox-arrow {
+    display: none;
+  }
+
+  .lightbox-frame {
+    inset-inline: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-frame,
+  .lightbox-image,
+  .lightbox::backdrop {
+    transition: none;
+    animation: none;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

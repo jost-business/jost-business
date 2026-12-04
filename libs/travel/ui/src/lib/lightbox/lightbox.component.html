@@ -1,0 +1,35 @@
+<dialog #dialog class="lightbox" aria-label="Photo" (cancel)="cancelled($event)" (click)="clicked()"
+        (keydown.arrowRight)="next()" (keydown.arrowLeft)="prev()"
+        (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)"
+        (pointerup)="pointerUp($event)" (pointercancel)="reset()">
+  @if (photo(); as photo) {
+    <div class="lightbox-bar">
+      @if (photos().length > 1) {
+        <span class="lightbox-counter" aria-live="polite">{{ index() + 1 }} / {{ photos().length }}</span>
+      }
+      <button type="button" class="lightbox-close" (click)="$event.stopPropagation(); close()" aria-label="Close photo">&times;</button>
+    </div>
+
+    <div class="lightbox-frame" [class.swiping]="swiping()"
+         [style.translate]="offset().x + 'px ' + offset().y + 'px'"
+         [style.opacity]="1 - offset().y / 400">
+      <!-- Tracked by name, so every photo fades in on its own -->
+      @for (shown of [photo]; track shown.name) {
+        <img [ngSrc]="shown.url" fill sizes="100vw" priority [alt]="alt()" class="lightbox-image" draggable="false" />
+      }
+    </div>
+
+    @if (photo.labels.length) {
+      <p class="lightbox-labels">
+        @for (label of photo.labels; track label) {
+          <span class="lightbox-label">{{ label }}</span>
+        }
+      </p>
+    }
+
+    @if (photos().length > 1) {
+      <button type="button" class="lightbox-arrow lightbox-arrow--left" (click)="$event.stopPropagation(); prev()" aria-label="Previous">&#8249;</button>
+      <button type="button" class="lightbox-arrow lightbox-arrow--right" (click)="$event.stopPropagation(); next()" aria-label="Next">&#8250;</button>
+    }
+  }
+</dialog>

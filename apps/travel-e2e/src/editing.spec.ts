@@ -109,7 +109,7 @@ test('a logged-in user drags a photo to a new place', async ({ page }) => {
   await expect.poll(() => saved).toEqual(['alanya_cable_car.jpeg', 'alanya_love.jpeg', 'alanya.jpeg']);
   await expect(tiles.first()).toHaveAttribute('src', /alanya_cable_car/);
   // A drag is not a click: no photo opened
-  await expect(page.locator('.lightbox-backdrop')).toHaveCount(0);
+  await expect(page.locator('.lightbox')).toHaveCount(0);
 });
 
 test('a logged-in user labels photos and filters by the label', async ({ page }) => {

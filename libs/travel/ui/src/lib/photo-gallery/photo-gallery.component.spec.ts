@@ -133,7 +133,7 @@ describe('PhotoGalleryComponent selecting photos', () => {
     expect(gallery.selected()).toEqual(['a.webp', 'c.webp']);
     await expect.element(page.getByRole('button', { name: 'Select photo 1' })).toHaveAttribute('aria-pressed', 'true');
     await expect.element(page.getByText('Dakhla Club')).toBeVisible();
-    expect(document.querySelector('.lightbox-backdrop')).toBeNull();
+    expect(document.querySelector('.lightbox')).toBeNull();
     // No deleting or dragging while marking
     expect(page.getByRole('button', { name: /Delete photo/ }).elements()).toHaveLength(0);
     expect(document.querySelector('.gallery-grid')?.classList).toContain('cdk-drop-list-disabled');

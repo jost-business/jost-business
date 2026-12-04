@@ -1,19 +1,15 @@
 import { Component, input, linkedSignal, computed, model, output } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { TiltDirective } from './tilt.directive';
+import { LightboxComponent } from '../lightbox/lightbox.component';
 import { type CdkDragDrop, CdkDrag, CdkDragPlaceholder, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import type { Photo, Trip } from '@jost/models';
 
 @Component({
   selector: 'jost-photo-gallery',
-  imports: [NgOptimizedImage, CdkDropList, CdkDrag, CdkDragPlaceholder, TiltDirective],
+  imports: [NgOptimizedImage, CdkDropList, CdkDrag, CdkDragPlaceholder, TiltDirective, LightboxComponent],
   templateUrl: './photo-gallery.component.html',
   styleUrl: './photo-gallery.component.scss',
-  host: {
-    '(document:keydown.escape)': 'closePhoto()',
-    '(document:keydown.arrowRight)': 'onArrowRight()',
-    '(document:keydown.arrowLeft)': 'onArrowLeft()',
-  },
 })
 export class PhotoGalleryComponent {
   readonly trip = input.required<Trip>();
@@ -81,13 +77,6 @@ export class PhotoGalleryComponent {
     computation: () => null,
   });
 
-  readonly photoUrls = computed(() => this.trip().photos.map(photo => photo.url));
-
-  readonly selectedPhoto = computed(() => {
-    const i = this.selectedIndex();
-    return i !== null ? this.photoUrls()[i] : null;
-  });
-
   openPhoto(index: number): void {
     this.selectedIndex.set(index);
   }
@@ -95,20 +84,4 @@ export class PhotoGalleryComponent {
   closePhoto(): void {
     this.selectedIndex.set(null);
   }
-
-  prev(): void {
-    const i = this.selectedIndex();
-    if (i === null) return;
-    this.selectedIndex.set((i - 1 + this.photoUrls().length) % this.photoUrls().length);
-  }
-
-  next(): void {
-    const i = this.selectedIndex();
-    if (i === null) return;
-    this.selectedIndex.set((i + 1) % this.photoUrls().length);
-  }
-
-  onArrowRight(): void { if (this.selectedIndex() !== null) this.next(); }
-
-  onArrowLeft(): void { if (this.selectedIndex() !== null) this.prev(); }
 }
