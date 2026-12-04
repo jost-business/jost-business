@@ -203,13 +203,39 @@ curl http://localhost/health
 curl https://jost.business/health
 ```
 
-Check individual app health:
+Check individual app health (on the server itself; these ports only listen on
+127.0.0.1, see below):
 ```bash
 curl http://localhost:3000
 curl http://localhost:3001
 curl http://localhost:3002
 curl http://localhost:3003
 ```
+
+## Open ports
+
+From outside only nginx answers, on 80 and 443. The app containers, the API
+and Postgres bind their ports to 127.0.0.1 in `docker-compose.yml`, so nobody
+can reach them past nginx (its rate limits, HTTPS and security headers).
+
+Check from your own computer that they are closed:
+
+```bash
+curl -m 5 http://167.86.87.165:3005/trips   # must time out or be refused
+```
+
+A firewall for everything else (SSH first, so the session stays open):
+
+```bash
+ufw allow OpenSSH
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw enable
+ufw status
+```
+
+Ports Docker publishes are not filtered by ufw, because Docker writes its own
+iptables rules. The 127.0.0.1 binding is what keeps the container ports closed.
 
 ## Troubleshooting
 

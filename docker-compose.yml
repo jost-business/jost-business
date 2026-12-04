@@ -1,3 +1,8 @@
+# Only nginx is reachable from outside (80/443). Every other port is bound to
+# 127.0.0.1: nginx reaches the containers over jost-network, and on the server
+# itself curl localhost:3005 still works for debugging. Published ports skip
+# ufw (Docker writes its own iptables rules), so this binding is what keeps
+# them closed, not the firewall.
 services:
   shell:
     restart: unless-stopped
@@ -5,7 +10,7 @@ services:
       context: .
       dockerfile: apps/shell/Dockerfile
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - finance
       - about-me
@@ -22,7 +27,7 @@ services:
       context: .
       dockerfile: apps/finance/Dockerfile
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3001"
     environment:
       - NODE_ENV=production
     networks:
@@ -34,7 +39,7 @@ services:
       context: .
       dockerfile: apps/about-me/Dockerfile
     ports:
-      - "3002:3002"
+      - "127.0.0.1:3002:3002"
     environment:
       - NODE_ENV=production
     networks:
@@ -46,7 +51,7 @@ services:
       context: .
       dockerfile: apps/playground/Dockerfile
     ports:
-      - "3003:3003"
+      - "127.0.0.1:3003:3003"
     environment:
       - NODE_ENV=production
     networks:
@@ -58,7 +63,7 @@ services:
       context: .
       dockerfile: apps/travel/Dockerfile
     ports:
-      - "3004:3004"
+      - "127.0.0.1:3004:3004"
     environment:
       - NODE_ENV=production
     networks:
@@ -70,7 +75,7 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
     ports:
-      - "3005:3005"
+      - "127.0.0.1:3005:3005"
     environment:
       - NODE_ENV=production
       - HOST=0.0.0.0
@@ -94,7 +99,7 @@ services:
       context: .
       dockerfile: apps/header-element/Dockerfile
     ports:
-      - "3010:3010"
+      - "127.0.0.1:3010:3010"
     environment:
       - NODE_ENV=production
     networks:
@@ -106,7 +111,7 @@ services:
       context: .
       dockerfile: apps/pwa-countdown/Dockerfile
     ports:
-      - "3007:3007"
+      - "127.0.0.1:3007:3007"
     environment:
       - NODE_ENV=production
     networks:
