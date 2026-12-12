@@ -34,6 +34,9 @@ old one.
   `docker compose exec api node apps/api/src/cli/<name>.js`
   (only there after the image is rebuilt)
 
+- `docs/adr/` – architecture decisions and why; read the relevant ones
+  before changing what they cover, write one with the `adr` skill
+
 Import through workspace aliases (`@jost/...`), never relative paths across
 projects.
 
@@ -122,5 +125,18 @@ scripts live in `tools/claude/`:
   `.env`, certificate keys or `/etc/letsencrypt`. It matches text, so a
   command that only mentions such a name is blocked too: write files with the
   Edit/Write tools instead of shell heredocs.
+
+Subagents live in `.claude/agents/`:
+
+- `reviewer` – read-only review of the working tree or a commit, with fresh
+  context. Run it before committing a feature or fix.
+
+Skills live in `.claude/skills/`:
+
+- `adr` – writes an Architecture Decision Record in `docs/adr/`.
+
+`docs/ai-learnings.md` collects what we learn about building software with AI
+that is worth taking into larger projects (in German). When something like
+that comes up, add it to the matching section, dated, without being asked.
 
 Personal preferences go into `CLAUDE.local.md` (not in git), not here.
