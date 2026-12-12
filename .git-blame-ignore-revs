@@ -1,0 +1,6 @@
+# Commits that only reformat code. `git blame` skips them, so a line shows the
+# commit that really changed it. GitHub reads this file by itself; locally run
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format the whole repo with Prettier
+801d930e2fa98b03d7d5194c179c0f499561ef91
