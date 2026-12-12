@@ -11,4 +11,4 @@ bootstrapApplication(AppComponent, {
     // The AuthStore asks the API who is logged in
     provideHttpClient(withFetch()),
   ],
-}).catch((err) => console.error(err));
+}).catch(err => console.error(err));

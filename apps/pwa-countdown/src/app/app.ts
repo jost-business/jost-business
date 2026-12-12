@@ -1,15 +1,7 @@
 import { Component, OnInit, computed, effect, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import {
-  API_BASE_URL,
-  RomanticCountdownComponent,
-  TogetherCardComponent,
-  TripsStore,
-  isTripInProgress,
-  tripCity,
-  tripCountry,
-} from '@jost/shared';
+import { API_BASE_URL, RomanticCountdownComponent, TogetherCardComponent, TripsStore, isTripInProgress, tripCity, tripCountry } from '@jost/shared';
 import { defer, filter, from, type Observable, of, shareReplay } from 'rxjs';
 import { APP_VERSION } from './version';
 import type { Trip } from '@jost/models';

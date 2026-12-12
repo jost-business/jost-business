@@ -11,11 +11,13 @@
 ## Step 1: Prepare Contabo Server
 
 ### SSH into your server
+
 ```bash
 ssh root@167.86.87.165
 ```
 
 ### Update system
+
 ```bash
 apt-get update && apt-get upgrade -y
 ```
@@ -23,12 +25,14 @@ apt-get update && apt-get upgrade -y
 ### Install Docker
 
 **For Ubuntu 22.04+ (recommended):**
+
 ```bash
 curl -fsSL https://get.docker.com -o get-docker.sh
 sh get-docker.sh
 ```
 
 **For Ubuntu 20.04 (EOL - manual installation):**
+
 ```bash
 # Install prerequisites
 apt-get install -y ca-certificates curl gnupg lsb-release
@@ -48,6 +52,7 @@ apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
 **Verify Docker installation:**
+
 ```bash
 if ! command -v docker &> /dev/null; then
     echo "Docker installation failed. Check logs above."
@@ -62,6 +67,7 @@ docker run hello-world
 ```
 
 ### Install Docker Compose
+
 ```bash
 curl -L "https://github.com/docker/compose/releases/download/v2.20.0/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
 chmod +x /usr/local/bin/docker-compose
@@ -69,11 +75,13 @@ docker-compose --version
 ```
 
 ### Install Certbot for SSL/HTTPS
+
 ```bash
 sudo apt-get install -y certbot python3-certbot-nginx
 ```
 
 ### Install Git
+
 ```bash
 sudo apt-get install -y git
 ```
@@ -92,6 +100,7 @@ Production uses the default `/etc/letsencrypt` mount. No Compose override file o
 ## Step 3: Set Up SSL Certificates
 
 ### Generate self-signed certificate (for testing)
+
 ```bash
 mkdir -p /home/projects/jost-business/certs
 cd /home/projects/jost-business/certs
@@ -101,6 +110,7 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
 ```
 
 ### Or use Let's Encrypt (recommended for production)
+
 ```bash
 # First certificate only, before nginx runs; renewals use the webroot (see below)
 sudo certbot certonly --standalone -d jost.business
@@ -205,6 +215,7 @@ curl https://jost.business/health
 
 Check individual app health (on the server itself; these ports only listen on
 127.0.0.1, see below):
+
 ```bash
 curl http://localhost:3000
 curl http://localhost:3001
@@ -240,12 +251,14 @@ iptables rules. The 127.0.0.1 binding is what keeps the container ports closed.
 ## Troubleshooting
 
 ### Containers keep restarting
+
 ```bash
 docker-compose logs -f
 # Check for build errors or missing dependencies
 ```
 
 ### Port already in use
+
 ```bash
 # Check what's running on ports
 netstat -tulpn | grep LISTEN
@@ -255,6 +268,7 @@ sudo kill -9 <PID>
 ```
 
 ### DNS not resolving
+
 ```bash
 # Verify DNS settings in GoDaddy:
 # A record: jost.business -> 167.86.87.165
@@ -265,11 +279,13 @@ nslookup jost.business
 ```
 
 ### Nginx proxy not working
+
 - Check nginx.conf configuration
 - Verify containers are on same Docker network
 - Check container names in nginx.conf upstream definitions
 
 ### Rebuild and restart everything
+
 ```bash
 cd /home/projects/jost-business
 docker-compose down
@@ -280,12 +296,15 @@ docker-compose up -d
 ## Performance Optimization
 
 ### Enable compression in Nginx
+
 Already configured in `nginx.conf` with gzip
 
 ### Cache static files
+
 Already configured with Nginx caching headers
 
 ### Rate limiting
+
 Already configured to prevent abuse
 
 ## Security Considerations

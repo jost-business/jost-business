@@ -30,7 +30,9 @@
   font: inherit;
   font-size: 14px;
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
 
   &:hover {
     border-color: var(--jost-color-coral);
@@ -84,7 +86,9 @@
   color: var(--jost-color-ink);
   text-align: center;
   cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
 
   // A round plus in front of the text
   &::before {

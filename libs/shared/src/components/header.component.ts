@@ -14,12 +14,9 @@ import { HeaderMobileComponent } from './header-mobile/header-mobile.component';
 export class HeaderComponent {
   private breakpointObserver = inject(BreakpointObserver);
 
-  private isHandset = toSignal(
-    this.breakpointObserver
-      .observe(['(max-width: 767.98px)'])
-      .pipe(map((result: BreakpointState) => result.matches)),
-    { initialValue: false }
-  );
+  private isHandset = toSignal(this.breakpointObserver.observe(['(max-width: 767.98px)']).pipe(map((result: BreakpointState) => result.matches)), {
+    initialValue: false,
+  });
 
   isMobile = computed(() => this.isHandset());
 }

@@ -3,70 +3,77 @@
     <h2 class="travel-title">Travel Dashboard</h2>
     <div class="filter" role="group" aria-label="Show trips">
       @for (option of filters; track option.value) {
-      <button type="button" class="filter-button"
-              [class.active]="store.filter() === option.value"
-              [attr.aria-pressed]="store.filter() === option.value"
-              (click)="store.setFilter(option.value)">{{ option.label }}</button>
+        <button
+          type="button"
+          class="filter-button"
+          [class.active]="store.filter() === option.value"
+          [attr.aria-pressed]="store.filter() === option.value"
+          (click)="store.setFilter(option.value)"
+        >
+          {{ option.label }}
+        </button>
       }
     </div>
   </div>
 
   @if (store.error()) {
-  <div class="travel-card status-card" role="alert">
-    <p>The trips could not be loaded.</p>
-    <button type="button" class="retry-button" (click)="store.reload()">Try again</button>
-  </div>
+    <div class="travel-card status-card" role="alert">
+      <p>The trips could not be loaded.</p>
+      <button type="button" class="retry-button" (click)="store.reload()">Try again</button>
+    </div>
   } @else if (store.isLoading() && !store.trips().length) {
-  <div class="travel-card status-card" aria-busy="true">
-    <p>Loading trips…</p>
-  </div>
+    <div class="travel-card status-card" aria-busy="true">
+      <p>Loading trips…</p>
+    </div>
   }
 
   @for (year of store.years(); track year.year) {
-  <div class="travel-card">
-    <div class="card-header">
-      <h3 class="card-title">{{ year.year }}</h3>
+    <div class="travel-card">
+      <div class="card-header">
+        <h3 class="card-title">{{ year.year }}</h3>
+      </div>
+      <div class="card-content">
+        <table class="trips-table">
+          <colgroup>
+            <col class="col-date" />
+            <col class="col-destination" />
+            <col class="col-duration" />
+            <col class="col-between" />
+            <col class="col-status" />
+          </colgroup>
+          <thead>
+            <tr class="header-row">
+              <th class="table-header">Date</th>
+              <th class="table-header">Destination</th>
+              <th class="table-header">Duration</th>
+              <th class="table-header">Between</th>
+              <th class="table-header">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of year.rows; track row.trip.id) {
+              <tr
+                class="data-row"
+                [class.clickable]="row.completed"
+                [attr.tabindex]="row.completed ? 0 : null"
+                (click)="row.completed && selectTrip(row.trip.id)"
+                (keydown.enter)="row.completed && selectTrip(row.trip.id)"
+              >
+                <td class="table-cell">{{ row.trip.from | date: 'dd.MM' }} - {{ row.trip.to | date: 'dd.MM' }}</td>
+                <td class="table-cell">{{ row.trip.destination }}</td>
+                <td class="table-cell">{{ row.duration }}</td>
+                <td class="table-cell">{{ row.daysBetween === null ? '–' : row.daysBetween + 'd' }}</td>
+                <td class="table-cell status" [class.completed]="row.completed" [class.upcoming]="!row.completed">{{ row.status }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
-    <div class="card-content">
-      <table class="trips-table">
-        <colgroup>
-          <col class="col-date" />
-          <col class="col-destination" />
-          <col class="col-duration" />
-          <col class="col-between" />
-          <col class="col-status" />
-        </colgroup>
-        <thead>
-          <tr class="header-row">
-            <th class="table-header">Date</th>
-            <th class="table-header">Destination</th>
-            <th class="table-header">Duration</th>
-            <th class="table-header">Between</th>
-            <th class="table-header">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of year.rows; track row.trip.id) {
-          <tr class="data-row"
-              [class.clickable]="row.completed"
-              [attr.tabindex]="row.completed ? 0 : null"
-              (click)="row.completed && selectTrip(row.trip.id)"
-              (keydown.enter)="row.completed && selectTrip(row.trip.id)">
-            <td class="table-cell">{{ row.trip.from | date:'dd.MM' }} - {{ row.trip.to | date:'dd.MM' }}</td>
-            <td class="table-cell">{{ row.trip.destination }}</td>
-            <td class="table-cell">{{ row.duration }}</td>
-            <td class="table-cell">{{ row.daysBetween === null ? '–' : row.daysBetween + 'd' }}</td>
-            <td class="table-cell status" [class.completed]="row.completed" [class.upcoming]="!row.completed">{{ row.status }}</td>
-          </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </div>
   } @empty {
-  @if (!store.isLoading() && !store.error()) {
-  <p class="empty-filter">No trips match this filter.</p>
-  }
+    @if (!store.isLoading() && !store.error()) {
+      <p class="empty-filter">No trips match this filter.</p>
+    }
   }
 </div>
 

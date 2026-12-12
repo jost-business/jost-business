@@ -25,4 +25,3 @@ export const FINANCE_ROUTES: Route[] = [
     component: FinanceListComponent,
   },
 ];
-

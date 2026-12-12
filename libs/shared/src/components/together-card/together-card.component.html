@@ -1,5 +1,10 @@
 <p class="eyebrow">❤️ Together in ❤️</p>
-<h1>{{ city() }}@if (country()) {<span class="dest-sub">, {{ country() }}</span>}</h1>
+<h1>
+  {{ city() }}
+  @if (country()) {
+    <span class="dest-sub">, {{ country() }}</span>
+  }
+</h1>
 <p class="subtitle">{{ trip().from | date: 'MMM d' }} – {{ trip().to | date: 'MMM d, y' }}</p>
 
 <div class="photo-frame">

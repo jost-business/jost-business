@@ -7,8 +7,15 @@
   @let id = tripForm.id();
   <div class="field">
     <label class="field-label" for="trip-id">Id</label>
-    <input id="trip-id" type="text" [formField]="tripForm.id" autocomplete="off" spellcheck="false"
-           [attr.aria-invalid]="id.touched() && id.invalid()" aria-describedby="trip-id-hint trip-id-errors" />
+    <input
+      id="trip-id"
+      type="text"
+      [formField]="tripForm.id"
+      autocomplete="off"
+      spellcheck="false"
+      [attr.aria-invalid]="id.touched() && id.invalid()"
+      aria-describedby="trip-id-hint trip-id-errors"
+    />
     <span class="field-hint" id="trip-id-hint">
       @if (id.pending()) {
         Checking whether the id is free…
@@ -28,9 +35,14 @@
   @let destination = tripForm.destination();
   <div class="field">
     <label class="field-label" for="trip-destination">Destination</label>
-    <input id="trip-destination" type="text" [formField]="tripForm.destination" placeholder="City, Country"
-           [attr.aria-invalid]="destination.touched() && destination.invalid()"
-           aria-describedby="trip-destination-errors" />
+    <input
+      id="trip-destination"
+      type="text"
+      [formField]="tripForm.destination"
+      placeholder="City, Country"
+      [attr.aria-invalid]="destination.touched() && destination.invalid()"
+      aria-describedby="trip-destination-errors"
+    />
     <span class="field-errors" id="trip-destination-errors" aria-live="polite">
       @if (destination.touched()) {
         @for (error of destination.errors(); track error.kind) {
@@ -44,8 +56,13 @@
     @let startsAt = tripForm.startsAt();
     <div class="field">
       <label class="field-label" for="trip-starts">Departure</label>
-      <input id="trip-starts" type="datetime-local" [formField]="tripForm.startsAt"
-             [attr.aria-invalid]="startsAt.touched() && startsAt.invalid()" aria-describedby="trip-starts-errors" />
+      <input
+        id="trip-starts"
+        type="datetime-local"
+        [formField]="tripForm.startsAt"
+        [attr.aria-invalid]="startsAt.touched() && startsAt.invalid()"
+        aria-describedby="trip-starts-errors"
+      />
       <span class="field-errors" id="trip-starts-errors" aria-live="polite">
         @if (startsAt.touched()) {
           @for (error of startsAt.errors(); track error.kind) {
@@ -58,8 +75,13 @@
     @let endsAt = tripForm.endsAt();
     <div class="field">
       <label class="field-label" for="trip-ends">Return</label>
-      <input id="trip-ends" type="datetime-local" [formField]="tripForm.endsAt"
-             [attr.aria-invalid]="endsAt.touched() && endsAt.invalid()" aria-describedby="trip-ends-errors" />
+      <input
+        id="trip-ends"
+        type="datetime-local"
+        [formField]="tripForm.endsAt"
+        [attr.aria-invalid]="endsAt.touched() && endsAt.invalid()"
+        aria-describedby="trip-ends-errors"
+      />
       <span class="field-errors" id="trip-ends-errors" aria-live="polite">
         @if (endsAt.touched()) {
           @for (error of endsAt.errors(); track error.kind) {

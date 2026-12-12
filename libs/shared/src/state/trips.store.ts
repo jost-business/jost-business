@@ -5,14 +5,7 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withProp
 import type { NewTripRequest, PhotoLabelChange, Trip, TripDto, TripInput } from '@jost/models';
 import { API_BASE_URL } from '../services/api';
 import { Clock } from '../services/clock';
-import {
-  daysBetweenTrips,
-  isTripCompleted,
-  isTripInProgress,
-  startOfNextDay,
-  tripDuration,
-  tripStatus,
-} from '../utils/trip';
+import { daysBetweenTrips, isTripCompleted, isTripInProgress, startOfNextDay, tripDuration, tripStatus } from '../utils/trip';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -71,10 +64,11 @@ export const TripsStore = signalStore(
 
   withComputed(({ trips, now }) => ({
     /** The nearest trip that has not started yet. */
-    nextTrip: computed<Trip | undefined>(() =>
-      trips()
-        .filter(trip => trip.from.getTime() > now())
-        .sort((a, b) => a.from.getTime() - b.from.getTime())[0],
+    nextTrip: computed<Trip | undefined>(
+      () =>
+        trips()
+          .filter(trip => trip.from.getTime() > now())
+          .sort((a, b) => a.from.getTime() - b.from.getTime())[0],
     ),
     currentTrip: computed(() => trips().find(trip => isTripInProgress(trip, now()))),
   })),
@@ -144,16 +138,12 @@ export const TripsStore = signalStore(
      * list without loading everything again.
      */
     createTrip(request: NewTripRequest): Observable<Trip> {
-      return store._http
-        .post<TripDto>(`${store._apiBaseUrl}/trips`, request)
-        .pipe(map(dto => upsert(store._tripsResource, dto, store._apiBaseUrl)));
+      return store._http.post<TripDto>(`${store._apiBaseUrl}/trips`, request).pipe(map(dto => upsert(store._tripsResource, dto, store._apiBaseUrl)));
     },
 
     /** Saves changes to a trip (needs a login) once subscribed to, and updates it in the list. */
     updateTrip(id: string, input: TripInput): Observable<Trip> {
-      return store._http
-        .put<TripDto>(`${store._apiBaseUrl}/trips/${id}`, input)
-        .pipe(map(dto => upsert(store._tripsResource, dto, store._apiBaseUrl)));
+      return store._http.put<TripDto>(`${store._apiBaseUrl}/trips/${id}`, input).pipe(map(dto => upsert(store._tripsResource, dto, store._apiBaseUrl)));
     },
 
     /**

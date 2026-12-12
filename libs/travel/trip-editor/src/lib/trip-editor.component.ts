@@ -78,8 +78,7 @@ export class TripEditorComponent {
         when: () => !this.isEdit(),
         request: ({ value }) => `${this.apiBaseUrl}/trips/availability?id=${encodeURIComponent(value())}`,
         debounce: 300,
-        onSuccess: (result: TripIdAvailability) =>
-          result.available ? undefined : { kind: 'taken', message: 'There already is a trip with this id.' },
+        onSuccess: (result: TripIdAvailability) => (result.available ? undefined : { kind: 'taken', message: 'There already is a trip with this id.' }),
         // If the check itself fails the server still refuses duplicates on save
         onError: () => undefined,
       });
@@ -93,9 +92,7 @@ export class TripEditorComponent {
       // A rule across two fields: it reads the start, so it re-runs when the start changes
       validate(path.endsAt, ({ value, valueOf }) => {
         const start = valueOf(path.startsAt);
-        return start && value() && value() <= start
-          ? { kind: 'endBeforeStart', message: 'The trip must end after it starts.' }
-          : undefined;
+        return start && value() && value() <= start ? { kind: 'endBeforeStart', message: 'The trip must end after it starts.' } : undefined;
       });
     },
     {

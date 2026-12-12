@@ -83,9 +83,7 @@ export class TravelGalleryComponent {
     return [...counts]
       .map(([name, count]) => ({ name, count }))
       .sort(
-        (a, b) =>
-          (position.get(a.name) ?? Infinity) - (position.get(b.name) ?? Infinity) ||
-          a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+        (a, b) => (position.get(a.name) ?? Infinity) - (position.get(b.name) ?? Infinity) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
       );
   });
 
@@ -149,9 +147,7 @@ export class TravelGalleryComponent {
   });
   /** Labels that at least one marked photo has, for taking them off again. */
   protected readonly markedLabels = computed(() =>
-    [...new Set(this.markedPhotos().flatMap(photo => photo.labels))].sort((a, b) =>
-      a.localeCompare(b, undefined, { sensitivity: 'base' }),
-    ),
+    [...new Set(this.markedPhotos().flatMap(photo => photo.labels))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })),
   );
   /** What is typed into the label field. */
   protected readonly newLabel = signal('');
@@ -178,7 +174,9 @@ export class TravelGalleryComponent {
 
   /** Takes a label off the marked photos that have it. */
   protected removeLabel(label: string): void {
-    const photos = this.markedPhotos().filter(photo => photo.labels.includes(label)).map(photo => photo.name);
+    const photos = this.markedPhotos()
+      .filter(photo => photo.labels.includes(label))
+      .map(photo => photo.name);
     this.changeLabel({ label, remove: photos });
   }
 
@@ -304,14 +302,20 @@ export class TravelGalleryComponent {
   protected reorderSection(trip: Trip, sectionPhotos: Photo[]): void {
     const inSection = new Set(sectionPhotos.map(photo => photo.name));
     const next = sectionPhotos[Symbol.iterator]();
-    this.reorder(trip, trip.photos.map(photo => (inSection.has(photo.name) ? next.next().value ?? photo : photo)));
+    this.reorder(
+      trip,
+      trip.photos.map(photo => (inSection.has(photo.name) ? (next.next().value ?? photo) : photo)),
+    );
   }
 
   /** Shows the new order at once; the store puts the old one back if saving fails. */
   protected reorder(trip: Trip, photos: Photo[]): void {
     this.problems.set([]);
     this.store
-      .reorderPhotos(trip.id, photos.map(photo => photo.name))
+      .reorderPhotos(
+        trip.id,
+        photos.map(photo => photo.name),
+      )
       .pipe(
         tap({ error: (error: unknown) => this.report(`The new order could not be saved: ${this.describe(error)}`, error) }),
         catchError(() => EMPTY),

@@ -19,7 +19,13 @@ import { TripEditorComponent } from '@jost/travel/trip-editor';
       <p class="message">Trip not found.</p>
     }
   `,
-  styles: `.message { max-width: 640px; margin: 2rem auto; padding: 0 1rem; }`,
+  styles: `
+    .message {
+      max-width: 640px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+  `,
 })
 export class TripEditorRouteComponent {
   private readonly router = inject(Router);

@@ -1,14 +1,5 @@
 import { Trip } from '@jost/models';
-import {
-  daysBetweenTrips,
-  isTripCompleted,
-  isTripInProgress,
-  tripCity,
-  tripCountry,
-  tripDuration,
-  tripProgress,
-  tripStatus,
-} from './trip';
+import { daysBetweenTrips, isTripCompleted, isTripInProgress, tripCity, tripCountry, tripDuration, tripProgress, tripStatus } from './trip';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;

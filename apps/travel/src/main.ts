@@ -14,4 +14,4 @@ bootstrapApplication(AppComponent, {
     // The shared login page is a route of this app
     { provide: LOGIN_PAGE, useValue: { route: '/login' } },
   ],
-}).catch((err) => console.error(err));
+}).catch(err => console.error(err));

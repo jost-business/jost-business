@@ -101,4 +101,3 @@ describe('TravelDashboardComponent', () => {
     expect(rows().all()).toHaveLength(3);
   });
 });
-

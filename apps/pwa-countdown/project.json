@@ -4,16 +4,11 @@
   "projectType": "application",
   "prefix": "app",
   "sourceRoot": "apps/pwa-countdown/src",
-  "tags": [
-    "type:app",
-    "scope:pwa"
-  ],
+  "tags": ["type:app", "scope:pwa"],
   "targets": {
     "build": {
       "executor": "@angular/build:application",
-      "outputs": [
-        "{options.outputPath}"
-      ],
+      "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
         "outputPath": "dist/apps/pwa-countdown",
@@ -29,14 +24,10 @@
             "glob": "**/*",
             "input": "libs/shared-assets/src/images",
             "output": "assets/images",
-            "ignore": [
-              "trips/**"
-            ]
+            "ignore": ["trips/**"]
           }
         ],
-        "styles": [
-          "apps/pwa-countdown/src/styles.scss"
-        ]
+        "styles": ["apps/pwa-countdown/src/styles.scss"]
       },
       "configurations": {
         "production": {
@@ -84,9 +75,7 @@
     "test": {
       "executor": "@angular/build:unit-test",
       "options": {
-        "browsers": [
-          "ChromiumHeadless"
-        ]
+        "browsers": ["ChromiumHeadless"]
       }
     },
     "serve-static": {
@@ -100,16 +89,11 @@
       "readyWhen": {
         "signal": true
       },
-      "dependsOn": [
-        "build"
-      ]
+      "dependsOn": ["build"]
     },
     "typecheck": {
       "options": {
-        "commands": [
-          "ngc -p apps/pwa-countdown/tsconfig.app.json --noEmit",
-          "tsc -p apps/pwa-countdown/tsconfig.spec.json --noEmit"
-        ],
+        "commands": ["ngc -p apps/pwa-countdown/tsconfig.app.json --noEmit", "tsc -p apps/pwa-countdown/tsconfig.spec.json --noEmit"],
         "parallel": false
       }
     }

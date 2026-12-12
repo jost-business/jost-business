@@ -62,7 +62,9 @@ describe('TravelGalleryComponent', () => {
   it('has a filter for every trip with photos, named by city and month', async () => {
     await open();
 
-    const names = filter(/./).elements().map(button => button.textContent?.trim());
+    const names = filter(/./)
+      .elements()
+      .map(button => button.textContent?.trim());
     expect(names).toEqual(['All', 'Lima March 2030', 'Istanbul December 2029']);
     await expect.element(filter('All')).toHaveAttribute('aria-pressed', 'true');
   });
@@ -149,14 +151,12 @@ describe('TravelGalleryComponent', () => {
         status: 415,
         statusText: 'Unsupported Media Type',
       });
-      (await nextRequest('POST', '/api/trips/2030-03-peru/photos')).flush(
-        withPhotos(peru, [...peru.photos, 'fine.webp']),
-        { status: 201, statusText: 'Created' },
-      );
+      (await nextRequest('POST', '/api/trips/2030-03-peru/photos')).flush(withPhotos(peru, [...peru.photos, 'fine.webp']), {
+        status: 201,
+        statusText: 'Created',
+      });
 
-      await expect
-        .element(page.getByRole('alert'))
-        .toHaveTextContent('broken.jpg: this is not an image the server can read.');
+      await expect.element(page.getByRole('alert')).toHaveTextContent('broken.jpg: this is not an image the server can read.');
       await vi.waitFor(() => expect(photos().elements()).toHaveLength(3));
     });
 
@@ -184,8 +184,7 @@ describe('TravelGalleryComponent', () => {
     });
 
     describe('changing the order', () => {
-      const photoSources = () =>
-        [...document.querySelectorAll<HTMLImageElement>('.gallery-image')].map(img => img.getAttribute('src'));
+      const photoSources = () => [...document.querySelectorAll<HTMLImageElement>('.gallery-image')].map(img => img.getAttribute('src'));
 
       /** What the photo gallery reports after a photo was dragged to a new place. */
       function dragged(names: string[]): void {
@@ -300,8 +299,7 @@ describe('TravelGalleryComponent', () => {
       fixture.componentInstance.labelChange.subscribe(l => labels.push(l));
     }
 
-    const labelFilter = (name: string | RegExp) =>
-      page.getByRole('group', { name: 'Show photos labelled' }).getByRole('button', { name });
+    const labelFilter = (name: string | RegExp) => page.getByRole('group', { name: 'Show photos labelled' }).getByRole('button', { name });
 
     it('has a filter per label of the trip with how many photos have it', async () => {
       await openLabelled(false);
@@ -406,8 +404,7 @@ describe('TravelGalleryComponent', () => {
     });
 
     const sectionTitles = () => [...document.querySelectorAll('h4 .gallery-title-text')].map(h => h.textContent?.trim());
-    const filterNames = () =>
-      [...document.querySelectorAll('.label-chips .filter-button')].map(b => b.childNodes[0]?.textContent?.trim());
+    const filterNames = () => [...document.querySelectorAll('.label-chips .filter-button')].map(b => b.childNodes[0]?.textContent?.trim());
 
     it('shows the labels in the order the user gave them, new ones after it A to Z', async () => {
       const ordered: TripDto = { ...labelled, photoLabels: { ...labelled.photoLabels, 'c2.jpg': ['Arcade'] }, labelOrder: ['Dakhla Club', 'Gone'] };

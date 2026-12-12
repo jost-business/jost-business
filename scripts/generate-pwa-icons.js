@@ -18,6 +18,6 @@ Promise.all(
       .resize(size, size)
       .png()
       .toFile(path.join(outDir, `icon-${size}x${size}.png`))
-      .then(() => console.log(`✓ icon-${size}x${size}.png`))
-  )
+      .then(() => console.log(`✓ icon-${size}x${size}.png`)),
+  ),
 ).then(() => console.log('All icons generated.'));

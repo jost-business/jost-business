@@ -14,10 +14,7 @@
     },
     "typecheck": {
       "options": {
-        "commands": [
-          "ngc -p libs/shared/tsconfig.lib.json --noEmit",
-          "tsc -p libs/shared/tsconfig.spec.json --noEmit"
-        ],
+        "commands": ["ngc -p libs/shared/tsconfig.lib.json --noEmit", "tsc -p libs/shared/tsconfig.spec.json --noEmit"],
         "parallel": false
       }
     }

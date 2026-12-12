@@ -30,11 +30,7 @@ describe('travel routes', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter(TRAVEL_ROUTES, withComponentInputBinding()),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
+      providers: [provideRouter(TRAVEL_ROUTES, withComponentInputBinding()), provideHttpClient(), provideHttpClientTesting()],
     });
     harness = await RouterTestingHarness.create();
     http = TestBed.inject(HttpTestingController);

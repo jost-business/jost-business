@@ -71,7 +71,11 @@ async function main(): Promise<void> {
 
 /** "Hera Pool.JPEG" → "hera-pool.webp": a name the API accepts (see PHOTO_NAME_PATTERN). */
 function galleryName(file: string): string {
-  const base = parse(file).name.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+/, '').slice(0, 80);
+  const base = parse(file)
+    .name.toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^[-_]+/, '')
+    .slice(0, 80);
   return `${base || 'photo'}.webp`;
 }
 

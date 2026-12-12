@@ -3,12 +3,17 @@
 
   @if (albums().length) {
     <div class="filter" role="group" aria-label="Show photos of">
-      <button type="button" class="filter-button" [class.active]="!tripId()" [attr.aria-pressed]="!tripId()"
-              (click)="tripChange.emit(undefined)">All</button>
+      <button type="button" class="filter-button" [class.active]="!tripId()" [attr.aria-pressed]="!tripId()" (click)="tripChange.emit(undefined)">All</button>
       @for (album of albums(); track album.trip.id) {
-        <button type="button" class="filter-button"
-                [class.active]="tripId() === album.trip.id" [attr.aria-pressed]="tripId() === album.trip.id"
-                (click)="tripChange.emit(album.trip.id)">{{ album.title }}</button>
+        <button
+          type="button"
+          class="filter-button"
+          [class.active]="tripId() === album.trip.id"
+          [attr.aria-pressed]="tripId() === album.trip.id"
+          (click)="tripChange.emit(album.trip.id)"
+        >
+          {{ album.title }}
+        </button>
       }
     </div>
   }
@@ -25,17 +30,27 @@
       <jost-trip-detail-card [trip]="trip" />
 
       @if (trip.routeMap; as map) {
-        <jost-route-map [map]="map" [destination]="trip.destination" [editable]="editable()" [busy]="routeMapBusy()"
-                        (replaceRequested)="setRouteMap($event)" (removeRequested)="removeRouteMap()" />
+        <jost-route-map
+          [map]="map"
+          [destination]="trip.destination"
+          [editable]="editable()"
+          [busy]="routeMapBusy()"
+          (replaceRequested)="setRouteMap($event)"
+          (removeRequested)="removeRouteMap()"
+        />
       }
 
       @if (editable()) {
         <!-- A label around the hidden file input: click or keyboard opens the file picker -->
-        <label class="upload" [class.dragging]="dragging()" [class.busy]="upload()"
-               (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)"
-               (drop)="dropped($event)">
-          <input #fileInput type="file" accept="image/*,.heic,.heif" multiple class="upload-input" [disabled]="!!upload()"
-                 (change)="filesChosen(fileInput)" />
+        <label
+          class="upload"
+          [class.dragging]="dragging()"
+          [class.busy]="upload()"
+          (dragover)="$event.preventDefault(); dragging.set(true)"
+          (dragleave)="dragging.set(false)"
+          (drop)="dropped($event)"
+        >
+          <input #fileInput type="file" accept="image/*,.heic,.heif" multiple class="upload-input" [disabled]="!!upload()" (change)="filesChosen(fileInput)" />
           @if (uploadText(); as text) {
             <span aria-live="polite">{{ text }}</span>
           } @else {
@@ -45,8 +60,14 @@
         @if (!trip.routeMap) {
           <div class="photo-tools">
             <label class="tool-button route-add" [class.busy]="routeMapBusy()">
-              <input #routeInput type="file" accept="image/*,.heic,.heif" class="upload-input" [disabled]="routeMapBusy()"
-                     (change)="routeMapChosen(routeInput)" />
+              <input
+                #routeInput
+                type="file"
+                accept="image/*,.heic,.heif"
+                class="upload-input"
+                [disabled]="routeMapBusy()"
+                (change)="routeMapChosen(routeInput)"
+              />
               {{ routeMapBusy() ? 'Saving the route map…' : 'Add route map' }}
             </label>
             <span class="hint">For a road trip: a picture of the route, shown above the photos.</span>
@@ -76,16 +97,36 @@
           <h3 id="trip-photos-title" class="trip-photos-title">Photos</h3>
           @if (tripLabels().length) {
             <div class="filter label-filter" role="group" aria-label="Show photos labelled">
-              <button type="button" class="filter-button" [class.active]="!activeLabel()" [attr.aria-pressed]="!activeLabel()"
-                      (click)="labelChange.emit(undefined)">All photos</button>
+              <button
+                type="button"
+                class="filter-button"
+                [class.active]="!activeLabel()"
+                [attr.aria-pressed]="!activeLabel()"
+                (click)="labelChange.emit(undefined)"
+              >
+                All photos
+              </button>
               <!-- Logged in, the labels can be dragged into the order of their sections -->
-              <div class="label-chips" cdkDropList cdkDropListOrientation="mixed" [cdkDropListDisabled]="!editable() || selecting()"
-                   (cdkDropListDropped)="labelDropped($event)">
+              <div
+                class="label-chips"
+                cdkDropList
+                cdkDropListOrientation="mixed"
+                [cdkDropListDisabled]="!editable() || selecting()"
+                (cdkDropListDropped)="labelDropped($event)"
+              >
                 @for (label of tripLabels(); track label.name) {
-                  <button type="button" class="filter-button" cdkDrag [cdkDragStartDelay]="{ touch: 300, mouse: 0 }"
-                          [class.sortable]="editable() && !selecting()"
-                          [class.active]="activeLabel() === label.name" [attr.aria-pressed]="activeLabel() === label.name"
-                          (click)="labelChange.emit(label.name)">{{ label.name }} <span class="filter-count">{{ label.count }}</span></button>
+                  <button
+                    type="button"
+                    class="filter-button"
+                    cdkDrag
+                    [cdkDragStartDelay]="{ touch: 300, mouse: 0 }"
+                    [class.sortable]="editable() && !selecting()"
+                    [class.active]="activeLabel() === label.name"
+                    [attr.aria-pressed]="activeLabel() === label.name"
+                    (click)="labelChange.emit(label.name)"
+                  >
+                    {{ label.name }} <span class="filter-count">{{ label.count }}</span>
+                  </button>
                 }
               </div>
             </div>
@@ -97,15 +138,29 @@
           @if (sections(); as sections) {
             <!-- All photos of a trip with labels: a section per label, each sorted on its own -->
             @for (section of sections; track section.key) {
-              <jost-photo-gallery [trip]="section.trip" [heading]="section.title" [headingLevel]="4"
-                                  [deletable]="editable()" [sortable]="editable()"
-                                  [selecting]="selecting()" [(selected)]="selected"
-                                  (deleteRequested)="deletePhoto(trip, $event)" (reordered)="reorderSection(trip, $event)" />
+              <jost-photo-gallery
+                [trip]="section.trip"
+                [heading]="section.title"
+                [headingLevel]="4"
+                [deletable]="editable()"
+                [sortable]="editable()"
+                [selecting]="selecting()"
+                [(selected)]="selected"
+                (deleteRequested)="deletePhoto(trip, $event)"
+                (reordered)="reorderSection(trip, $event)"
+              />
             }
           } @else {
-            <jost-photo-gallery [trip]="shownTrip() ?? trip" heading="" [deletable]="editable()" [sortable]="editable() && !activeLabel()"
-                                [selecting]="selecting()" [(selected)]="selected"
-                                (deleteRequested)="deletePhoto(trip, $event)" (reordered)="reorder(trip, $event)" />
+            <jost-photo-gallery
+              [trip]="shownTrip() ?? trip"
+              heading=""
+              [deletable]="editable()"
+              [sortable]="editable() && !activeLabel()"
+              [selecting]="selecting()"
+              [(selected)]="selected"
+              (deleteRequested)="deletePhoto(trip, $event)"
+              (reordered)="reorder(trip, $event)"
+            />
           }
         </section>
 
@@ -118,21 +173,29 @@
               <button type="button" class="tool-button" [disabled]="!markedPhotos().length" (click)="selected.set([])">Unmark</button>
             </div>
             <form class="label-bar-row" (submit)="addLabel($event)">
-              <input class="label-input" type="text" maxlength="40" list="trip-labels" placeholder="Label, e.g. the hotel"
-                     aria-label="Label" [value]="newLabel()" (input)="newLabel.set($any($event.target).value)" />
+              <input
+                class="label-input"
+                type="text"
+                maxlength="40"
+                list="trip-labels"
+                placeholder="Label, e.g. the hotel"
+                aria-label="Label"
+                [value]="newLabel()"
+                (input)="newLabel.set($any($event.target).value)"
+              />
               <datalist id="trip-labels">
                 @for (label of tripLabels(); track label.name) {
                   <option [value]="label.name"></option>
                 }
               </datalist>
-              <button type="submit" class="tool-button primary"
-                      [disabled]="labelling() || !markedPhotos().length || !newLabel().trim()">Add label</button>
+              <button type="submit" class="tool-button primary" [disabled]="labelling() || !markedPhotos().length || !newLabel().trim()">Add label</button>
             </form>
             @if (markedLabels().length) {
               <div class="label-bar-row" role="group" aria-label="Take a label off the marked photos">
                 @for (label of markedLabels(); track label) {
-                  <button type="button" class="label-chip" [disabled]="labelling()" (click)="removeLabel(label)"
-                          [attr.aria-label]="'Remove label ' + label">{{ label }} <span aria-hidden="true">&times;</span></button>
+                  <button type="button" class="label-chip" [disabled]="labelling()" (click)="removeLabel(label)" [attr.aria-label]="'Remove label ' + label">
+                    {{ label }} <span aria-hidden="true">&times;</span>
+                  </button>
                 }
               </div>
             }

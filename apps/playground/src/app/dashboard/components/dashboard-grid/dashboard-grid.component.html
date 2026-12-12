@@ -1,12 +1,7 @@
 <div class="grid-container" #gridContainer>
-
   <!-- Drop-target highlight shown while dragging -->
   @if (dropHighlight(); as hl) {
-    <div
-      class="drop-highlight"
-      [style.grid-column]="(hl.col + 1) + ' / span ' + hl.w"
-      [style.grid-row]="(hl.row + 1) + ' / span ' + hl.h"
-    ></div>
+    <div class="drop-highlight" [style.grid-column]="hl.col + 1 + ' / span ' + hl.w" [style.grid-row]="hl.row + 1 + ' / span ' + hl.h"></div>
   }
 
   @for (widget of visibleWidgets(); track widget.id) {
@@ -36,5 +31,4 @@
       <div *cdkDragPlaceholder class="drag-placeholder"></div>
     </div>
   }
-
 </div>

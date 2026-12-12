@@ -31,31 +31,36 @@ jost-business/
 ## 📦 Key Features
 
 ### apps/shell
+
 - Host application served at `/`
 - Main navigation and routing
 - Lazy loads all feature apps
 - Uses Angular Material with Signals
 
 ### apps/finance
+
 - Finance dashboard and transactions
 - Lazy loaded at `/finance`
 - Imports shared services (AuthService)
 - Demonstrates shared state management
 
 ### apps/about-me
+
 - Profile and bio section
 - Lazy loaded at `/about-me`
 - Uses shared auth context
 
 ### apps/playground
+
 - Interactive demo of Signals and forms
 - Lazy loaded at `/playground`
 - Shows cross-app state sharing
 
 ### libs/shared
+
 - **Services:**
   - `AuthService` (with Signals for state)
-  
+
 - **Components:**
   - `HeaderComponent` (reusable header with Material)
 
@@ -65,6 +70,7 @@ jost-business/
 ## 🛠️ Setup & Running Locally
 
 ### Prerequisites
+
 - Node.js 18+
 - npm 9+
 
@@ -121,6 +127,7 @@ npx nx affected:graph
 ## 📋 Module Federation (Ready for Future Use)
 
 This monorepo is structured to support Module Federation for true micro frontends:
+
 - Each app (finance, about-me, playground) can be deployed independently
 - Shared libraries configured for singleton pattern
 - Just add `module-federation.config.js` to each app to enable true federation
@@ -132,6 +139,7 @@ The Material theme is configured globally in `libs/shared/src/theme/material-the
 ## 🔐 Authentication
 
 The `AuthService` from `libs/shared` uses Angular Signals for state management:
+
 - `currentUser` signal - currently logged-in user
 - `isAuthenticated` signal - auth status
 - `isLoading` signal - loading state
@@ -150,6 +158,7 @@ State is shared across all lazy-loaded apps automatically.
 This project is fully containerized with Docker and ready to deploy:
 
 ### Local Docker Testing
+
 ```bash
 docker-compose up --build
 ```
@@ -157,9 +166,11 @@ docker-compose up --build
 Visit `http://localhost` (shell), `http://localhost/finance`, etc.
 
 ### Deploy to Contabo
+
 See [DEPLOYMENT.md](./DEPLOYMENT.md) for complete deployment instructions.
 
 **Quick summary:**
+
 1. SSH into Contabo server (167.86.87.165)
 2. Clone/SCP this repository
 3. Generate SSL certificates
@@ -167,6 +178,7 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for complete deployment instructions.
 5. Visit `jost.business`
 
 **Routing (with Nginx):**
+
 - `/` → Shell app (port 3000)
 - `/finance/` → Finance app (port 3001)
 - `/about-me/` → About Me app (port 3002)

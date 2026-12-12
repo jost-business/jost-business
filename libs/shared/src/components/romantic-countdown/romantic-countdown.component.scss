@@ -1,8 +1,8 @@
-$rose:        #e91e63;
-$rose-light:  #f8bbd0;
-$rose-dim:    rgba(233, 30, 99, 0.12);
+$rose: #e91e63;
+$rose-light: #f8bbd0;
+$rose-dim: rgba(233, 30, 99, 0.12);
 $rose-border: rgba(233, 30, 99, 0.3);
-$text-muted:  rgba(255, 255, 255, 0.55);
+$text-muted: rgba(255, 255, 255, 0.55);
 
 :host {
   display: flex;
@@ -73,7 +73,9 @@ $text-muted:  rgba(255, 255, 255, 0.55);
     padding-top: 12px;
     line-height: 1;
 
-    &.dim { opacity: 0.2; }
+    &.dim {
+      opacity: 0.2;
+    }
   }
 }
 

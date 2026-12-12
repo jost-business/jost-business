@@ -45,7 +45,9 @@
   font-size: 14px;
   font-weight: 500;
   border-bottom: 3px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
 
   &:hover {
     color: #fff;

@@ -1,18 +1,5 @@
-import {
-  Component,
-  ElementRef,
-  inject,
-  signal,
-  viewChild
-} from '@angular/core';
-import {
-  CdkDrag,
-  CdkDragEnd,
-  CdkDragHandle,
-  CdkDragMove,
-  CdkDragPlaceholder,
-  CdkDragStart,
-} from '@angular/cdk/drag-drop';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { CdkDrag, CdkDragEnd, CdkDragHandle, CdkDragMove, CdkDragPlaceholder, CdkDragStart } from '@angular/cdk/drag-drop';
 import { LayoutService } from '../../services/layout.service';
 import { WidgetItem } from '../../models/widget.model';
 import { WidgetHostComponent } from '../widget-host/widget-host.component';
@@ -41,28 +28,19 @@ export class DashboardGridComponent {
   readonly dropHighlight = signal<DropHighlight | null>(null);
   readonly draggingId = signal<string | null>(null);
 
-  private readonly gridContainer =
-    viewChild.required<ElementRef<HTMLDivElement>>('gridContainer');
+  private readonly gridContainer = viewChild.required<ElementRef<HTMLDivElement>>('gridContainer');
 
   onDragStarted(_event: CdkDragStart, widget: WidgetItem): void {
     this.draggingId.set(widget.id);
   }
 
   onDragMoved(event: CdkDragMove<WidgetItem>, widget: WidgetItem): void {
-    const pos = this.pointerToGrid(
-      event.pointerPosition.x,
-      event.pointerPosition.y,
-      widget
-    );
+    const pos = this.pointerToGrid(event.pointerPosition.x, event.pointerPosition.y, widget);
     this.dropHighlight.set(pos ? { ...pos, w: widget.w, h: widget.h } : null);
   }
 
   onDragEnded(event: CdkDragEnd<WidgetItem>, widget: WidgetItem): void {
-    const pos = this.pointerToGrid(
-      event.dropPoint.x,
-      event.dropPoint.y,
-      widget
-    );
+    const pos = this.pointerToGrid(event.dropPoint.x, event.dropPoint.y, widget);
     if (pos && !this.wouldCollide(widget, pos.col, pos.row)) {
       this.layoutService.moveWidget(widget.id, pos.col, pos.row);
     }
@@ -73,19 +51,11 @@ export class DashboardGridComponent {
   }
 
   /** Convert viewport coordinates to 0-based grid col/row. Returns null if outside the grid. */
-  private pointerToGrid(
-    clientX: number,
-    clientY: number,
-    widget: WidgetItem
-  ): { col: number; row: number } | null {
+  private pointerToGrid(clientX: number, clientY: number, widget: WidgetItem): { col: number; row: number } | null {
     const el = this.gridContainer().nativeElement;
     const rect = el.getBoundingClientRect();
 
-    if (
-      clientX < rect.left ||
-      clientX > rect.right ||
-      clientY < rect.top
-    ) {
+    if (clientX < rect.left || clientX > rect.right || clientY < rect.top) {
       return null;
     }
 
@@ -96,28 +66,14 @@ export class DashboardGridComponent {
     const cellW = (rect.width + GAP) / COLS;
     const cellH = ROW_HEIGHT + GAP;
 
-    const col = Math.max(
-      0,
-      Math.min(Math.round(relX / cellW), COLS - widget.w)
-    );
+    const col = Math.max(0, Math.min(Math.round(relX / cellW), COLS - widget.w));
     const row = Math.max(0, Math.round(relY / cellH));
 
     return { col, row };
   }
 
-  private wouldCollide(
-    moving: WidgetItem,
-    newX: number,
-    newY: number
-  ): boolean {
-    return this.visibleWidgets().some(
-      w =>
-        w.id !== moving.id &&
-        newX < w.x + w.w &&
-        newX + moving.w > w.x &&
-        newY < w.y + w.h &&
-        newY + moving.h > w.y
-    );
+  private wouldCollide(moving: WidgetItem, newX: number, newY: number): boolean {
+    return this.visibleWidgets().some(w => w.id !== moving.id && newX < w.x + w.w && newX + moving.w > w.x && newY < w.y + w.h && newY + moving.h > w.y);
   }
 
   // used in template to compute CSS grid-column / grid-row strings

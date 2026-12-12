@@ -88,9 +88,7 @@ test.describe('when the API fails once', () => {
     // eslint-disable-next-line no-empty-pattern -- Playwright fixture with no dependencies
     tripsApi: async ({}, use) => {
       let calls = 0;
-      await use(route =>
-        ++calls === 1 ? route.fulfill({ status: 503, body: 'down' }) : route.fulfill({ json: TRIPS }),
-      );
+      await use(route => (++calls === 1 ? route.fulfill({ status: 503, body: 'down' }) : route.fulfill({ json: TRIPS })));
     },
   });
 

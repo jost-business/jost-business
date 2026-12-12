@@ -28,7 +28,9 @@
 .lightbox-frame {
   position: absolute;
   inset: max(56px, env(safe-area-inset-top)) 4vw 56px;
-  transition: translate 0.25s ease, opacity 0.25s ease;
+  transition:
+    translate 0.25s ease,
+    opacity 0.25s ease;
 
   &.swiping {
     transition: none;
@@ -156,6 +158,10 @@
 }
 
 @keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

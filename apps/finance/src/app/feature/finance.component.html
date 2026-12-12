@@ -6,13 +6,9 @@
     </div>
     <div class="card-content">
       @if (auth.isLoggedIn()) {
-        <p class="user-greeting">
-          Welcome, {{ auth.user()?.name }}!
-        </p>
+        <p class="user-greeting">Welcome, {{ auth.user()?.name }}!</p>
       } @else {
-        <p class="login-prompt">
-          Please log in to view your finances.
-        </p>
+        <p class="login-prompt">Please log in to view your finances.</p>
       }
 
       <table class="transactions-table">
@@ -25,11 +21,11 @@
         </thead>
         <tbody>
           @for (element of transactions; track element.date) {
-          <tr class="data-row">
-            <td class="table-cell">{{ element.date }}</td>
-            <td class="table-cell">{{ element.description }}</td>
-            <td class="table-cell amount">{{ element.amount | currency }}</td>
-          </tr>
+            <tr class="data-row">
+              <td class="table-cell">{{ element.date }}</td>
+              <td class="table-cell">{{ element.description }}</td>
+              <td class="table-cell amount">{{ element.amount | currency }}</td>
+            </tr>
           }
         </tbody>
       </table>

@@ -23,9 +23,7 @@
       @if (auth.isResolved()) {
         <span class="nav-divider" aria-hidden="true"></span>
         @if (auth.user(); as user) {
-          <button type="button" class="nav-link auth-link" (click)="logOut()" [title]="'Logged in as ' + user.name">
-            Logout
-          </button>
+          <button type="button" class="nav-link auth-link" (click)="logOut()" [title]="'Logged in as ' + user.name">Logout</button>
         } @else {
           <a href="/travel/login" class="nav-link auth-link" (click)="logIn($event)">Login</a>
         }

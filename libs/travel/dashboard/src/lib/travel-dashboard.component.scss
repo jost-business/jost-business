@@ -111,11 +111,21 @@
   border-collapse: collapse;
   table-layout: fixed;
 
-  .col-date { width: 20%; }
-  .col-destination { width: 30%; }
-  .col-duration { width: 15%; }
-  .col-between { width: 15%; }
-  .col-status { width: 20%; }
+  .col-date {
+    width: 20%;
+  }
+  .col-destination {
+    width: 30%;
+  }
+  .col-duration {
+    width: 15%;
+  }
+  .col-between {
+    width: 15%;
+  }
+  .col-status {
+    width: 20%;
+  }
 }
 
 .table-header {
@@ -190,10 +200,20 @@
   }
 
   .trips-table {
-    .col-date { width: 88px; }
-    .col-destination { width: auto; }
-    .col-duration { width: 52px; }
-    .col-between { width: 52px; }
-    .col-status { width: 68px; }
+    .col-date {
+      width: 88px;
+    }
+    .col-destination {
+      width: auto;
+    }
+    .col-duration {
+      width: 52px;
+    }
+    .col-between {
+      width: 52px;
+    }
+    .col-status {
+      width: 68px;
+    }
   }
 }

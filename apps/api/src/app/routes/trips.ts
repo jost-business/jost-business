@@ -13,92 +13,112 @@ export default async function (fastify: FastifyInstance) {
   const { sql } = fastify;
   const columns = sql.unsafe(TRIP_COLUMNS);
 
-  fastify.get('/trips', {
-    schema: {
-      response: { 200: { type: 'array', items: tripSchema } },
+  fastify.get(
+    '/trips',
+    {
+      schema: {
+        response: { 200: { type: 'array', items: tripSchema } },
+      },
     },
-  }, async () => {
-    return sql<TripDto[]>`SELECT ${columns} FROM trips ORDER BY starts_at DESC`;
-  });
+    async () => {
+      return sql<TripDto[]>`SELECT ${columns} FROM trips ORDER BY starts_at DESC`;
+    },
+  );
 
   // Lets the trip form check an id while it is typed. A static path, so it
   // wins over /trips/:id
-  fastify.get<{ Querystring: { id: string } }>('/trips/availability', {
-    schema: {
-      querystring: {
-        type: 'object',
-        required: ['id'],
-        properties: { id: { type: 'string', maxLength: 64 } },
-      },
-      response: {
-        200: { type: 'object', required: ['available'], properties: { available: { type: 'boolean' } } },
+  fastify.get<{ Querystring: { id: string } }>(
+    '/trips/availability',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          required: ['id'],
+          properties: { id: { type: 'string', maxLength: 64 } },
+        },
+        response: {
+          200: { type: 'object', required: ['available'], properties: { available: { type: 'boolean' } } },
+        },
       },
     },
-  }, async (request): Promise<TripIdAvailability> => {
-    const [taken] = await sql`SELECT 1 FROM trips WHERE id = ${request.query.id}`;
-    return { available: !taken };
-  });
+    async (request): Promise<TripIdAvailability> => {
+      const [taken] = await sql`SELECT 1 FROM trips WHERE id = ${request.query.id}`;
+      return { available: !taken };
+    },
+  );
 
-  fastify.get<{ Params: { id: string } }>('/trips/:id', {
-    schema: {
-      params: { type: 'object', required: ['id'], properties: { id: idSchema } },
-      response: { 200: tripSchema },
-    },
-  }, async (request, reply) => {
-    const [trip] = await sql<TripDto[]>`SELECT ${columns} FROM trips WHERE id = ${request.params.id}`;
-    return trip ?? reply.notFound(`Trip ${request.params.id} does not exist`);
-  });
-
-  fastify.post<{ Body: NewTripRequest }>('/trips', {
-    preHandler: fastify.requireUser,
-    schema: {
-      body: {
-        type: 'object',
-        required: ['id', 'destination', 'startsAt', 'endsAt'],
-        additionalProperties: false,
-        properties: { id: idSchema, ...tripInputProperties },
+  fastify.get<{ Params: { id: string } }>(
+    '/trips/:id',
+    {
+      schema: {
+        params: { type: 'object', required: ['id'], properties: { id: idSchema } },
+        response: { 200: tripSchema },
       },
-      response: { 201: tripSchema },
     },
-  }, async (request, reply) => {
-    const { id, destination, startsAt, endsAt } = request.body;
-    if (!endsAfterStart(request.body)) return reply.badRequest('The trip must end after it starts');
-    try {
-      const [trip] = await sql<TripDto[]>`
+    async (request, reply) => {
+      const [trip] = await sql<TripDto[]>`SELECT ${columns} FROM trips WHERE id = ${request.params.id}`;
+      return trip ?? reply.notFound(`Trip ${request.params.id} does not exist`);
+    },
+  );
+
+  fastify.post<{ Body: NewTripRequest }>(
+    '/trips',
+    {
+      preHandler: fastify.requireUser,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['id', 'destination', 'startsAt', 'endsAt'],
+          additionalProperties: false,
+          properties: { id: idSchema, ...tripInputProperties },
+        },
+        response: { 201: tripSchema },
+      },
+    },
+    async (request, reply) => {
+      const { id, destination, startsAt, endsAt } = request.body;
+      if (!endsAfterStart(request.body)) return reply.badRequest('The trip must end after it starts');
+      try {
+        const [trip] = await sql<TripDto[]>`
         INSERT INTO trips (id, destination, starts_at, ends_at)
         VALUES (${id}, ${destination.trim()}, ${startsAt}, ${endsAt})
         RETURNING ${columns}
       `;
-      return reply.code(201).send(trip);
-    } catch (error) {
-      // The form's availability check can lose a race against another request
-      if (isUniqueViolation(error)) return reply.conflict(`A trip with the id ${id} already exists`);
-      throw error;
-    }
-  });
-
-  fastify.put<{ Params: { id: string }; Body: TripInput }>('/trips/:id', {
-    preHandler: fastify.requireUser,
-    schema: {
-      params: { type: 'object', required: ['id'], properties: { id: idSchema } },
-      body: {
-        type: 'object',
-        required: ['destination', 'startsAt', 'endsAt'],
-        additionalProperties: false,
-        properties: tripInputProperties,
-      },
-      response: { 200: tripSchema },
+        return reply.code(201).send(trip);
+      } catch (error) {
+        // The form's availability check can lose a race against another request
+        if (isUniqueViolation(error)) return reply.conflict(`A trip with the id ${id} already exists`);
+        throw error;
+      }
     },
-  }, async (request, reply) => {
-    const { destination, startsAt, endsAt } = request.body;
-    if (!endsAfterStart(request.body)) return reply.badRequest('The trip must end after it starts');
-    const [trip] = await sql<TripDto[]>`
+  );
+
+  fastify.put<{ Params: { id: string }; Body: TripInput }>(
+    '/trips/:id',
+    {
+      preHandler: fastify.requireUser,
+      schema: {
+        params: { type: 'object', required: ['id'], properties: { id: idSchema } },
+        body: {
+          type: 'object',
+          required: ['destination', 'startsAt', 'endsAt'],
+          additionalProperties: false,
+          properties: tripInputProperties,
+        },
+        response: { 200: tripSchema },
+      },
+    },
+    async (request, reply) => {
+      const { destination, startsAt, endsAt } = request.body;
+      if (!endsAfterStart(request.body)) return reply.badRequest('The trip must end after it starts');
+      const [trip] = await sql<TripDto[]>`
       UPDATE trips SET destination = ${destination.trim()}, starts_at = ${startsAt}, ends_at = ${endsAt}
       WHERE id = ${request.params.id}
       RETURNING ${columns}
     `;
-    return trip ?? reply.notFound(`Trip ${request.params.id} does not exist`);
-  });
+      return trip ?? reply.notFound(`Trip ${request.params.id} does not exist`);
+    },
+  );
 }
 
 function endsAfterStart({ startsAt, endsAt }: TripInput): boolean {

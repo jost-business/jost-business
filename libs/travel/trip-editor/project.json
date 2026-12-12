@@ -7,10 +7,7 @@
   "targets": {
     "typecheck": {
       "options": {
-        "commands": [
-          "ngc -p libs/travel/trip-editor/tsconfig.lib.json --noEmit",
-          "tsc -p libs/travel/trip-editor/tsconfig.spec.json --noEmit"
-        ],
+        "commands": ["ngc -p libs/travel/trip-editor/tsconfig.lib.json --noEmit", "tsc -p libs/travel/trip-editor/tsconfig.spec.json --noEmit"],
         "parallel": false
       }
     }

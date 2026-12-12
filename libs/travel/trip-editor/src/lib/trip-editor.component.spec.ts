@@ -36,9 +36,7 @@ describe('TripEditorComponent', () => {
   async function nextRequest(method: string, url: string | RegExp): Promise<TestRequest> {
     let request: TestRequest | undefined;
     await vi.waitFor(() => {
-      [request] = http.match(
-        r => r.method === method && (typeof url === 'string' ? r.urlWithParams === url : url.test(r.urlWithParams)),
-      );
+      [request] = http.match(r => r.method === method && (typeof url === 'string' ? r.urlWithParams === url : url.test(r.urlWithParams)));
       expect(request).toBeDefined();
     });
     return request as TestRequest;

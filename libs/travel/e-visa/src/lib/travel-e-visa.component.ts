@@ -99,9 +99,7 @@ export class TravelEVisaComponent implements AfterViewInit, OnDestroy {
       mapId: 'evisa-map-oceania',
       center: [-25, 135],
       zoom: 4,
-      countries: [
-        { name: 'Australien', position: [-25.27, 133.78] },
-      ],
+      countries: [{ name: 'Australien', position: [-25.27, 133.78] }],
     },
     {
       title: 'Amerika',

@@ -19,8 +19,7 @@ import { TravelGalleryComponent } from '@jost/travel/gallery';
         <a class="action" [routerLink]="['/trip', trip, 'edit']">Edit trip</a>
       </nav>
     }
-    <jost-travel-gallery [tripId]="trip()" [label]="label()" [editable]="auth.isLoggedIn()"
-                         (tripChange)="select($event)" (labelChange)="selectLabel($event)" />
+    <jost-travel-gallery [tripId]="trip()" [label]="label()" [editable]="auth.isLoggedIn()" (tripChange)="select($event)" (labelChange)="selectLabel($event)" />
   `,
 })
 export class GalleryRouteComponent {

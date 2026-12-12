@@ -22,13 +22,8 @@ export const PHOTO_NAME_PATTERN = '^[a-z0-9][a-z0-9_-]{0,80}\\.webp$';
  * Throws if the data is not an image that can be read.
  */
 export async function toGalleryPhoto(input: Buffer): Promise<Buffer> {
-  const image = (await isHevcHeic(input))
-    ? await decodeHeic(input)
-    : sharp(input, { failOn: 'error' }).rotate(); // apply the EXIF orientation before the metadata is dropped
-  return image
-    .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 80 })
-    .toBuffer();
+  const image = (await isHevcHeic(input)) ? await decodeHeic(input) : sharp(input, { failOn: 'error' }).rotate(); // apply the EXIF orientation before the metadata is dropped
+  return image.resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
 }
 
 /**

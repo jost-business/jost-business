@@ -21,8 +21,7 @@ const MAX_TILT = 7;
 export class TiltDirective {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly enabled =
-    typeof matchMedia === 'function' &&
-    matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches;
+    typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches;
 
   protected move(event: PointerEvent): void {
     if (!this.enabled || event.pointerType !== 'mouse') return;

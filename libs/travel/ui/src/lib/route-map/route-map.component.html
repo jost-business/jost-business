@@ -4,8 +4,7 @@
     @if (editable()) {
       <span class="route-tools">
         <label class="route-tool" [class.disabled]="busy()">
-          <input #fileInput type="file" accept="image/*,.heic,.heif" class="route-input" [disabled]="busy()"
-                 (change)="fileChosen(fileInput)" />
+          <input #fileInput type="file" accept="image/*,.heic,.heif" class="route-input" [disabled]="busy()" (change)="fileChosen(fileInput)" />
           Replace
         </label>
         <button type="button" class="route-tool" [disabled]="busy()" (click)="removeRequested.emit()">Remove</button>

@@ -16,7 +16,9 @@
   border-radius: 12px;
   pointer-events: none;
   z-index: 0;
-  transition: grid-column 80ms, grid-row 80ms;
+  transition:
+    grid-column 80ms,
+    grid-row 80ms;
 }
 
 /* Widget card */
@@ -25,9 +27,13 @@
   flex-direction: column;
   background: #fff;
   border-radius: 12px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.08),
+    0 0 0 1px rgba(0, 0, 0, 0.04);
   overflow: hidden;
-  transition: box-shadow 0.2s, opacity 0.2s;
+  transition:
+    box-shadow 0.2s,
+    opacity 0.2s;
 
   &.is-dragging {
     opacity: 0.35;

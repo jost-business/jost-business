@@ -1,6 +1,4 @@
-import {
-  Component, OnInit, OnDestroy, input, output, computed, signal
-} from '@angular/core';
+import { Component, OnInit, OnDestroy, input, output, computed, signal } from '@angular/core';
 
 export interface CountdownState {
   days: number;
@@ -31,11 +29,11 @@ export class CountdownComponent implements OnInit, OnDestroy {
     const diff = this.targetDate().getTime() - this.now().getTime();
     if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0, nights: 0, arrived: true };
     return {
-      days:    Math.floor(diff / (1000 * 60 * 60 * 24)),
-      hours:   Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+      days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+      hours: Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
       minutes: Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)),
       seconds: Math.floor((diff % (1000 * 60)) / 1000),
-      nights:  Math.floor((this.targetDate().getTime() - new Date().setHours(0,0,0,0)) / (1000 * 60 * 60 * 24)),
+      nights: Math.floor((this.targetDate().getTime() - new Date().setHours(0, 0, 0, 0)) / (1000 * 60 * 60 * 24)),
       arrived: false,
     };
   });

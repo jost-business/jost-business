@@ -57,9 +57,7 @@ export const AuthStore = signalStore(
 
       /** Logs out once subscribed to. */
       logout(): Observable<void> {
-        return store._http
-          .post(`${store._apiBaseUrl}/auth/logout`, null)
-          .pipe(map(() => changeSession({ user: null })));
+        return store._http.post(`${store._apiBaseUrl}/auth/logout`, null).pipe(map(() => changeSession({ user: null })));
       },
 
       /**

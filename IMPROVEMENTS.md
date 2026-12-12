@@ -22,6 +22,7 @@ This file tracks completed work, planned features and ideas across the jost-busi
 ## Completed
 
 ### pwa-countdown (apps/pwa-countdown)
+
 - [x] Countdown PWA migrated from standalone repo into monorepo
 - [x] Shared `CountdownComponent` extracted to `libs/ui/countdown` (used by travel + pwa)
 - [x] Custom heart icon (rose color on dark wine background) for home screen + favicon
@@ -38,18 +39,21 @@ This file tracks completed work, planned features and ideas across the jost-busi
 ## In Progress / Planned
 
 ### PostgreSQL Database (docker-compose)
+
 - [x] Add `postgres:17-alpine` service to `docker-compose.yml` on `jost-network`
 - [x] Add persistent volume `postgres_data`
 - [x] Expose port `5432` for external DB tool access (DBeaver / TablePlus)
 - [x] Credentials managed via `.env` file (not committed) — see `.env.example`
 
 ### API Service (apps/api)
+
 - [x] Nx Node.js app scaffolded: `nx generate @nx/node:app api`
 - [x] Fastify backend in TypeScript — `apps/api/`
 - [x] Docker container added to `docker-compose.yml` (port 3005)
 - [x] Exposed via nginx at `jost.business/api` (path-based, no extra DNS needed)
 
 #### API Route Structure
+
 ```
 /jost-business/travel         GET  – get all travel entries  ✓ reads from DB
 /jost-business/travel         POST – create travel entry     ✓ writes to DB
@@ -59,30 +63,36 @@ This file tracks completed work, planned features and ideas across the jost-busi
 ```
 
 ### Travel App Refactor
+
 - [x] Update `apps/travel` countdown component to use `libs/ui/countdown` (shared lib)
 - [x] Remove duplicate countdown logic from `adventure-countdown.component.ts`
 
 ### PWA → API Integration
+
 - [x] PWA fires `POST jost.business/api/pwa/notification` on every app open
 - [x] API stores event in PostgreSQL `notification_events` table
 - [x] CORS configured to allow requests from `countdown.jost.business`
 
 ### PWA Deployment
+
 - [x] Migrated GitHub Pages from `pwa-adventure-countdown` repo to monorepo (`jost-business/jost-business`)
 - [x] Custom domain `countdown.jost.business` now served from monorepo Pages
 - [x] Auto build version number injected by GitHub Actions (`github.run_number`)
 
 ### Docker Automated Deployment
+
 - [ ] GitHub Actions workflow for Contabo server apps (about-me, travel, shell, etc.)
 - [ ] On push → SSH into server → `git pull && docker compose up -d --build <service>`
 - [ ] Requires: SSH private key stored as GitHub secret
 
 ### API: PostgreSQL Integration
+
 - [ ] Add `pg` / `postgres` driver to API
 - [ ] DB connection via `DATABASE_URL` env var
 - [ ] Migrate stubs to real DB reads/writes
 
 ### DNS
+
 - [ ] Add `api.jost.business` A-record (GoDaddy) pointing to `167.86.87.165`
 - [ ] iOS "Add to Home Screen" hint banner in the PWA (Safari only, shown once)
 - [ ] Show trip duration (days together) in the countdown

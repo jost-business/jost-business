@@ -12,7 +12,10 @@ export class WidgetRegistryService {
       description: 'Ernährungstipps und persönliches Tracking',
       image: 'assets/images/widgets/nutrition.png',
       category: 'public',
-      defaultW: 8, defaultH: 4, minW: 4, minH: 3,
+      defaultW: 8,
+      defaultH: 4,
+      minW: 4,
+      minH: 3,
     },
     {
       id: 'my-products',
@@ -22,7 +25,10 @@ export class WidgetRegistryService {
       description: 'Übersicht meiner Versicherungsprodukte',
       image: 'assets/images/widgets/myProducts.png',
       category: 'private',
-      defaultW: 2, defaultH: 2, minW: 2, minH: 2,
+      defaultW: 2,
+      defaultH: 2,
+      minW: 2,
+      minH: 2,
     },
     {
       id: 'medical-contact',
@@ -32,9 +38,12 @@ export class WidgetRegistryService {
       description: 'Hausarzt und Erstkontakt verwalten',
       image: 'assets/images/widgets/initialContact.png',
       category: 'private',
-      defaultW: 3, defaultH: 2, minW: 3, minH: 2,
+      defaultW: 3,
+      defaultH: 2,
+      minW: 3,
+      minH: 2,
     },
-    
+
     {
       id: 'insurance-compare',
       label: 'Grundversicherungen Vergleich',
@@ -43,10 +52,13 @@ export class WidgetRegistryService {
       description: 'Alle Grundversicherungsmodelle vergleichen',
       image: 'assets/images/widgets/insurances.png',
       category: 'public',
-      defaultW: 6, defaultH: 4, minW: 6, minH: 3,
+      defaultW: 6,
+      defaultH: 4,
+      minW: 6,
+      minH: 3,
     },
-    
-   {
+
+    {
       id: 'bank-account',
       label: 'Leistungsverlauf',
       icon: '🏦',
@@ -54,7 +66,10 @@ export class WidgetRegistryService {
       description: 'Einzahlungskonto ändern',
       image: 'assets/images/widgets/history.png',
       category: 'private',
-      defaultW: 4, defaultH: 2, minW: 3, minH: 2,
+      defaultW: 4,
+      defaultH: 2,
+      minW: 3,
+      minH: 2,
     },
     {
       id: 'orders',
@@ -64,7 +79,10 @@ export class WidgetRegistryService {
       description: 'Laufende und abgeschlossene Aufträge',
       image: 'assets/images/widgets/orders.png',
       category: 'private',
-      defaultW: 4, defaultH: 3, minW: 4, minH: 2,
+      defaultW: 4,
+      defaultH: 3,
+      minW: 4,
+      minH: 2,
     },
     {
       id: 'documents',
@@ -74,7 +92,10 @@ export class WidgetRegistryService {
       description: 'Dokumente einsehen und herunterladen',
       image: 'assets/images/widgets/documents.png',
       category: 'private',
-      defaultW: 4, defaultH: 3, minW: 3, minH: 2,
+      defaultW: 4,
+      defaultH: 3,
+      minW: 3,
+      minH: 2,
     },
     {
       id: 'invoices',
@@ -84,7 +105,10 @@ export class WidgetRegistryService {
       description: 'Rechnungen einsehen und bezahlen',
       image: 'assets/images/widgets/invoices.png',
       category: 'private',
-      defaultW: 6, defaultH: 3, minW: 4, minH: 2,
+      defaultW: 6,
+      defaultH: 3,
+      minW: 4,
+      minH: 2,
     },
   ];
 }

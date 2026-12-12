@@ -204,7 +204,9 @@
   line-height: 1;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease;
 
   &:hover {
     background: #c0392b;
@@ -233,9 +235,13 @@
   border-radius: 16px;
   overflow: hidden;
   background: var(--jost-color-surface, #dfece5);
-  box-shadow: 0 1px 2px rgba(16, 42, 46, 0.08), 0 6px 16px -6px rgba(16, 42, 46, 0.25);
+  box-shadow:
+    0 1px 2px rgba(16, 42, 46, 0.08),
+    0 6px 16px -6px rgba(16, 42, 46, 0.25);
   transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transition: transform 0.25s ease-out, box-shadow 0.25s ease-out;
+  transition:
+    transform 0.25s ease-out,
+    box-shadow 0.25s ease-out;
   cursor: pointer;
 
   // The light on the photo, where the pointer is
@@ -250,7 +256,9 @@
   }
 
   &:hover {
-    box-shadow: 0 2px 4px rgba(16, 42, 46, 0.08), 0 22px 40px -12px rgba(16, 42, 46, 0.45);
+    box-shadow:
+      0 2px 4px rgba(16, 42, 46, 0.08),
+      0 22px 40px -12px rgba(16, 42, 46, 0.45);
     transition-duration: 0.1s;
 
     &::after {
