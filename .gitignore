@@ -17,3 +17,6 @@ __screenshots__/
 vitest.config.*.timestamp*
 # Vitest browser mode: screenshots of failed tests
 .vitest/
+
+# Personal Claude Code notes, not shared
+CLAUDE.local.md

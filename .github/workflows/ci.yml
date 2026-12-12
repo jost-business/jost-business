@@ -31,6 +31,9 @@ jobs:
       # Angular packages pin each other exactly, see the Nx/Angular version note
       - run: npm ci --legacy-peer-deps
 
+      # Formatting first: it takes seconds and needs no browser
+      - run: npx prettier --check .
+
       # Unit tests (Vitest browser mode) and e2e tests (Playwright) run in Chromium
       - run: npx playwright install --with-deps chromium
 

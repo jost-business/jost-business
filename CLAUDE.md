@@ -1,0 +1,126 @@
+# jost-business
+
+Nx monorepo behind https://jost.business: several Angular apps, a Fastify API
+with Postgres, all served by nginx in Docker Compose on one server.
+
+The repo exists to learn and try the newest standards before they go into
+bigger projects at work. Code that works but uses an outdated pattern is a
+defect here: use the current Angular/Nx idiom, and say why when you replace an
+old one.
+
+## Stack and versions
+
+- Nx 24.0.6 with Angular 22.2. Angular stays on the minor Nx supports: newer
+  minors break the Nx builders. Update with `nx migrate latest`, never by hand.
+  `@angular-devkit/architect` is pinned on purpose; leave it.
+- TypeScript `>=6.0 <6.1`, Node 26.
+- `npm install --legacy-peer-deps` (Angular packages pin each other exactly).
+- NgRx SignalStore, Tailwind 4 + Sass, Vitest (browser mode), Playwright.
+- API: Fastify 5, `postgres` (postgres.js) **3.x, deliberately not 4**,
+  sharp for images.
+
+## Layout
+
+- `apps/` – shell, travel, finance, about-me, playground, pwa-countdown,
+  header-element (web component), api, travel-e2e
+- `libs/models` – shared types (`@jost/models`)
+- `libs/shared` – stores, auth, styles and theme tokens (`@jost/shared`)
+- `libs/travel/*` – travel features (dashboard, gallery, trip-editor,
+  visa-free, e-visa) and their presentational components (`travel/ui`)
+- `libs/ui/*` – UI shared across apps
+- `apps/api/src/migrations/NNN_name.sql` – run in order at API start; never
+  edit one that has shipped, add the next number
+- `apps/api/src/cli/` – one-off scripts, run in the container with
+  `docker compose exec api node apps/api/src/cli/<name>.js`
+  (only there after the image is rebuilt)
+
+Import through workspace aliases (`@jost/...`), never relative paths across
+projects.
+
+## Commands
+
+```bash
+npx prettier --check .                              # formatting, first step in CI
+npx nx run-many -t lint typecheck test build e2e   # everything else CI runs
+npx nx affected -t lint typecheck test build e2e   # only what a change reaches
+npx nx test travel-gallery                          # one project
+npx nx serve travel                                 # :4310, /api proxied to the API on :3005
+```
+
+Port 4200 locally belongs to another project: do not kill what runs there;
+serve on another port if needed.
+
+Before calling work done, run lint, typecheck, test and build for the projects
+you touched (e2e when routes or user flows change), and report failures as
+they are.
+
+## Angular
+
+- Standalone components, `inject()`, `input()` / `output()` / `model()`,
+  signals for state, `computed` / `linkedSignal`, `httpResource` for reads.
+- Zoneless and OnPush are the defaults in Angular 22: do not add
+  `provideZoneChangeDetection` or a `changeDetection` setting.
+- Built-in control flow only (`@if`, `@for` with `track`, `@switch`, `@let`,
+  `@defer`); never `*ngIf` / `*ngFor` / `NgClass` / `NgStyle`.
+- **Observables, not Promises.** No `async`/`await` in Angular code. Store
+  methods return cold Observables the caller subscribes to; guards return
+  Observables. Convert to a Promise only where an API demands one
+  (`firstValueFrom(...)`), and only at that boundary. Backend and tests keep
+  async/await.
+- **No SSR** for now: apps are client-rendered and served statically by nginx.
+  Do not add `@angular/ssr` or hydration.
+- Feature libs hold the smart component and store access; `ui` libs hold
+  presentational components with inputs and outputs only.
+- Styles: theme tokens from `libs/shared/src/styles/` (`--jost-color-*`),
+  Sass per component. Keep component styles under the budget.
+- Accessible by default: real buttons and labels, roles where needed, keyboard
+  and focus handled (native `<dialog>` with `showModal()` for modals).
+- UI text is English.
+
+## API
+
+- Every route has a JSON schema for body, params and response
+  (see `apps/api/src/app/trips/trip-schema.ts`).
+- SQL through postgres.js tagged templates, never string concatenation.
+  Changes that must stay consistent run in one transaction.
+- Uploads are converted with sharp (upright, max 2000 px, WebP, no metadata)
+  before they are stored.
+
+## Tests
+
+- Unit tests next to the code (`*.spec.ts`, Vitest browser mode). Query by
+  role and accessible name, like a user would.
+- e2e in `apps/travel-e2e`, API mocked through the fixtures in `fixtures.ts`.
+- New behaviour comes with a test; a fixed bug with a test that failed before.
+
+## Deployment and security
+
+- `docker compose up -d --build` on the server. Only nginx is reachable from
+  outside (80/443); every other port binds to `127.0.0.1`. Keep it that way.
+- Never read, print or commit `.env`, certificates or other secrets.
+  `.env.example` lists the variables.
+- Details in `DEPLOYMENT.md`.
+
+## Working together
+
+- Commit messages: Conventional Commits with a scope, short and in plain
+  English, e.g. `feat(travel): label photos and filter the gallery by label`.
+- Commit and push only when asked.
+- Ask before deleting files, data or features; say what would go and why.
+- Prefer events over polling.
+- Comments explain why, not what.
+
+## Claude Code setup
+
+`.claude/settings.json` holds the shared permissions and hooks; the hook
+scripts live in `tools/claude/`:
+
+- `format-and-lint.mjs` (after every Edit/Write) runs ESLint with `--fix` on
+  the changed file, then Prettier, and reports remaining lint errors back.
+  Fix them before moving on.
+- `guard-secrets.mjs` (before every shell command) blocks commands that touch
+  `.env`, certificate keys or `/etc/letsencrypt`. It matches text, so a
+  command that only mentions such a name is blocked too: write files with the
+  Edit/Write tools instead of shell heredocs.
+
+Personal preferences go into `CLAUDE.local.md` (not in git), not here.
