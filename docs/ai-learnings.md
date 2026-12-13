@@ -59,6 +59,45 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   sind Komfort. (2026-12-13)
 - **Windows:** `CLAUDE_PROJECT_DIR` kann in Git Bash als `/d/...` ankommen;
   Hook-Skripte bestimmen den Repo-Pfad besser selbst. (2026-12-12)
+- **Ein Hook läuft mit den Rechten des Benutzers.** Für Windows ist er ein
+  ganz normales Programm; was er darf, begrenzt nur sein eigener Code. Unser
+  Format-Hook hat deshalb eine Datei ausserhalb des Repos formatiert (die
+  Plan-Datei auf `C:`), weil seine Pfadprüfung falsch war. (2026-12-13)
+- **`path.relative()` über Windows-Laufwerke** gibt einen absoluten Pfad
+  zurück (`C:\...`), nicht einen mit `..`. Eine Prüfung „beginnt mit `..`“
+  lässt Dateien auf anderen Laufwerken durch. Richtig: echte Pfade auflösen
+  (`realpath`, gegen Links/Junctions), dann `isAbsolute(rel)` und `..`
+  prüfen, und dafür Tests schreiben, die in der CI laufen. (2026-12-13)
+- **Der `reviewer`-Agent hat sich sofort bezahlt gemacht:** Auf meinen ersten
+  Fix hin fand er vier weitere Lücken (2026-12-13):
+  - **Hardlinks:** Ein Hardlink im Repo teilt seinen Inhalt mit einer Datei
+    ausserhalb, und keine Pfadprüfung sieht das. Lösung: Dateien mit mehr
+    als einem Namen (`nlink > 1`) abweisen.
+  - **Prüfen und Benutzen mit demselben Pfad:** Geprüft wurde der aufgelöste
+    Pfad, ESLint und Prettier bekamen aber den rohen. Lösung: Der Hook liest
+    und schreibt selbst, nur über den geprüften Pfad, und prüft direkt vor
+    dem Schreiben noch einmal. Ein kleines Zeitfenster bleibt, schliessen
+    kann es nur ein Container.
+  - **Tests, die in der CI gar nicht laufen:** Die Laufwerksfälle waren
+    unter Linux übersprungen. Mit `path.win32` laufen sie überall.
+  - **Funktion getestet, Hook nicht:** Ein Integrationstest startet jetzt
+    den Hook selbst.
+- **Reviewer-Agent ersetzt kein menschliches Review.** Er hat frischen
+  Kontext und darf nur prüfen, aber er ist dasselbe Modell mit denselben
+  blinden Flecken, und sein Auftrag bestimmt, was er sucht. Reihenfolge im
+  Team: Reviewer-Agent → menschliches Review im Pull Request → CI; bei
+  Sicherheitsthemen zusätzlich Security. (2026-12-13)
+- **Sandbox-Grenzen laut Claude-Code-Doku** (2026-12-13):
+  - Auf nativem Windows gibt es keine Sandbox; nur in WSL2, macOS, Linux.
+  - Die Bash-Sandbox begrenzt nur Shell-Befehle. Datei-Werkzeuge,
+    MCP-Server und Hooks laufen ausserhalb.
+  - Hooks werden nur eingesperrt, wenn ganz Claude Code in einem Container,
+    einer VM oder der Sandbox-Laufzeit läuft.
+- **Für das Firmenprojekt:** Claude Code pro Repo im **Devcontainer** laufen
+  lassen, der nur das Repo sieht: die einzige echte Grenze für Hooks, MCP und
+  Befehle. Sandbox-Pflicht über Managed Settings erzwingen (dort, wo sie
+  verfügbar ist). Hook-Code wie Produktionscode behandeln: Review und Tests.
+  (2026-12-13)
 
 ## 3. Agenten (Subagents)
 

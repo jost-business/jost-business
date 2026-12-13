@@ -34,6 +34,9 @@ jobs:
       # Formatting first: it takes seconds and needs no browser
       - run: npx prettier --check .
 
+      # The Claude Code hooks must never act outside the repo
+      - run: node --test tools/claude/
+
       # Unit tests (Vitest browser mode) and e2e tests (Playwright) run in Chromium
       - run: npx playwright install --with-deps chromium
 

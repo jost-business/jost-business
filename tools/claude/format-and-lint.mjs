@@ -9,33 +9,36 @@
  *
  * Uses the ESLint and Prettier APIs with the workspace's own config files, so
  * the result is the same as `nx lint` and `prettier --check` in CI.
+ *
+ * Files outside the repo are none of its business (see repo-path.mjs). The
+ * hook reads the file once and writes it once, itself, through the checked
+ * real path; the tools only get its text.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { extname, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import * as prettier from 'prettier';
+import { repoFile, repoRoot } from './repo-path.mjs';
 
 const LINTED = new Set(['.ts', '.mts', '.cts', '.js', '.mjs', '.cjs']);
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
-const file = input.tool_input?.file_path;
-// The workspace root, two folders up from here. Not CLAUDE_PROJECT_DIR: in
-// Git Bash on Windows that can come as /d/..., which Node reads as D:\d\...
-const root = resolve(fileURLToPath(import.meta.url), '../../..');
+const root = repoRoot();
+const file = repoFile(input.tool_input?.file_path, root);
+if (!file) process.exit(0);
 
-if (!file || relative(root, file).startsWith('..')) process.exit(0);
+const original = readFileSync(file, 'utf8');
+let text = original;
 
 let lintErrors = '';
 if (LINTED.has(extname(file))) {
   const eslint = new ESLint({ cwd: root, fix: true });
   if (!(await eslint.isPathIgnored(file))) {
-    const results = await eslint.lintFiles([file]);
-    await ESLint.outputFixes(results);
-    const errors = results.reduce((sum, result) => sum + result.errorCount, 0);
-    if (errors) {
+    const [result] = await eslint.lintText(text, { filePath: file });
+    if (result.output !== undefined) text = result.output;
+    if (result.errorCount) {
       const formatter = await eslint.loadFormatter('stylish');
-      lintErrors = `ESLint found ${errors} error(s) in ${relative(root, file)}:\n${await formatter.format(results)}`;
+      lintErrors = `ESLint found ${result.errorCount} error(s) in ${relative(root, file)}:\n${await formatter.format([result])}`;
     }
   }
 }
@@ -43,11 +46,13 @@ if (LINTED.has(extname(file))) {
 // After ESLint, so its fixes are formatted too
 const info = await prettier.getFileInfo(file, { ignorePath: [resolve(root, '.gitignore'), resolve(root, '.prettierignore')], resolveConfig: true });
 if (!info.ignored && info.inferredParser) {
-  const source = readFileSync(file, 'utf8');
   const options = await prettier.resolveConfig(file);
-  const formatted = await prettier.format(source, { ...options, filepath: file });
-  if (formatted !== source) writeFileSync(file, formatted);
+  text = await prettier.format(text, { ...options, filepath: file });
 }
+
+// Checked again right before writing: the folders could have changed while
+// ESLint and Prettier ran. (A small window stays; only a container closes it.)
+if (text !== original && repoFile(file, root) === file) writeFileSync(file, text);
 
 if (lintErrors) {
   console.error(lintErrors);

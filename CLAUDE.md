@@ -44,6 +44,7 @@ projects.
 
 ```bash
 npx prettier --check .                              # formatting, first step in CI
+node --test tools/claude/                           # the hooks stay inside the repo
 npx nx run-many -t lint typecheck test build e2e   # everything else CI runs
 npx nx affected -t lint typecheck test build e2e   # only what a change reaches
 npx nx test travel-gallery                          # one project
@@ -125,6 +126,13 @@ scripts live in `tools/claude/`:
   `.env`, certificate keys or `/etc/letsencrypt`. It matches text, so a
   command that only mentions such a name is blocked too: write files with the
   Edit/Write tools instead of shell heredocs.
+
+Hooks run with the user's rights and nothing confines them on Windows, so a
+hook that touches a file must get its path from `repoFile()` in
+`tools/claude/repo-path.mjs` first and use only the path it returns (it turns
+down other drives, network paths, links and hard links leading out). Every new
+case gets a test in `repo-path.test.mjs`. Hooks act inside the repo only, never elsewhere on the
+computer.
 
 Subagents live in `.claude/agents/`:
 
