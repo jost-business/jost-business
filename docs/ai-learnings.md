@@ -116,6 +116,25 @@ jeweils am Ende ihres Abschnitts, mit Datum.
     Windows-Platte, unter Windows langsam bei vielen kleinen Dateien) oder
     „Clone Repository in Container Volume“ (nur in Docker, schneller und
     besser abgeschottet). In beiden Fällen sieht der Container nur das Repo.
+  - **Tempo unter Windows:** Editor, Rechenleistung und Ports kaum
+    langsamer. Langsam ist ein von `D:\` eingebundenes Repo bei vielen
+    kleinen Dateien (`node_modules`, Nx-Cache, TypeScript): oft ein
+    Vielfaches, und Datei-Überwachung schlägt unzuverlässig an. Abhilfe:
+    `node_modules` und Cache in ein Docker-Volume, oder das Repo gleich im
+    Container-Volume bzw. in WSL2 klonen; dann oft sogar schneller als
+    direkt unter Windows (kein NTFS-Overhead, kein Virenscanner pro Datei).
+    Kosten: einige GB RAM für die Docker-VM (`.wslconfig`), erster Build
+    einige Minuten. Vor einer Entscheidung messen: `npm ci` und
+    `nx run-many -t build test` nativ, eingebunden und im Volume.
+  - **Memory und Login im Container:** `~/.claude` (Memory, persönliche
+    Settings, Login, Pläne) liegt auf dem Host und ist im Container nicht da;
+    der Memory-Ordner ist zudem nach dem Projektpfad benannt, der im
+    Container anders lautet. Ein geklontes Repo bringt auch kein
+    `CLAUDE.local.md` mit (gitignored). Nicht das ganze `~/.claude` des
+    Hosts einbinden (Memory und Verlauf aller Projekte, Login-Daten), sondern
+    ein eigenes Docker-Volume für `~/.claude` im Container. Teamwissen
+    gehört ohnehin in `CLAUDE.md`, dann ist ein verlorenes Memory kein
+    Problem.
   - **Für das Firmenprojekt:** eine `devcontainer.json` pro Repo für alle
     IDEs; RAM der Entwicklerrechner einplanen, oder die Container zentral
     betreiben (Codespaces, JetBrains CodeCanvas), sodass Code und sensible

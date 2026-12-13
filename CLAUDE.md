@@ -36,6 +36,8 @@ old one.
 
 - `docs/adr/` – architecture decisions and why; read the relevant ones
   before changing what they cover, write one with the `adr` skill
+- `docs/learn/spec.md` – the planned language learning app: decisions made
+  with the user, draft spec, current status. Read it before working on it.
 
 Import through workspace aliases (`@jost/...`), never relative paths across
 projects.

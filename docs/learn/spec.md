@@ -1,0 +1,103 @@
+# Learn app: decisions and draft specification
+
+A personal app to learn Moroccan Arabic (Darija) and later French, with cards
+built from exactly the words and sentences the user wants, and real
+pronunciation. Status: **specification draft**, nothing built yet. The
+decisions below were made with the user in conversation (2026-12-12/13); the
+lasting ones still get an ADR (`docs/adr/`, with the `adr` skill) before code
+is written.
+
+## Where we are
+
+1. Next: a dev container for the repo (variant "clone repository in container
+   volume"), see `docs/ai-learnings.md` section 2.
+2. Then: turn this draft into a plan (plan mode), write ADRs 0002–0005, user
+   accepts them, build slice 1.
+
+## Why and how the user learns
+
+- Sources are short Instagram reels in which someone explains ~5 Darija words
+  and when to use them. Example: **smahli** = "excuse me".
+- The user prepares cards **at the computer** and learns on computer and
+  phone.
+- First goal: a card shows the word (`smahli`) and plays **how a native
+  speaker says it**, taken from the reel.
+
+## Decisions
+
+| Topic          | Decision                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where          | Own Angular app at `jost.business/learn` (own container, manifest, service worker), not part of travel                                                        |
+| Form           | Installable PWA                                                                                                                                               |
+| Offline        | Online first. Offline learning (cache cards and clips, queue reviews) is slice 2                                                                              |
+| Script         | Darija in **Arabizi only** (Latin letters with digits: `3afak`, `bzzaf`, `smahli`); no Arabic script field                                                    |
+| Users          | Personal use, behind the existing login (`authGuard`, session cookie)                                                                                         |
+| Capture        | At the computer: record the reel's **tab audio** in the app (Chrome/Edge, `getDisplayMedia`) or upload an MP4 (Snipping Tool)                                 |
+| Marking        | Waveform of the whole recording; set start/end per word, loop the range, fill in the card, "save & next"                                                      |
+| Audio per card | **Exactly one AAC/M4A clip per card**, whatever the source; the server converts and cuts with ffmpeg; the source audio is kept so a range can be re-cut       |
+| Privacy        | Reel audio belongs to its creators: clips are served only behind the login (by the API, not by nginx like the photos); the source link and creator are stored |
+| Scheduling     | Spaced repetition with **FSRS** (`ts-fsrs`) on the server; ratings Again/Hard/Good/Easy; review log kept                                                      |
+| Gamification   | Light: later a daily goal and streak, short sessions                                                                                                          |
+
+## Slice 1 (draft)
+
+**Data** (`apps/api/src/migrations/008_learn.sql`):
+
+- `learn_sources`: id, user, title, reel url, creator, audio file, duration.
+- `learn_cards`: id, user, language (`darija`), front (Arabizi), back
+  (German), usage, example, source + start/end ms, clip file, FSRS state
+  (due, stability, difficulty, reps, lapses, state, last review).
+- `learn_reviews`: card, rating 1–4, time, state before/after.
+
+**API** (`/learn/...`, all behind `requireUser`, JSON schemas): upload a
+source (multipart, up to 100 MB; ffmpeg → `sources/<id>.m4a`), list/patch/
+delete sources, create/update/delete cards (cutting the clip), list cards,
+review queue (due cards + up to 10 new per day), rate a card (ts-fsrs, one
+transaction), stream audio after an ownership check
+(`Cache-Control: private, immutable`, new file name on every re-cut). Files
+under `LEARN_DIR=/data/learn` on a new volume `learn_data`; ffmpeg via
+`apk add` in the API image, spawned with an argument array (no shell). Limits:
+source ≤ 10 min, clip 0.2–15 s.
+
+**Frontend**: `apps/learn` (port 3011, base href `/learn/`, nginx location,
+compose service on 127.0.0.1); libs under `libs/learn/` with a new
+`scope:learn`: `state` (LearnStore), `review` (session: card with ▶, show
+answer, rate; keys Space and 1–4), `capture` (sources, record tab or upload,
+marking view, card list), `ui` (waveform with draggable and keyboard-movable
+handles, play button, card face, rating buttons). Range preview with
+`AudioBufferSourceNode.start(0, offset, duration)` for exact playback.
+
+**Order of work**: ADRs → migration, audio module, routes, FSRS (tried
+against a throwaway Postgres) → models and store → app scaffold, Docker,
+nginx → capture → review → e2e project `apps/learn-e2e` → `reviewer` agent →
+commit on request.
+
+## ADRs to write
+
+- 0002 Learning app as its own PWA at `/learn`
+- 0003 Schedule reviews with FSRS on the server
+- 0004 One private AAC clip per card, cut by the server with ffmpeg
+- 0005 Darija in Arabizi only
+
+## Later (ideas, not decided)
+
+- **Offline learning** (slice 2): cache cards and clips, compute FSRS in the
+  browser (ts-fsrs runs there too), queue ratings and sync.
+- **Microphone recording**: record a native speaker on the spot (works
+  offline), and self-comparison: record yourself and listen next to the
+  original. Automatic checking of spoken Darija does not work reliably
+  (speech recognition knows Modern Standard Arabic, not Darija); a rough
+  similarity score for single words is possible.
+- **French**: the browser's speech synthesis reads it, no recording needed.
+  Cards could show German, Darija and French at once (Darija borrows many
+  French words: tomobil, tabla, frigo).
+- **Variants** on a card: smeḥ li (to a man), smḥi li (to a woman), smḥu li
+  (to several).
+- **Screenshot to cards** and **audio to cards** with AI (e.g. an audio model
+  via OpenRouter or a provider directly): the user confirms suggestions.
+  Darija quality of such models is weak; API key on the server only; audio
+  goes to a third party. Needs its own ADR.
+- **Exercise types**: multiple choice, build the sentence from tiles, type
+  the answer (tolerant of small mistakes).
+- **Speech recognition models trained on Darija**: open models exist, uneven
+  quality, need server resources; a project of its own.
