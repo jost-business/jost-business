@@ -82,6 +82,44 @@ jeweils am Ende ihres Abschnitts, mit Datum.
     unter Linux übersprungen. Mit `path.win32` laufen sie überall.
   - **Funktion getestet, Hook nicht:** Ein Integrationstest startet jetzt
     den Hook selbst.
+- **Ohne Container hat Claude Code die Rechte des Benutzers**, also
+  grundsätzlich Zugriff auf alle seine Dateien. Bremsen sind Arbeitsverzeichnis,
+  `deny`-Regeln (nur für die Datei-Werkzeuge, nicht für Shell-Befehle) und
+  das Verhalten des Modells, aber keine Wand. Was Claude liest, geht als
+  Kontext an die API. (2026-12-13)
+- **Im Devcontainer** läuft unter Windows nur das VS-Code-Fenster; die
+  Erweiterungen, also auch Claude Code mit allen Werkzeugen, Hooks und
+  MCP-Servern, laufen im Container und sehen nur das Repo. Türen, die bewusst
+  entschieden werden müssen: VS Code reicht Git-Zugangsdaten und SSH-Agent
+  standardmässig hinein, kopiert die `.gitconfig`, Zwischenablage und
+  weitergeleitete Ports. Daten an die API begrenzt der Container nicht, dafür
+  braucht es Netzwerk-Firewall und Vereinbarungen mit dem Anbieter. Memory
+  und Login von Claude Code brauchen ein eigenes Volume. (2026-12-13)
+- **Wie IDEs mit Devcontainern arbeiten** (2026-12-13):
+  - **VS Code:** Die Erweiterung „Dev Containers“ baut den Container und
+    installiert darin den VS Code Server. Unter Windows bleibt nur die
+    Oberfläche (Fenster, Editor, Themes); Dateizugriff, TypeScript, ESLint,
+    Terminals und alle Erweiterungen, die Code anfassen (auch Claude Code),
+    laufen im Container. Kein Remote Desktop: gezeichnet wird lokal, nur
+    Daten und Ergebnisse gehen hin und her. Gleicher Mechanismus wie
+    Remote-SSH, WSL und Codespaces.
+  - **IntelliJ / JetBrains:** „Remote Development“ über Gateway oder direkt
+    aus der IDE: Im Container läuft die volle IDE als Backend (Indexierung,
+    Inspektionen, Build, Terminal, Plugins), lokal nur ein dünner Client.
+    Liest dieselbe `devcontainer.json`. Braucht im Container mehrere GB RAM
+    (VS Code Server: einige hundert MB). Verhalten des Claude-Code-Plugins
+    im Remote-Modus vor dem Rollout prüfen.
+  - **Kein Schutz:** Docker nur als „Remote Interpreter“ in IntelliJ: Dann
+    laufen nur Build und Tests im Container, die IDE und ihre Plugins haben
+    weiter Zugriff auf den ganzen Rechner.
+  - **Wo der Code liegt:** Ordner einbinden (Standard, Dateien auf der
+    Windows-Platte, unter Windows langsam bei vielen kleinen Dateien) oder
+    „Clone Repository in Container Volume“ (nur in Docker, schneller und
+    besser abgeschottet). In beiden Fällen sieht der Container nur das Repo.
+  - **Für das Firmenprojekt:** eine `devcontainer.json` pro Repo für alle
+    IDEs; RAM der Entwicklerrechner einplanen, oder die Container zentral
+    betreiben (Codespaces, JetBrains CodeCanvas), sodass Code und sensible
+    Daten gar nicht auf dem Laptop liegen.
 - **Reviewer-Agent ersetzt kein menschliches Review.** Er hat frischen
   Kontext und darf nur prüfen, aber er ist dasselbe Modell mit denselben
   blinden Flecken, und sein Auftrag bestimmt, was er sucht. Reihenfolge im
