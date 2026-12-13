@@ -258,3 +258,8 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   (2026-12-12)
 - **GitHub CLI (`gh`)** gibt Claude Zugriff auf Actions, Issues und PRs: CI
   nach dem Push beobachten, Logs fehlgeschlagener Läufe lesen. (2026-12-13)
+- **Bibliotheks-APIs am installierten Paket prüfen, nicht aus dem
+  Gedächtnis planen.** Claude plant mit dem Stand seines Trainings; nach einem
+  Major-Release kann die API ganz anders aussehen. Ein kurzer Probelauf vor
+  dem ersten Code zeigt das, bevor Datenmodell und Tests darauf aufbauen. Als
+  festen Schritt in Pläne aufnehmen. (2026-12-13)

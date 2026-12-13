@@ -3,10 +3,13 @@
 Nx monorepo behind https://jost.business: several Angular apps, a Fastify API
 with Postgres, all served by nginx in Docker Compose on one server.
 
-The repo exists to learn and try the newest standards before they go into
-bigger projects at work. Code that works but uses an outdated pattern is a
-defect here: use the current Angular/Nx idiom, and say why when you replace an
-old one.
+The repo exists to learn: the newest technologies, approaches and standards,
+and new possibilities worth trying. The user is a full-stack engineer and
+architect at work and often takes what proves itself here into the company.
+So choose the solution with the most to learn and that would also hold up at
+work, not the quickest or simplest one; say what it teaches when you propose
+it. Code that works but uses an outdated pattern is a defect here: use the
+current Angular/Nx idiom, and say why when you replace an old one.
 
 ## Stack and versions
 
@@ -160,8 +163,10 @@ Skills live in `.claude/skills/`:
 
 - `adr` – writes an Architecture Decision Record in `docs/adr/`.
 
-`docs/ai-learnings.md` collects what we learn about building software with AI
-that is worth taking into larger projects (in German). When something like
-that comes up, add it to the matching section, dated, without being asked.
+`docs/ai-learnings.md` collects what the user learns about building software
+with AI that could be taken into the company (in German). Only lessons that
+carry over to other projects, no details of this repo (library versions,
+field names, which bug). When something like that comes up, add it to the
+matching section, dated and short, without being asked.
 
 Personal preferences go into `CLAUDE.local.md` (not in git), not here.

@@ -2,6 +2,10 @@
 
 Why the repo is built the way it is. How to write one: `.claude/skills/adr/`.
 
-| ADR                                           | Decision                      | Status   |
-| --------------------------------------------- | ----------------------------- | -------- |
-| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| ADR                                                      | Decision                                                     | Status   |
+| -------------------------------------------------------- | ------------------------------------------------------------ | -------- |
+| [0001](0001-record-architecture-decisions.md)            | Record architecture decisions                                | Accepted |
+| [0002](0002-learning-app-as-own-pwa-at-learn.md)         | Learning app as its own PWA at `/learn`                      | Accepted |
+| [0003](0003-schedule-reviews-with-fsrs-on-the-server.md) | Schedule reviews with FSRS on the server                     | Accepted |
+| [0004](0004-one-private-aac-clip-per-card.md)            | One private AAC clip per card, cut by the server with ffmpeg | Accepted |
+| [0005](0005-darija-in-arabizi-only.md)                   | Darija in Arabizi only                                       | Accepted |
