@@ -1,6 +1,6 @@
 import { computed, inject, Injector } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { catchError, combineLatest, EMPTY, filter, from, map, merge, Observable, of, switchMap, take } from 'rxjs';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
@@ -11,7 +11,8 @@ import { learnApiEvents, markingPageEvents, sourceAudioEvents } from './learn-ev
 import type { LearnRange } from './learn-models';
 import { LearnLibraryStore } from './library.store';
 
-export type SourceAudioStatus = 'idle' | 'loading' | 'ready' | 'failed';
+/** 'done': the recording's sound was deleted (ADR 0008); its cards remain. */
+export type SourceAudioStatus = 'idle' | 'loading' | 'ready' | 'failed' | 'done';
 
 /** How long a new range is when it starts: about one word. */
 export const DEFAULT_RANGE_MS = 1500;
@@ -79,6 +80,11 @@ export const MarkingStore = signalStore(
       const { audio, durationMs } = payload;
       return { status: 'ready' as const, audio, durationMs, range: fitRange({ startMs: 0, endMs: DEFAULT_RANGE_MS }, durationMs) };
     }),
+    on(sourceAudioEvents.gone, ({ payload }, state) => (payload.sourceId === state.sourceId ? { status: 'done' as const } : {})),
+    on(learnApiEvents.sourceUpdated, ({ payload }, state) =>
+      // An open change of a card's range could not be saved any more
+      payload.id === state.sourceId && payload.doneAt ? { status: 'done' as const, audio: null, playing: false, editingCardId: null } : {},
+    ),
     on(sourceAudioEvents.loadFailed, ({ payload }, state) =>
       payload.sourceId === state.sourceId ? { status: 'failed' as const, error: payload.message } : {},
     ),
@@ -90,7 +96,11 @@ export const MarkingStore = signalStore(
     on(markingPageEvents.closed, (_event, state) => ({ ...initialState, loop: state.loop })),
     on(markingPageEvents.loopToggled, (_event, state) => ({ loop: !state.loop })),
 
-    on(markingPageEvents.cardChosen, ({ payload }, state) => ({ editingCardId: payload.id, range: fitRange(payload.range, state.durationMs) })),
+    // Without sound there is nothing to fit the range into: it stays as it was cut
+    on(markingPageEvents.cardChosen, ({ payload }, state) => ({
+      editingCardId: payload.id,
+      range: state.status === 'ready' ? fitRange(payload.range, state.durationMs) : payload.range,
+    })),
     on(markingPageEvents.cardEditCancelled, () => ({ editingCardId: null })),
 
     // "Save & next": the next word usually follows right after the last one
@@ -205,7 +215,14 @@ export const MarkingStore = signalStore(
                 catchError(() => of(sourceAudioEvents.loadFailed({ sourceId, message: 'The sound could not be read.' }))),
               ),
             ),
-            catchError((error: unknown) => of(sourceAudioEvents.loadFailed({ sourceId, message: apiErrorMessage(error) }))),
+            // 410 Gone: the recording is done and its sound deleted (ADR 0008)
+            catchError((error: unknown) =>
+              of(
+                error instanceof HttpErrorResponse && error.status === 410
+                  ? sourceAudioEvents.gone({ sourceId })
+                  : sourceAudioEvents.loadFailed({ sourceId, message: apiErrorMessage(error) }),
+              ),
+            ),
           ),
         ),
       ),
@@ -219,6 +236,7 @@ export const MarkingStore = signalStore(
         events.on(markingPageEvents.clipPlayed),
         events.on(markingPageEvents.opened),
         events.on(markingPageEvents.closed),
+        events.on(learnApiEvents.sourceUpdated).pipe(filter(({ payload }) => payload.id === store.sourceId() && payload.doneAt !== null)),
       ).pipe(
         switchMap(event => {
           if (event.type === markingPageEvents.clipPlayed.type) return playClip((event.payload as { url: string }).url);

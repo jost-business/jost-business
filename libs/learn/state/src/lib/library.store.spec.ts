@@ -45,6 +45,20 @@ describe('LearnLibraryStore', () => {
     ).toEqual(['a', 'b']);
   });
 
+  it('marks a recording done and keeps it, its sound gone', () => {
+    open();
+    dispatcher.dispatch(markingPageEvents.sourceMarkedDone({ id: 'source-1' }));
+    expect(store.isSaving()).toBe(true);
+
+    const request = http.expectOne('/api/learn/sources/source-1/done');
+    expect(request.request.method).toBe('POST');
+    request.flush(sourceDto('source-1', { cardCount: 2, doneAt: at(0) }));
+
+    expect(store.isSaving()).toBe(false);
+    expect(store.sources()[0].doneAt).toEqual(new Date(at(0)));
+    expect(store.cardsBySource().get('source-1')).toHaveLength(2);
+  });
+
   it('loads for the marking page only what is not there yet', () => {
     dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
     expect(store.status()).toBe('loading');

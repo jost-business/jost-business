@@ -22,15 +22,22 @@
               @if (source.creator) {
                 · {{ source.creator }}
               }
+              @if (source.doneAt) {
+                · done
+              }
             </p>
             @if (source.reelUrl) {
               <a class="reel" [href]="source.reelUrl" target="_blank" rel="noopener noreferrer">Open the reel</a>
             }
           </div>
           <div class="actions">
-            <a class="mark" [routerLink]="[source.id]"
-              >Mark words<span class="visually-hidden"> in {{ source.title }}</span></a
-            >
+            <a class="mark" [routerLink]="[source.id]">
+              @if (source.doneAt) {
+                Cards<span class="visually-hidden"> of {{ source.title }}</span>
+              } @else {
+                Mark words<span class="visually-hidden"> in {{ source.title }}</span>
+              }
+            </a>
             <button type="button" [attr.data-edit]="source.id" [disabled]="busy()" (click)="open(source.id)">
               Edit<span class="visually-hidden"> {{ source.title }}</span>
             </button>
@@ -49,6 +56,7 @@
   <p>The recording goes. Cards made from it stay, with their sound.</p>
   <div class="actions">
     <button type="button" class="danger" (click)="confirmDelete()">Delete</button>
-    <button type="button" (click)="deleteDialog.close()">Keep it</button>
+    <!-- The safe choice has the keyboard: Enter must not delete -->
+    <button type="button" autofocus (click)="deleteDialog.close()">Keep it</button>
   </div>
 </dialog>

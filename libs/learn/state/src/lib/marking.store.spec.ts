@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Dispatcher } from '@ngrx/signals/events';
 import { userEvent } from 'vitest/browser';
 import { learnApiEvents, markingPageEvents } from './learn-events';
-import { toCard } from './learn-models';
+import { toCard, toSource } from './learn-models';
 import { DEFAULT_RANGE_MS, fitRange, MarkingStore } from './marking.store';
 import { cardDto, sourceDto, wavFile } from './test-data';
 
@@ -79,6 +79,39 @@ describe('MarkingStore', () => {
     expect(store.durationMs()).toBe(3960);
     dispatcher.dispatch(markingPageEvents.rangeChanged({ startMs: 3700, endMs: 4000 }));
     expect(store.range()).toEqual({ startMs: 3700, endMs: 3960 });
+  });
+
+  it('knows a done recording by its sound being gone', async () => {
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    http.expectOne('/api/learn/sources').flush([sourceDto('source-1', { doneAt: '2026-12-13T09:00:00.000Z' })]);
+    http.expectOne('/api/learn/cards').flush([]);
+    http.expectOne('/api/learn/sources/source-1/audio').flush(null, { status: 410, statusText: 'Gone' });
+    expect(store.status()).toBe('done');
+  });
+
+  it('lets the sound go when the recording is marked done, ending what plays and an open change', async () => {
+    await open();
+    await userEvent.click(document.body);
+    dispatcher.dispatch(markingPageEvents.cardChosen({ id: 'a', range: { startMs: 2000, endMs: 2600 } }));
+    dispatcher.dispatch(markingPageEvents.loopToggled());
+    dispatcher.dispatch(markingPageEvents.previewStarted());
+    expect(store.playing()).toBe(true);
+
+    dispatcher.dispatch(learnApiEvents.sourceUpdated(toSource(sourceDto('source-1', { doneAt: '2026-12-13T09:00:00.000Z' }), '/api')));
+    expect(store.status()).toBe('done');
+    expect(store.audio()).toBeNull();
+    expect(store.playing()).toBe(false);
+    expect(store.editingCardId()).toBeNull();
+  });
+
+  it('keeps the range of a card chosen in a done recording as it was cut', async () => {
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    http.expectOne('/api/learn/sources').flush([sourceDto('source-1', { doneAt: '2026-12-13T09:00:00.000Z' })]);
+    http.expectOne('/api/learn/cards').flush([]);
+    http.expectOne('/api/learn/sources/source-1/audio').flush(null, { status: 410, statusText: 'Gone' });
+
+    dispatcher.dispatch(markingPageEvents.cardChosen({ id: 'a', range: { startMs: 2000, endMs: 2600 } }));
+    expect(store.range()).toEqual({ startMs: 2000, endMs: 2600 });
   });
 
   it('lets the sound go when the page closes', async () => {

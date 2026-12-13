@@ -36,6 +36,7 @@
   <p>The card, its sound and what you learned of it go.</p>
   <div class="actions">
     <button type="button" class="danger" (click)="confirmDelete()">Delete</button>
-    <button type="button" (click)="deleteDialog.close()">Keep it</button>
+    <!-- The safe choice has the keyboard: Enter must not delete -->
+    <button type="button" autofocus (click)="deleteDialog.close()">Keep it</button>
   </div>
 </dialog>

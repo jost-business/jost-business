@@ -12,6 +12,7 @@ const SOURCE: SourceListItem = {
   createdAt: new Date('2026-12-13T10:00:00Z'),
   durationMs: 83_000,
   cardCount: 3,
+  doneAt: null,
 };
 
 describe('SourceListComponent', () => {
@@ -35,6 +36,14 @@ describe('SourceListComponent', () => {
     await expect.element(page.getByText('13 Dec 2026 · 1:23 · 3 cards · darija.daily')).toBeVisible();
     await expect.element(page.getByRole('link', { name: 'Open the reel' })).toHaveAttribute('href', SOURCE.reelUrl);
     await expect.element(page.getByRole('link', { name: 'Mark words in Excuse me' })).toHaveAttribute('href', '/s1');
+  });
+
+  it('offers the cards of a done recording instead of marking', async () => {
+    render([{ ...SOURCE, doneAt: new Date('2026-12-13T12:00:00Z') }]);
+
+    await expect.element(page.getByText('13 Dec 2026 · 1:23 · 3 cards · darija.daily · done')).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'Cards of Excuse me' })).toHaveAttribute('href', '/s1');
+    await expect.element(page.getByRole('link', { name: 'Mark words in Excuse me' })).not.toBeInTheDocument();
   });
 
   it('says what to do when there is nothing yet', async () => {
@@ -92,6 +101,7 @@ describe('SourceListComponent', () => {
     await userEvent.click(page.getByRole('button', { name: 'Delete Excuse me' }));
     const dialog = page.getByRole('dialog', { name: 'Delete "Excuse me"?' });
     await expect.element(dialog).toBeVisible();
+    await expect.element(dialog.getByRole('button', { name: 'Keep it' })).toHaveFocus();
     await userEvent.click(dialog.getByRole('button', { name: 'Keep it' }));
     await expect.element(dialog).not.toBeInTheDocument();
     expect(deleted).toEqual([]);

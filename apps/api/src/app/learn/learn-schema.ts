@@ -23,7 +23,7 @@ export const msSchema = { type: 'integer', minimum: 0, maximum: MAX_SOURCE_MS } 
 
 export const sourceSchema = {
   type: 'object',
-  required: ['id', 'title', 'reelUrl', 'creator', 'durationMs', 'createdAt', 'cardCount'],
+  required: ['id', 'title', 'reelUrl', 'creator', 'durationMs', 'createdAt', 'doneAt', 'cardCount'],
   properties: {
     id: { type: 'string' },
     title: { type: 'string' },
@@ -31,6 +31,7 @@ export const sourceSchema = {
     creator: { type: ['string', 'null'] },
     durationMs: { type: 'integer' },
     createdAt: { type: 'string', format: 'date-time' },
+    doneAt: { type: ['string', 'null'], format: 'date-time' },
     cardCount: { type: 'integer' },
   },
 } as const;
@@ -87,7 +88,7 @@ export const reviewQueueSchema = {
 } as const;
 
 /** The columns of a LearnSourceDto, for SELECT and RETURNING on learn_sources (through sql.unsafe). */
-export const SOURCE_COLUMNS = `id, title, reel_url AS "reelUrl", creator, duration_ms AS "durationMs", created_at AS "createdAt",
+export const SOURCE_COLUMNS = `id, title, reel_url AS "reelUrl", creator, duration_ms AS "durationMs", created_at AS "createdAt", done_at AS "doneAt",
   (SELECT count(*)::int FROM learn_cards c WHERE c.source_id = learn_sources.id) AS "cardCount"`;
 
 /** The columns of a LearnCardDto, for SELECT and RETURNING on learn_cards (through sql.unsafe). */

@@ -45,6 +45,11 @@ const uploadFieldsSchema = {
   properties: { title: sourceTitleSchema, reelUrl: reelUrlSchema, creator: creatorSchema },
 } as const;
 
+/** A recording marked done has no sound left to cut from (ADR 0008). */
+const DONE_MESSAGE = 'This recording is done: its sound was deleted, so nothing more can be cut from it';
+
+const RECUT_MESSAGE = "The recording's sound is deleted, so the range of this card cannot change";
+
 const idParams = { type: 'object', required: ['id'], properties: { id: uuidSchema } } as const;
 
 /**
@@ -63,6 +68,20 @@ export default async function (fastify: FastifyInstance) {
   const cardColumns = sql.unsafe(CARD_COLUMNS);
   const fsrsColumns = sql.unsafe(FSRS_COLUMNS);
   const userId = (request: FastifyRequest) => (request.user as NonNullable<FastifyRequest['user']>).id;
+
+  /**
+   * Cuts a clip, or answers null when the source was marked done meanwhile
+   * and its file is gone: the caller then says so instead of failing with 500.
+   */
+  async function cutWhileOpen(audioFile: string, sourceId: string, cardId: string, startMs: number, endMs: number): Promise<string | null> {
+    try {
+      return await cutClip(audioFile, cardId, startMs, endMs);
+    } catch (error) {
+      const [source] = await sql<{ done: boolean }[]>`SELECT done_at IS NOT NULL AS done FROM learn_sources WHERE id = ${sourceId}`;
+      if (source?.done) return null;
+      throw error;
+    }
+  }
 
   // ---- Sources -------------------------------------------------------------
 
@@ -139,23 +158,44 @@ export default async function (fastify: FastifyInstance) {
 
   // Cards cut from the source keep their clips; only the source audio goes
   fastify.delete<{ Params: { id: string } }>('/learn/sources/:id', { onRequest: fastify.requireUser, schema: { params: idParams } }, async (request, reply) => {
-    const [source] = await sql<{ audioFile: string }[]>`
+    const [source] = await sql<{ audioFile: string | null }[]>`
         DELETE FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)}
         RETURNING audio_file AS "audioFile"
       `;
     if (!source) return reply.notFound('No such source');
-    await deleteSourceFile(source.audioFile).catch(error => request.log.warn({ err: error }, 'Source audio not deleted'));
+    if (source.audioFile) await deleteSourceFile(source.audioFile).catch(error => request.log.warn({ err: error }, 'Source audio not deleted'));
     return reply.code(204).send();
   });
+
+  // Done with a recording (ADR 0008): its sound goes to save space, the rest
+  // stays with its cards. Doing it twice changes nothing.
+  fastify.post<{ Params: { id: string } }>(
+    '/learn/sources/:id/done',
+    { onRequest: fastify.requireUser, schema: { params: idParams, response: { 200: sourceSchema } } },
+    async (request, reply) => {
+      const [source] = await sql<(LearnSourceDto & { previousFile: string | null })[]>`
+        UPDATE learn_sources SET audio_file = NULL, done_at = coalesce(done_at, now())
+        FROM (SELECT audio_file AS previous_file FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)} FOR UPDATE) old
+        WHERE id = ${request.params.id} AND user_id = ${userId(request)}
+        RETURNING ${sourceColumns}, old.previous_file AS "previousFile"
+      `;
+      if (!source) return reply.notFound('No such source');
+      const { previousFile, ...done } = source;
+      // Saved as done first: a file left behind only takes space
+      if (previousFile) await deleteSourceFile(previousFile).catch(error => request.log.warn({ err: error }, 'Source audio not deleted'));
+      return done;
+    },
+  );
 
   fastify.get<{ Params: { id: string } }>(
     '/learn/sources/:id/audio',
     { onRequest: fastify.requireUser, schema: { params: idParams } },
     async (request, reply) => {
-      const [source] = await sql<{ audioFile: string }[]>`
+      const [source] = await sql<{ audioFile: string | null }[]>`
       SELECT audio_file AS "audioFile" FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)}
     `;
       if (!source) return reply.notFound('No such source');
+      if (!source.audioFile) return reply.gone(DONE_MESSAGE);
       return sendAudio(reply, source.audioFile, SOURCES_DIR);
     },
   );
@@ -190,19 +230,29 @@ export default async function (fastify: FastifyInstance) {
     },
     async (request, reply) => {
       const { sourceId, startMs, endMs } = request.body;
-      const [source] = await sql<{ audioFile: string; durationMs: number }[]>`
+      const [source] = await sql<{ audioFile: string | null; durationMs: number }[]>`
         SELECT audio_file AS "audioFile", duration_ms AS "durationMs" FROM learn_sources WHERE id = ${sourceId} AND user_id = ${userId(request)}
       `;
       if (!source) return reply.notFound('No such source');
+      if (!source.audioFile) return reply.conflict(DONE_MESSAGE);
       const rangeError = checkRange(startMs, endMs, source.durationMs);
       if (rangeError) return reply.badRequest(rangeError);
 
       const id = randomUUID();
-      const clip = await cutClip(source.audioFile, id, startMs, endMs);
+      const clip = await cutWhileOpen(source.audioFile, sourceId, id, startMs, endMs);
+      if (!clip) return reply.conflict(DONE_MESSAGE);
       const state = await newCardState(id, new Date());
       try {
-        const [card] = await sql<LearnCardDto[]>`
-          INSERT INTO learn_cards ${sql({
+        const card = await sql.begin(async tx => {
+          // Locks the source: marking it done meanwhile waits for this card,
+          // and one marked done while the clip was cut gets no new card
+          const [open] = await tx<{ done: boolean }[]>`
+            SELECT done_at IS NOT NULL AS done FROM learn_sources WHERE id = ${sourceId} AND user_id = ${userId(request)} FOR SHARE
+          `;
+          if (!open) return 'gone' as const;
+          if (open.done) return 'done' as const;
+          const [inserted] = await tx<LearnCardDto[]>`
+          INSERT INTO learn_cards ${tx({
             id,
             user_id: userId(request),
             front: request.body.front.trim(),
@@ -217,6 +267,12 @@ export default async function (fastify: FastifyInstance) {
           })}
           RETURNING ${cardColumns}
         `;
+          return inserted;
+        });
+        if (typeof card === 'string') {
+          await deleteClipFile(clip);
+          return card === 'done' ? reply.conflict(DONE_MESSAGE) : reply.notFound('No such source');
+        }
         return reply.code(201).send(card);
       } catch (error) {
         // The source was deleted while the clip was being cut, or similar
@@ -263,30 +319,42 @@ export default async function (fastify: FastifyInstance) {
 
       let newClip: string | undefined;
       if (startMs !== undefined && endMs !== undefined) {
-        const [current] = await sql<{ audioFile: string | null; durationMs: number | null; startMs: number; endMs: number }[]>`
-          SELECT s.audio_file AS "audioFile", s.duration_ms AS "durationMs", c.start_ms AS "startMs", c.end_ms AS "endMs"
+        const [current] = await sql<{ audioFile: string | null; durationMs: number | null; sourceId: string | null; startMs: number; endMs: number }[]>`
+          SELECT s.audio_file AS "audioFile", s.duration_ms AS "durationMs", c.source_id AS "sourceId", c.start_ms AS "startMs", c.end_ms AS "endMs"
           FROM learn_cards c LEFT JOIN learn_sources s ON s.id = c.source_id
           WHERE c.id = ${request.params.id} AND c.user_id = ${userId(request)}
         `;
         if (!current) return reply.notFound('No such card');
         if (current.startMs !== startMs || current.endMs !== endMs) {
-          if (!current.audioFile || current.durationMs === null) return reply.conflict('The source of this card is deleted, so its range cannot change');
+          if (!current.audioFile || current.durationMs === null || !current.sourceId) return reply.conflict(RECUT_MESSAGE);
           const rangeError = checkRange(startMs, endMs, current.durationMs);
           if (rangeError) return reply.badRequest(rangeError);
-          newClip = await cutClip(current.audioFile, request.params.id, startMs, endMs);
+          newClip = await cutWhileOpen(current.audioFile, current.sourceId, request.params.id, startMs, endMs);
+          if (!newClip) return reply.conflict(RECUT_MESSAGE);
           Object.assign(changes, { start_ms: startMs, end_ms: endMs, clip_file: newClip });
         }
       }
 
-      const [card] = await sql<(LearnCardDto & { previousClip: string })[]>`
-        UPDATE learn_cards SET ${sql(changes)}
-        FROM (SELECT clip_file AS previous_clip FROM learn_cards WHERE id = ${request.params.id} AND user_id = ${userId(request)} FOR UPDATE) old
-        WHERE id = ${request.params.id} AND user_id = ${userId(request)}
-        RETURNING ${cardColumns}, old.previous_clip AS "previousClip"
-      `;
-      if (!card) {
+      const card = await sql.begin(async tx => {
+        if (newClip) {
+          // A new range only while the source is open: see POST /learn/cards
+          const [open] = await tx<{ done: boolean }[]>`
+            SELECT s.done_at IS NOT NULL AS done FROM learn_cards c JOIN learn_sources s ON s.id = c.source_id
+            WHERE c.id = ${request.params.id} AND c.user_id = ${userId(request)} FOR SHARE OF s
+          `;
+          if (open?.done) return 'done' as const;
+        }
+        const [updated] = await tx<(LearnCardDto & { previousClip: string })[]>`
+          UPDATE learn_cards SET ${tx(changes)}
+          FROM (SELECT clip_file AS previous_clip FROM learn_cards WHERE id = ${request.params.id} AND user_id = ${userId(request)} FOR UPDATE) old
+          WHERE id = ${request.params.id} AND user_id = ${userId(request)}
+          RETURNING ${cardColumns}, old.previous_clip AS "previousClip"
+        `;
+        return updated ?? ('gone' as const);
+      });
+      if (typeof card === 'string') {
         if (newClip) await deleteClipFile(newClip);
-        return reply.notFound('No such card');
+        return card === 'done' ? reply.conflict(RECUT_MESSAGE) : reply.notFound('No such card');
       }
       const { previousClip, ...saved } = card;
       // The new state is saved; a file left behind only takes space

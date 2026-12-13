@@ -250,6 +250,77 @@ describe('learn routes', () => {
     expect(recut.statusCode).toBe(409);
   });
 
+  it('lets the sound of a done recording go, keeping it and its cards', async () => {
+    const { cookie } = await test.login();
+    const source = (await upload(cookie)).json<LearnSourceDto>();
+    const card = await createCard(cookie, source.id);
+    const before = await readdir(join(test.learnDir, 'sources'));
+    expect(source.doneAt).toBeNull();
+
+    const response = await test.app.inject({ method: 'POST', url: `/learn/sources/${source.id}/done`, headers: { cookie } });
+    expect(response.statusCode).toBe(200);
+    const done = response.json<LearnSourceDto>();
+    expect(done).toMatchObject({ id: source.id, title: 'Excuse me', reelUrl: source.reelUrl, creator: 'darija.daily', cardCount: 1 });
+    expect(Date.parse(done.doneAt ?? '')).toBeGreaterThan(Date.parse(source.createdAt) - 1000);
+    expect(await readdir(join(test.learnDir, 'sources'))).toHaveLength(before.length - 1);
+
+    // Done twice changes nothing
+    const again = await test.app.inject({ method: 'POST', url: `/learn/sources/${source.id}/done`, headers: { cookie } });
+    expect(again.json<LearnSourceDto>().doneAt).toBe(done.doneAt);
+
+    // The card plays and its text can change; nothing more is cut
+    expect((await test.app.inject({ url: `/learn/clips/${card.clip}`, headers: { cookie } })).statusCode).toBe(200);
+    const text = await test.app.inject({ method: 'PATCH', url: `/learn/cards/${card.id}`, headers: { cookie }, payload: { back: 'sorry' } });
+    expect(text.statusCode).toBe(200);
+    const recut = await test.app.inject({ method: 'PATCH', url: `/learn/cards/${card.id}`, headers: { cookie }, payload: { startMs: 0, endMs: 1000 } });
+    expect(recut.statusCode).toBe(409);
+    const more = await test.app.inject({
+      method: 'POST',
+      url: '/learn/cards',
+      headers: { cookie },
+      payload: { sourceId: source.id, startMs: 1500, endMs: 2000, front: 'shukran', back: 'thanks' },
+    });
+    expect(more.statusCode).toBe(409);
+    expect(more.json<{ message: string }>().message).toMatch(/done/);
+    expect((await test.app.inject({ url: `/learn/sources/${source.id}/audio`, headers: { cookie } })).statusCode).toBe(410);
+
+    // And a done recording can still be deleted
+    expect((await test.app.inject({ method: 'DELETE', url: `/learn/sources/${source.id}`, headers: { cookie } })).statusCode).toBe(204);
+  });
+
+  it('either makes a card or says the recording is done, when both come at once', async () => {
+    const { cookie } = await test.login();
+    for (let round = 0; round < 5; round++) {
+      const source = (await upload(cookie)).json<LearnSourceDto>();
+      const [card, done] = await Promise.all([
+        test.app.inject({
+          method: 'POST',
+          url: '/learn/cards',
+          headers: { cookie },
+          payload: { sourceId: source.id, startMs: 500, endMs: 1300, front: 'smahli', back: 'excuse me' },
+        }),
+        test.app.inject({ method: 'POST', url: `/learn/sources/${source.id}/done`, headers: { cookie } }),
+      ]);
+      expect(done.statusCode).toBe(200);
+      expect([201, 409]).toContain(card.statusCode);
+      if (card.statusCode === 201) {
+        // Made before the sound went: it plays
+        expect((await test.app.inject({ url: `/learn/clips/${card.json<LearnCardDto>().clip}`, headers: { cookie } })).statusCode).toBe(200);
+      }
+    }
+  });
+
+  it('lets nobody but the owner mark a recording done', async () => {
+    const owner = await test.login();
+    const other = await test.login();
+    const source = (await upload(owner.cookie)).json<LearnSourceDto>();
+
+    const response = await test.app.inject({ method: 'POST', url: `/learn/sources/${source.id}/done`, headers: { cookie: other.cookie } });
+    expect(response.statusCode).toBe(404);
+    expect((await test.app.inject({ url: `/learn/sources/${source.id}/audio`, headers: { cookie: owner.cookie } })).statusCode).toBe(200);
+    expect((await test.app.inject({ method: 'POST', url: `/learn/sources/${source.id}/done` })).statusCode).toBe(401);
+  });
+
   it('reviews a card: schedules it, logs the review, and takes it out of the queue', async () => {
     const { cookie } = await test.login();
     const source = (await upload(cookie)).json<LearnSourceDto>();

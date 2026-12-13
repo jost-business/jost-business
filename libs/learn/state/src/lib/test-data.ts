@@ -42,6 +42,7 @@ export function sourceDto(id: string, overrides: Partial<LearnSourceDto> = {}): 
     creator: 'darija.daily',
     durationMs: 30_000,
     createdAt: at(-DAY),
+    doneAt: null,
     cardCount: 0,
     ...overrides,
   };

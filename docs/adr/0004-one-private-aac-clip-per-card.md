@@ -79,5 +79,7 @@ audio private by construction.
 
 ## Links
 
+- Amended by [ADR-0008](0008-let-go-of-a-recordings-sound-once-it-is-done.md):
+  a recording marked done loses its sound, so its ranges stay as they are.
 - `docs/learn/spec.md`
 - [ADR-0002](0002-learning-app-as-own-pwa-at-learn.md)

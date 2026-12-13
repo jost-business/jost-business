@@ -80,6 +80,7 @@ export const LearnLibraryStore = signalStore(
       markingPageEvents.cardSubmitted,
       markingPageEvents.cardEdited,
       markingPageEvents.cardDeleted,
+      markingPageEvents.sourceMarkedDone,
       (_event, state) => ({ pending: state.pending + 1, error: null }),
     ),
     on(
@@ -147,6 +148,12 @@ export const LearnLibraryStore = signalStore(
           const { id } = change.payload;
           return http.delete(`${api}/cards/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.cardRemoved({ id })));
         }
+        case markingPageEvents.sourceMarkedDone.type: {
+          const { id } = change.payload;
+          return http
+            .post<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}/done`, null)
+            .pipe(map(dto => learnApiEvents.sourceUpdated(toSource(dto, apiBaseUrl))));
+        }
       }
     };
 
@@ -200,6 +207,7 @@ export const LearnLibraryStore = signalStore(
         events.on(markingPageEvents.cardSubmitted),
         events.on(markingPageEvents.cardEdited),
         events.on(markingPageEvents.cardDeleted),
+        events.on(markingPageEvents.sourceMarkedDone),
       ).pipe(
         concatMap(change =>
           save(change).pipe(

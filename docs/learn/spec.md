@@ -36,6 +36,9 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
        loop that follows the handles), waveform with two slider handles,
        card form "Save & next", the recording's cards to play, change
        (re-cut only when the range moved) and delete.
+     - Done: a recording can be marked done (ADR 0008): its sound is
+       deleted to save space, title, reel link, creator and cards stay
+       (migration `009`, `POST /learn/sources/:id/done`, 410 for its sound).
    - Next: step 5, review page and `apps/learn-e2e`.
 
 Notes from building step 1:
@@ -112,19 +115,19 @@ Notes from building step 4:
 
 ## Decisions
 
-| Topic          | Decision                                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where          | Own Angular app at `jost.business/learn` (own container, manifest, service worker), not part of travel                                                        |
-| Form           | Installable PWA                                                                                                                                               |
-| Offline        | Online first. Offline learning (cache cards and clips, queue reviews) is slice 2                                                                              |
-| Script         | Darija in **Arabizi only** (Latin letters with digits: `3afak`, `bzzaf`, `smahli`); no Arabic script field                                                    |
-| Users          | Personal use, behind the existing login (`authGuard`, session cookie)                                                                                         |
-| Capture        | At the computer: record the reel's **tab audio** in the app (Chrome/Edge, `getDisplayMedia`) or upload an MP4 (Snipping Tool)                                 |
-| Marking        | Waveform of the whole recording; set start/end per word, loop the range, fill in the card, "save & next"                                                      |
-| Audio per card | **Exactly one AAC/M4A clip per card**, whatever the source; the server converts and cuts with ffmpeg; the source audio is kept so a range can be re-cut       |
-| Privacy        | Reel audio belongs to its creators: clips are served only behind the login (by the API, not by nginx like the photos); the source link and creator are stored |
-| Scheduling     | Spaced repetition with **FSRS** (`ts-fsrs`) on the server; ratings Again/Hard/Good/Easy; review log kept                                                      |
-| Gamification   | Light: later a daily goal and streak, short sessions                                                                                                          |
+| Topic          | Decision                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Where          | Own Angular app at `jost.business/learn` (own container, manifest, service worker), not part of travel                                                                                                 |
+| Form           | Installable PWA                                                                                                                                                                                        |
+| Offline        | Online first. Offline learning (cache cards and clips, queue reviews) is slice 2                                                                                                                       |
+| Script         | Darija in **Arabizi only** (Latin letters with digits: `3afak`, `bzzaf`, `smahli`); no Arabic script field                                                                                             |
+| Users          | Personal use, behind the existing login (`authGuard`, session cookie)                                                                                                                                  |
+| Capture        | At the computer: record the reel's **tab audio** in the app (Chrome/Edge, `getDisplayMedia`) or upload an MP4 (Snipping Tool)                                                                          |
+| Marking        | Waveform of the whole recording; set start/end per word, loop the range, fill in the card, "save & next"                                                                                               |
+| Audio per card | **Exactly one AAC/M4A clip per card**, whatever the source; the server converts and cuts with ffmpeg; the source audio is kept so a range can be re-cut, until the recording is marked done (ADR 0008) |
+| Privacy        | Reel audio belongs to its creators: clips are served only behind the login (by the API, not by nginx like the photos); the source link and creator are stored                                          |
+| Scheduling     | Spaced repetition with **FSRS** (`ts-fsrs`) on the server; ratings Again/Hard/Good/Easy; review log kept                                                                                               |
+| Gamification   | Light: later a daily goal and streak, short sessions                                                                                                                                                   |
 
 ## Slice 1 (draft)
 

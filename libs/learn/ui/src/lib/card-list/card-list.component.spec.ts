@@ -43,6 +43,7 @@ describe('CardListComponent', () => {
     await userEvent.click(page.getByRole('button', { name: 'Delete bzzaf' }));
     const dialog = page.getByRole('dialog', { name: 'Delete "bzzaf"?' });
     await expect.element(dialog).toBeVisible();
+    await expect.element(dialog.getByRole('button', { name: 'Keep it' })).toHaveFocus();
     await userEvent.click(dialog.getByRole('button', { name: 'Keep it' }));
     expect(deleted).toEqual([]);
 

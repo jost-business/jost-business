@@ -13,6 +13,7 @@ const SOURCE: LearnSourceDto = {
   creator: 'darija.daily',
   durationMs: 30_000,
   createdAt: '2026-12-12T10:00:00.000Z',
+  doneAt: null,
   cardCount: 2,
 };
 

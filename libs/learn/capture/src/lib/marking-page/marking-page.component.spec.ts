@@ -14,6 +14,7 @@ const SOURCE: LearnSourceDto = {
   creator: null,
   durationMs: 4000,
   createdAt: '2026-12-12T10:00:00.000Z',
+  doneAt: null,
   cardCount: 1,
 };
 
@@ -192,6 +193,55 @@ describe('MarkingPageComponent', () => {
     http.expectOne('/api/learn/sources').flush([SOURCE]);
     http.expectOne('/api/learn/cards').flush([cardDto('a')]);
     await expect.element(page.getByRole('button', { name: 'Play smahli' })).toBeVisible();
+  });
+
+  it('marks the recording done after asking, keeping its cards', async () => {
+    await open();
+
+    await userEvent.click(page.getByRole('button', { name: 'Done with this recording' }));
+    const dialog = page.getByRole('dialog', { name: 'Done with "Excuse me"?' });
+    // Enter must not delete: the safe choice has the keyboard
+    await expect.element(dialog.getByRole('button', { name: 'Keep it' })).toHaveFocus();
+    await expect.element(dialog.getByText('The card keeps its sound', { exact: false })).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Keep it' }));
+
+    await userEvent.click(page.getByRole('button', { name: 'Done with this recording' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Delete the sound' }));
+    const done = http.expectOne('/api/learn/sources/s1/done');
+    expect(done.request.method).toBe('POST');
+    done.flush({ ...SOURCE, doneAt: '2026-12-13T12:00:00.000Z' });
+
+    await expect.element(page.getByText(/Done on 13 Dec 2026/)).toBeVisible();
+    await expect.element(page.getByRole('slider', { name: 'Start' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('heading', { name: 'New card' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('button', { name: 'Play smahli' })).toBeVisible();
+    await expect.element(page.getByRole('status')).toHaveFocus();
+  });
+
+  it('offers done only once there is a card to keep', async () => {
+    await open([]);
+
+    await expect.element(page.getByRole('heading', { name: 'New card' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Done with this recording' })).not.toBeInTheDocument();
+  });
+
+  it('changes only what a card of a done recording says', async () => {
+    const fixture = TestBed.createComponent(MarkingPageComponent);
+    fixture.componentRef.setInput('sourceId', 's1');
+    fixture.detectChanges();
+    http.expectOne('/api/learn/sources').flush([{ ...SOURCE, doneAt: '2026-12-13T12:00:00.000Z' }]);
+    http.expectOne('/api/learn/cards').flush([cardDto('a')]);
+    http.expectOne('/api/learn/sources/s1/audio').flush(new ArrayBuffer(0), { status: 410, statusText: 'Gone' });
+
+    await userEvent.click(page.getByRole('button', { name: 'Edit smahli' }));
+    await userEvent.fill(page.getByLabelText('English'), 'sorry');
+    await userEvent.click(page.getByRole('button', { name: 'Save', exact: true }));
+    const change = http.expectOne('/api/learn/cards/a');
+    expect(change.request.body).toEqual({ front: 'smahli', back: 'sorry', usage: null, example: null });
+    change.flush(cardDto('a', { back: 'sorry' }));
+
+    // The form goes; the keyboard goes back to the card
+    await expect.element(page.getByRole('button', { name: 'Edit smahli' })).toHaveFocus();
   });
 
   it('keeps what was typed when the card could not be saved', async () => {

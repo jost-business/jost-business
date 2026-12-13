@@ -22,6 +22,8 @@ export interface LearnSourceDto {
   creator: string | null;
   durationMs: number;
   createdAt: string;
+  /** When it was marked done and its sound deleted (ADR 0008); null while words can be marked. */
+  doneAt: string | null;
   /** Cards cut from this source. */
   cardCount: number;
 }

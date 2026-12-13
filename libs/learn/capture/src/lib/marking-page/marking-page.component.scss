@@ -73,10 +73,44 @@ button {
   }
 }
 
+.done {
+  margin: 0;
+  padding: var(--jost-space-4);
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-surface);
+}
+
+.danger {
+  border-color: #c0392b;
+  color: #c0392b;
+}
+
+.actions {
+  display: flex;
+  gap: var(--jost-space-2);
+}
+
+dialog {
+  max-width: 28rem;
+  padding: var(--jost-space-6);
+  border: 0;
+  border-radius: var(--jost-radius-lg);
+  box-shadow: var(--jost-shadow-card);
+
+  &::backdrop {
+    background: rgba(16, 42, 46, 0.4);
+  }
+
+  h2 {
+    font-size: 1.15rem;
+  }
+}
+
 .error {
   color: #c0392b;
 }
 
-#cards:focus {
+#cards:focus,
+#done-note:focus {
   outline: none;
 }

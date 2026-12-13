@@ -48,6 +48,8 @@ export const markingPageEvents = eventGroup({
     cardSubmitted: type<NewLearnCard>(),
     cardEdited: type<{ id: string; changes: LearnCardPatch }>(),
     cardDeleted: type<{ id: string }>(),
+    /** All words marked: the recording's sound can go (ADR 0008). */
+    sourceMarkedDone: type<{ id: string }>(),
   },
 });
 
@@ -56,6 +58,8 @@ export const sourceAudioEvents = eventGroup({
   source: 'Source Audio',
   events: {
     decoded: type<{ sourceId: string; audio: AudioBuffer; durationMs: number }>(),
+    /** The recording is done: there is no sound to load (ADR 0008). */
+    gone: type<{ sourceId: string }>(),
     loadFailed: type<{ sourceId: string; message: string }>(),
     previewEnded: type<void>(),
   },
@@ -78,6 +82,7 @@ export type LearnLibraryChange = ReturnType<
   | typeof markingPageEvents.cardSubmitted
   | typeof markingPageEvents.cardEdited
   | typeof markingPageEvents.cardDeleted
+  | typeof markingPageEvents.sourceMarkedDone
 >;
 
 /** What the learning API answered. */

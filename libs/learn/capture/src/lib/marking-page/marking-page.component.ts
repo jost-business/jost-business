@@ -1,4 +1,5 @@
 import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, untracked } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
 import { LearnLibraryStore, MarkingStore, markingPageEvents } from '@jost/learn/state';
@@ -15,7 +16,7 @@ const NO_TEXT: CardText = { front: '', back: '', usage: null, example: null };
  */
 @Component({
   selector: 'jost-marking-page',
-  imports: [RouterLink, WaveformComponent, CardFormComponent, CardListComponent],
+  imports: [DatePipe, RouterLink, WaveformComponent, CardFormComponent, CardListComponent],
   templateUrl: './marking-page.component.html',
   styleUrl: './marking-page.component.scss',
 })
@@ -54,12 +55,16 @@ export class MarkingPageComponent {
     // Leaving the page ends what it plays
     inject(DestroyRef).onDestroy(() => this.dispatch.closed());
 
-    // After a save, and when a card is chosen, the keyboard is where the next word is typed
-    let seen = { saved: this.marking.saved(), editing: this.marking.editingCardId() };
+    // The keyboard follows the work: after a save and when a card is chosen
+    // into the form, without sound back to the card that was saved, and to the
+    // note once the recording is done
+    let seen = { saved: this.marking.saved(), editing: this.marking.editingCardId(), status: this.marking.status() };
     effect(() => {
-      const now = { saved: this.marking.saved(), editing: this.marking.editingCardId() };
+      const now = { saved: this.marking.saved(), editing: this.marking.editingCardId(), status: this.marking.status() };
       untracked(() => {
-        if (now.saved !== seen.saved || (now.editing && now.editing !== seen.editing)) this.focus('#card-front');
+        if (now.status === 'done' && seen.status === 'ready') this.focus('#done-note');
+        else if (now.saved !== seen.saved && now.status === 'done' && seen.editing) this.focus(`[data-edit="${CSS.escape(seen.editing)}"]`);
+        else if (now.saved !== seen.saved || (now.editing && now.editing !== seen.editing)) this.focus('#card-front');
         seen = now;
       });
     });
@@ -90,6 +95,12 @@ export class MarkingPageComponent {
     } else {
       this.dispatch.cardSubmitted({ sourceId: this.sourceId(), startMs: range.startMs, endMs: range.endMs, ...text });
     }
+  }
+
+  /** The sound goes (ADR 0008); once it has, the keyboard goes to the note that says so. */
+  protected markDone(dialog: HTMLDialogElement): void {
+    this.dispatch.sourceMarkedDone({ id: this.sourceId() });
+    dialog.close();
   }
 
   protected delete(change: { id: string }): void {

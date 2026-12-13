@@ -1,8 +1,10 @@
 import type { LearnCardDto, LearnNextDue, LearnQueueCardDto, LearnSourceDto } from '@jost/models';
 
 /** A source as the app uses it: dates as Date, the audio URL worked out. */
-export interface LearnSource extends Omit<LearnSourceDto, 'createdAt'> {
+export interface LearnSource extends Omit<LearnSourceDto, 'createdAt' | 'doneAt'> {
   createdAt: Date;
+  /** When its sound was deleted (ADR 0008); null while words can be marked. */
+  doneAt: Date | null;
   audioUrl: string;
 }
 
@@ -35,7 +37,12 @@ export interface NewLearnSource {
 }
 
 export function toSource(dto: LearnSourceDto, apiBaseUrl: string): LearnSource {
-  return { ...dto, createdAt: new Date(dto.createdAt), audioUrl: `${apiBaseUrl}/learn/sources/${encodeURIComponent(dto.id)}/audio` };
+  return {
+    ...dto,
+    createdAt: new Date(dto.createdAt),
+    doneAt: dto.doneAt ? new Date(dto.doneAt) : null,
+    audioUrl: `${apiBaseUrl}/learn/sources/${encodeURIComponent(dto.id)}/audio`,
+  };
 }
 
 export function toCard(dto: LearnCardDto, apiBaseUrl: string): LearnCard {

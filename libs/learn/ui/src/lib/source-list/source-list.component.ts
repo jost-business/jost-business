@@ -9,6 +9,8 @@ export interface SourceListItem extends SourceDetails {
   createdAt: Date;
   durationMs: number;
   cardCount: number;
+  /** Set once its sound is deleted: its cards can be looked at, no more words marked. */
+  doneAt: Date | null;
 }
 
 /** The user's recordings, newest first, each to mark words in (a route relative to the page), edit or delete. */
