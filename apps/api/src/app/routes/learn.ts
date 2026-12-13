@@ -1,0 +1,471 @@
+import { randomUUID } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { MultipartFile } from '@fastify/multipart';
+import type { LearnCardDto, LearnCardPatch, LearnQueueCardDto, LearnReviewRequest, LearnSourceDto, LearnSourceInput, NewLearnCard } from '@jost/models';
+import { AudioError, CLIPS_DIR, cutClip, deleteClipFile, deleteSourceFile, MAX_CLIP_MS, MIN_CLIP_MS, SOURCES_DIR, toSourceAudio } from '../learn/audio';
+import { FSRS_COLUMNS, type FsrsState, newCardState, nextDue, review } from '../learn/fsrs';
+import {
+  audioNameSchema,
+  backSchema,
+  CARD_COLUMNS,
+  cardSchema,
+  creatorSchema,
+  exampleSchema,
+  frontSchema,
+  msSchema,
+  queueCardSchema,
+  reelUrlSchema,
+  reviewQueueSchema,
+  SOURCE_COLUMNS,
+  sourceSchema,
+  sourceTitleSchema,
+  usageSchema,
+  uuidSchema,
+} from '../learn/learn-schema';
+
+/** A reel recording is a few MB; a 10 minute screen recording can be more. */
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+/** New cards a day: short sessions, and reviews do not pile up (spec). */
+const NEW_CARDS_PER_DAY = 10;
+/** The day the new-card limit counts in. */
+const TIME_ZONE = 'Europe/Zurich';
+/** Clips and sources never change under their name. Only the owner may keep them. */
+const AUDIO_CACHE = 'private, max-age=31536000, immutable';
+
+/** The text fields of an upload, checked like PATCH /learn/sources checks them. */
+const uploadFieldsSchema = {
+  type: 'object',
+  required: ['title'],
+  additionalProperties: false,
+  properties: { title: sourceTitleSchema, reelUrl: reelUrlSchema, creator: creatorSchema },
+} as const;
+
+const idParams = { type: 'object', required: ['id'], properties: { id: uuidSchema } } as const;
+
+/**
+ * The learning app (ADR 0002–0005): sources recorded from reels, cards cut
+ * from them, and reviews scheduled with FSRS. Everything needs a login and
+ * belongs to one user: rows of other users answer 404, as if they did not
+ * exist.
+ *
+ * The login is checked onRequest, before the body is read and validated: a
+ * caller without one gets 401, not a schema error, and an upload without
+ * one is never streamed in.
+ */
+export default async function (fastify: FastifyInstance) {
+  const { sql } = fastify;
+  const sourceColumns = sql.unsafe(SOURCE_COLUMNS);
+  const cardColumns = sql.unsafe(CARD_COLUMNS);
+  const fsrsColumns = sql.unsafe(FSRS_COLUMNS);
+  const userId = (request: FastifyRequest) => (request.user as NonNullable<FastifyRequest['user']>).id;
+
+  // ---- Sources -------------------------------------------------------------
+
+  // multipart/form-data: the text fields (title, reelUrl, creator) first, then
+  // the file. Tab audio from the browser (WebM) or a screen recording (MP4).
+  fastify.post(
+    '/learn/sources',
+    {
+      onRequest: fastify.requireUser,
+      schema: { response: { 201: sourceSchema } },
+    },
+    async (request, reply) => {
+      const file = await request.file({ limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 3, fieldSize: 1000 } });
+      if (!file) return reply.badRequest('Send the recording as multipart/form-data');
+      const input = sourceFields(file);
+      const valid = request.compileValidationSchema(uploadFieldsSchema);
+      if (!valid(input)) {
+        file.file.resume();
+        return reply.badRequest(`Invalid field ${valid.errors?.[0]?.instancePath ?? ''}: ${valid.errors?.[0]?.message ?? 'not allowed'}`);
+      }
+
+      const converted = await convertUpload(file);
+      if (converted === 'too-large') return reply.payloadTooLarge('Recordings can be at most 100 MB');
+      if (converted instanceof AudioError) return reply.unsupportedMediaType(converted.message);
+
+      try {
+        const [source] = await sql<LearnSourceDto[]>`
+          INSERT INTO learn_sources (id, user_id, title, reel_url, creator, audio_file, duration_ms)
+          VALUES (${randomUUID()}, ${userId(request)}, ${input.title}, ${input.reelUrl}, ${input.creator}, ${converted.file}, ${converted.durationMs})
+          RETURNING ${sourceColumns}
+        `;
+        return reply.code(201).send(source);
+      } catch (error) {
+        await deleteSourceFile(converted.file);
+        throw error;
+      }
+    },
+  );
+
+  fastify.get('/learn/sources', { onRequest: fastify.requireUser, schema: { response: { 200: { type: 'array', items: sourceSchema } } } }, async request => {
+    return sql<LearnSourceDto[]>`SELECT ${sourceColumns} FROM learn_sources WHERE user_id = ${userId(request)} ORDER BY created_at DESC`;
+  });
+
+  fastify.patch<{ Params: { id: string }; Body: LearnSourceInput }>(
+    '/learn/sources/:id',
+    {
+      onRequest: fastify.requireUser,
+      schema: {
+        params: idParams,
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          minProperties: 1,
+          properties: { title: sourceTitleSchema, reelUrl: reelUrlSchema, creator: creatorSchema },
+        },
+        response: { 200: sourceSchema },
+      },
+    },
+    async (request, reply) => {
+      const { title, reelUrl, creator } = request.body;
+      const changes = {
+        ...(title !== undefined && { title: title.trim() }),
+        ...(reelUrl !== undefined && { reel_url: reelUrl }),
+        ...(creator !== undefined && { creator: emptyToNull(creator) }),
+      };
+      const [source] = await sql<LearnSourceDto[]>`
+        UPDATE learn_sources SET ${sql(changes)}
+        WHERE id = ${request.params.id} AND user_id = ${userId(request)}
+        RETURNING ${sourceColumns}
+      `;
+      return source ?? reply.notFound('No such source');
+    },
+  );
+
+  // Cards cut from the source keep their clips; only the source audio goes
+  fastify.delete<{ Params: { id: string } }>('/learn/sources/:id', { onRequest: fastify.requireUser, schema: { params: idParams } }, async (request, reply) => {
+    const [source] = await sql<{ audioFile: string }[]>`
+        DELETE FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)}
+        RETURNING audio_file AS "audioFile"
+      `;
+    if (!source) return reply.notFound('No such source');
+    await deleteSourceFile(source.audioFile).catch(error => request.log.warn({ err: error }, 'Source audio not deleted'));
+    return reply.code(204).send();
+  });
+
+  fastify.get<{ Params: { id: string } }>(
+    '/learn/sources/:id/audio',
+    { onRequest: fastify.requireUser, schema: { params: idParams } },
+    async (request, reply) => {
+      const [source] = await sql<{ audioFile: string }[]>`
+      SELECT audio_file AS "audioFile" FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)}
+    `;
+      if (!source) return reply.notFound('No such source');
+      return sendAudio(reply, source.audioFile, SOURCES_DIR);
+    },
+  );
+
+  // ---- Cards ---------------------------------------------------------------
+
+  fastify.get('/learn/cards', { onRequest: fastify.requireUser, schema: { response: { 200: { type: 'array', items: cardSchema } } } }, async request => {
+    return sql<LearnCardDto[]>`SELECT ${cardColumns} FROM learn_cards WHERE user_id = ${userId(request)} ORDER BY created_at`;
+  });
+
+  fastify.post<{ Body: NewLearnCard }>(
+    '/learn/cards',
+    {
+      onRequest: fastify.requireUser,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['sourceId', 'startMs', 'endMs', 'front', 'back'],
+          additionalProperties: false,
+          properties: {
+            sourceId: uuidSchema,
+            startMs: msSchema,
+            endMs: msSchema,
+            front: frontSchema,
+            back: backSchema,
+            usage: usageSchema,
+            example: exampleSchema,
+          },
+        },
+        response: { 201: cardSchema },
+      },
+    },
+    async (request, reply) => {
+      const { sourceId, startMs, endMs } = request.body;
+      const [source] = await sql<{ audioFile: string; durationMs: number }[]>`
+        SELECT audio_file AS "audioFile", duration_ms AS "durationMs" FROM learn_sources WHERE id = ${sourceId} AND user_id = ${userId(request)}
+      `;
+      if (!source) return reply.notFound('No such source');
+      const rangeError = checkRange(startMs, endMs, source.durationMs);
+      if (rangeError) return reply.badRequest(rangeError);
+
+      const id = randomUUID();
+      const clip = await cutClip(source.audioFile, id, startMs, endMs);
+      const state = await newCardState(id, new Date());
+      try {
+        const [card] = await sql<LearnCardDto[]>`
+          INSERT INTO learn_cards ${sql({
+            id,
+            user_id: userId(request),
+            front: request.body.front.trim(),
+            back: request.body.back.trim(),
+            usage: emptyToNull(request.body.usage),
+            example: emptyToNull(request.body.example),
+            source_id: sourceId,
+            start_ms: startMs,
+            end_ms: endMs,
+            clip_file: clip,
+            ...stateColumns(state),
+          })}
+          RETURNING ${cardColumns}
+        `;
+        return reply.code(201).send(card);
+      } catch (error) {
+        // The source was deleted while the clip was being cut, or similar
+        await deleteClipFile(clip);
+        throw error;
+      }
+    },
+  );
+
+  // Text changes are saved as they are; a new range cuts a new clip from the
+  // source (both ends must be sent) and the old clip is deleted afterwards
+  fastify.patch<{ Params: { id: string }; Body: LearnCardPatch }>(
+    '/learn/cards/:id',
+    {
+      onRequest: fastify.requireUser,
+      schema: {
+        params: idParams,
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          minProperties: 1,
+          dependencies: { startMs: ['endMs'], endMs: ['startMs'] },
+          properties: {
+            front: frontSchema,
+            back: backSchema,
+            usage: usageSchema,
+            example: exampleSchema,
+            startMs: msSchema,
+            endMs: msSchema,
+          },
+        },
+        response: { 200: cardSchema },
+      },
+    },
+    async (request, reply) => {
+      const { front, back, usage, example, startMs, endMs } = request.body;
+      const changes: Record<string, unknown> = {
+        ...(front !== undefined && { front: front.trim() }),
+        ...(back !== undefined && { back: back.trim() }),
+        ...(usage !== undefined && { usage: emptyToNull(usage) }),
+        ...(example !== undefined && { example: emptyToNull(example) }),
+        updated_at: new Date(),
+      };
+
+      let newClip: string | undefined;
+      if (startMs !== undefined && endMs !== undefined) {
+        const [current] = await sql<{ audioFile: string | null; durationMs: number | null; startMs: number; endMs: number }[]>`
+          SELECT s.audio_file AS "audioFile", s.duration_ms AS "durationMs", c.start_ms AS "startMs", c.end_ms AS "endMs"
+          FROM learn_cards c LEFT JOIN learn_sources s ON s.id = c.source_id
+          WHERE c.id = ${request.params.id} AND c.user_id = ${userId(request)}
+        `;
+        if (!current) return reply.notFound('No such card');
+        if (current.startMs !== startMs || current.endMs !== endMs) {
+          if (!current.audioFile || current.durationMs === null) return reply.conflict('The source of this card is deleted, so its range cannot change');
+          const rangeError = checkRange(startMs, endMs, current.durationMs);
+          if (rangeError) return reply.badRequest(rangeError);
+          newClip = await cutClip(current.audioFile, request.params.id, startMs, endMs);
+          Object.assign(changes, { start_ms: startMs, end_ms: endMs, clip_file: newClip });
+        }
+      }
+
+      const [card] = await sql<(LearnCardDto & { previousClip: string })[]>`
+        UPDATE learn_cards SET ${sql(changes)}
+        FROM (SELECT clip_file AS previous_clip FROM learn_cards WHERE id = ${request.params.id} AND user_id = ${userId(request)} FOR UPDATE) old
+        WHERE id = ${request.params.id} AND user_id = ${userId(request)}
+        RETURNING ${cardColumns}, old.previous_clip AS "previousClip"
+      `;
+      if (!card) {
+        if (newClip) await deleteClipFile(newClip);
+        return reply.notFound('No such card');
+      }
+      const { previousClip, ...saved } = card;
+      // The new state is saved; a file left behind only takes space
+      if (newClip && previousClip !== newClip) {
+        await deleteClipFile(previousClip).catch(error => request.log.warn({ err: error }, 'Old clip not deleted'));
+      }
+      return saved;
+    },
+  );
+
+  fastify.delete<{ Params: { id: string } }>('/learn/cards/:id', { onRequest: fastify.requireUser, schema: { params: idParams } }, async (request, reply) => {
+    const [card] = await sql<{ clip: string }[]>`
+      DELETE FROM learn_cards WHERE id = ${request.params.id} AND user_id = ${userId(request)} RETURNING clip_file AS clip
+    `;
+    if (!card) return reply.notFound('No such card');
+    await deleteClipFile(card.clip).catch(error => request.log.warn({ err: error }, 'Clip not deleted'));
+    return reply.code(204).send();
+  });
+
+  // By file name rather than card id: the name changes with every re-cut, so
+  // the URL does too, and browsers may keep a clip for good
+  fastify.get<{ Params: { name: string } }>(
+    '/learn/clips/:name',
+    {
+      onRequest: fastify.requireUser,
+      schema: { params: { type: 'object', required: ['name'], properties: { name: audioNameSchema } } },
+    },
+    async (request, reply) => {
+      const [card] = await sql`SELECT 1 FROM learn_cards WHERE clip_file = ${request.params.name} AND user_id = ${userId(request)}`;
+      if (!card) return reply.notFound('No such clip');
+      return sendAudio(reply, request.params.name, CLIPS_DIR);
+    },
+  );
+
+  // ---- Reviews -------------------------------------------------------------
+
+  // Due cards first (longest overdue first), then new cards up to today's limit
+  fastify.get('/learn/review-queue', { onRequest: fastify.requireUser, schema: { response: { 200: reviewQueueSchema } } }, async request => {
+    const user = userId(request);
+    const [{ newToday }] = await sql<{ newToday: number }[]>`
+      SELECT count(*)::int AS "newToday"
+      FROM learn_reviews r JOIN learn_cards c ON c.id = r.card_id
+      WHERE c.user_id = ${user} AND r.was_new
+        AND r.reviewed_at >= (date_trunc('day', now() AT TIME ZONE ${TIME_ZONE}) AT TIME ZONE ${TIME_ZONE})
+    `;
+    const newAllowed = Math.max(0, NEW_CARDS_PER_DAY - newToday);
+    const rows = await sql<(LearnCardDto & FsrsState)[]>`
+      (SELECT ${cardColumns}, ${fsrsColumns} FROM learn_cards
+        WHERE user_id = ${user} AND fsrs_state <> 0 AND due <= now() ORDER BY due)
+      UNION ALL
+      (SELECT ${cardColumns}, ${fsrsColumns} FROM learn_cards
+        WHERE user_id = ${user} AND fsrs_state = 0 ORDER BY created_at LIMIT ${newAllowed})
+    `;
+    const now = new Date();
+    const cards = await Promise.all(rows.map(row => toQueueCard(row, now)));
+    const newInQueue = rows.filter(row => row.fsrsState === 0).length;
+    return { cards, newLeftToday: newAllowed - newInQueue };
+  });
+
+  // The new state and the review log are written together or not at all
+  fastify.post<{ Params: { id: string }; Body: LearnReviewRequest }>(
+    '/learn/cards/:id/review',
+    {
+      onRequest: fastify.requireUser,
+      schema: {
+        params: idParams,
+        body: {
+          type: 'object',
+          required: ['rating'],
+          additionalProperties: false,
+          properties: { rating: { type: 'integer', enum: [1, 2, 3, 4] } },
+        },
+        response: { 200: queueCardSchema },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      const { rating } = request.body;
+      const now = new Date();
+      const saved = await sql.begin(async tx => {
+        const [before] = await tx<FsrsState[]>`
+          SELECT ${fsrsColumns} FROM learn_cards WHERE id = ${id} AND user_id = ${userId(request)} FOR UPDATE
+        `;
+        if (!before) return undefined;
+        const after = await review(id, before, rating, now);
+        const [card] = await tx<(LearnCardDto & FsrsState)[]>`
+          UPDATE learn_cards SET ${tx({ ...stateColumns(after), updated_at: now })}
+          WHERE id = ${id}
+          RETURNING ${cardColumns}, ${fsrsColumns}
+        `;
+        await tx`
+          INSERT INTO learn_reviews (card_id, rating, reviewed_at, was_new, state_before, state_after)
+          VALUES (${id}, ${rating}, ${now}, ${before.fsrsState === 0}, ${tx.json(toJson(before))}, ${tx.json(toJson(after))})
+        `;
+        return card;
+      });
+      if (!saved) return reply.notFound('No such card');
+      return toQueueCard(saved, now);
+    },
+  );
+}
+
+/**
+ * Stores the upload in a temporary file and converts it into a source. The
+ * temporary file is gone before this returns, so before the route answers.
+ */
+async function convertUpload(file: MultipartFile): Promise<{ file: string; durationMs: number } | 'too-large' | AudioError> {
+  const upload = join(tmpdir(), `learn-upload-${randomUUID()}`);
+  try {
+    await pipeline(file.file, createWriteStream(upload));
+    // Past the limit the stream just ends early, without an error
+    if (file.file.truncated) return 'too-large';
+    return await toSourceAudio(upload);
+  } catch (error) {
+    if (error instanceof AudioError) return error;
+    throw error;
+  } finally {
+    await rm(upload, { force: true });
+  }
+}
+
+/**
+ * The text fields sent before the file. Multipart bodies skip the JSON
+ * schemas, so the route checks the result against uploadFieldsSchema.
+ */
+function sourceFields(file: MultipartFile): { title: string; reelUrl: string | null; creator: string | null } {
+  const field = (name: string) => {
+    const value = file.fields[name];
+    return value && !Array.isArray(value) && value.type === 'field' ? String(value.value).trim() : '';
+  };
+  // The file name of an upload is a fine title until the user gives a better
+  // one; it is the user's own text only when sent, so only that is checked strictly
+  const fromFileName = file.filename
+    .replace(/\.[^.]*$/, '')
+    .replace(/\p{Cc}+/gu, ' ')
+    .trim()
+    .slice(0, 120)
+    .trim();
+  return { title: field('title') || fromFileName || 'Recording', reelUrl: field('reelUrl') || null, creator: field('creator') || null };
+}
+
+function checkRange(startMs: number, endMs: number, durationMs: number): string | undefined {
+  const length = endMs - startMs;
+  if (length < MIN_CLIP_MS || length > MAX_CLIP_MS) return `A clip must be between ${MIN_CLIP_MS / 1000} and ${MAX_CLIP_MS / 1000} seconds long`;
+  if (endMs > durationMs) return 'The range ends after the recording';
+  return undefined;
+}
+
+function sendAudio(reply: FastifyReply, file: string, dir: string) {
+  reply.header('Cache-Control', AUDIO_CACHE);
+  return reply.type('audio/mp4').sendFile(file, dir, { cacheControl: false });
+}
+
+function emptyToNull(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
+/** FsrsState as learn_cards columns, for INSERT and UPDATE. */
+function stateColumns(state: FsrsState) {
+  return {
+    due: state.due,
+    stability: state.stability,
+    stability_fast: state.stabilityFast,
+    difficulty: state.difficulty,
+    fsrs_state: state.fsrsState,
+    schedule_status: state.scheduleStatus,
+    scheduled_days: state.scheduledDays,
+    learning_step: state.learningStep,
+    reps: state.reps,
+    lapses: state.lapses,
+    last_review_at: state.lastReviewAt,
+  };
+}
+
+function toJson(state: FsrsState) {
+  return { ...state, due: state.due.toISOString(), lastReviewAt: state.lastReviewAt?.toISOString() ?? null };
+}
+
+async function toQueueCard(row: LearnCardDto & FsrsState, now: Date): Promise<LearnQueueCardDto> {
+  return { ...row, nextDue: await nextDue(row.id, row, now) };
+}

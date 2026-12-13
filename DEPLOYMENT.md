@@ -179,6 +179,19 @@ docker compose down
 docker compose down -v
 ```
 
+## Data volumes
+
+What lives outside the images and has to be backed up:
+
+| Volume          | Holds                                                                      |
+| --------------- | -------------------------------------------------------------------------- |
+| `postgres_data` | the database                                                               |
+| `photos_data`   | trip photos, served by nginx                                               |
+| `learn_data`    | audio of the learning app (sources and card clips), served only by the API |
+
+The learning app's rows and its audio belong together: back up `learn_data`
+together with the database, or cards point to clips that are missing.
+
 ## SSL Certificate Auto-Renewal (Let's Encrypt)
 
 Renewal runs while nginx keeps port 80: certbot writes the challenge file into

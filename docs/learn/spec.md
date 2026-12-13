@@ -4,15 +4,37 @@ A personal app to learn Moroccan Arabic (Darija) and later French, with cards
 built from exactly the words and sentences the user wants, and real
 pronunciation. Status: **specification draft**, nothing built yet. The
 decisions below were made with the user in conversation (2026-12-12/13); the
-lasting ones still get an ADR (`docs/adr/`, with the `adr` skill) before code
-is written.
+lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
 
 ## Where we are
 
-1. Next: a dev container for the repo (variant "clone repository in container
-   volume"), see `docs/ai-learnings.md` section 2.
-2. Then: turn this draft into a plan (plan mode), write ADRs 0002–0005, user
-   accepts them, build slice 1.
+1. Done: the dev container (`.devcontainer/`, commit `9575f9a`).
+2. Done: ADRs 0002–0005 accepted by the user (2026-12-13).
+3. Slice 1 is built in five steps (plan agreed 2026-12-13): API → models and
+   store → app scaffold, Docker, nginx → capture → review.
+   - Done: step 1, the API (`008_learn.sql`, `apps/api/src/app/learn/`,
+     `routes/learn.ts`, tests in Node against a throwaway database, CI with
+     Postgres and ffmpeg).
+   - Next: step 2, models (already in `@jost/models`) and the `LearnStore`.
+
+Notes from building step 1:
+
+- ts-fsrs 6 replaced `fsrs()`/`next()` by an async `DefaultScheduler` with
+  FSRS-7 by default; card fields are camelCase (`dueAt`, `stabilityFast`,
+  `learningStep`, fractional `scheduledDays`). `learn_cards` stores exactly
+  these.
+- Clips are served at `/learn/clips/<name>` (the name changes with every
+  re-cut), sources at `/learn/sources/<id>/audio`; both answer Range requests,
+  which Safari needs for audio.
+- Upload fields (title, reelUrl, creator) must come before the file in the
+  FormData.
+- The API side of deployment moved from step 3 into step 1, so the routes
+  work when deployed: ffmpeg in the API image, volume `learn_data`, nginx
+  `location = /api/learn/sources` with a 180 s timeout, backup note in
+  `DEPLOYMENT.md`. Step 3 still adds the `learn` app container and
+  `/learn/`.
+- Learn routes check the login `onRequest`, before the body is read, so an
+  upload without a login is never streamed in.
 
 ## Why and how the user learns
 

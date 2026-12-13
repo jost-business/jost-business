@@ -16,6 +16,9 @@ WORKDIR /app
 
 COPY --from=builder /app/dist/apps/api ./
 
+# The learning app converts uploads and cuts clips with ffmpeg (ADR 0004)
+RUN apk add --no-cache ffmpeg
+
 RUN npm ci --omit=dev
 
 EXPOSE 3005

@@ -85,9 +85,13 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       - PHOTOS_DIR=/data/photos
+      - LEARN_DIR=/data/learn
     volumes:
       # Trip photos: uploaded through the site, kept across rebuilds
       - photos_data:/data/photos
+      # Audio of the learning app. Not mounted into nginx: reel audio belongs
+      # to its creators, so only the API serves it, after a login (ADR 0004)
+      - learn_data:/data/learn
     depends_on:
       - postgres
     networks:
@@ -164,3 +168,4 @@ networks:
 volumes:
   postgres_data:
   photos_data:
+  learn_data:

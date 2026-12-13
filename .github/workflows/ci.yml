@@ -17,6 +17,24 @@ permissions:
 jobs:
   main:
     runs-on: ubuntu-latest
+    # The API tests create and drop a database of their own per test file
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # A throwaway database that only lives for this job, not a secret
+      DATABASE_URL: postgres://ci:ci@localhost:5432/ci
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,6 +54,9 @@ jobs:
 
       # The Claude Code hooks must never act outside the repo
       - run: node --test tools/claude/
+
+      # The learning app's API cuts audio with ffmpeg, and its tests do too
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
 
       # Unit tests (Vitest browser mode) and e2e tests (Playwright) run in Chromium
       - run: npx playwright install --with-deps chromium
