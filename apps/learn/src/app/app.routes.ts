@@ -17,7 +17,7 @@ export const LEARN_ROUTES: Route[] = [
     path: 'capture',
     canMatch: [authGuard],
     title: 'Capture · Learn',
-    loadComponent: () => import('./pages/capture-page').then(m => m.CapturePage),
+    loadComponent: () => import('@jost/learn/capture').then(m => m.CapturePageComponent),
   },
   { path: '**', redirectTo: '' },
 ];

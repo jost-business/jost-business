@@ -22,12 +22,26 @@ export const capturePageEvents = eventGroup({
   source: 'Capture Page',
   events: {
     opened: type<void>(),
+    tabRecordingStarted: type<void>(),
+    tabRecordingStopped: type<void>(),
+    fileChosen: type<{ file: File }>(),
+    draftDiscarded: type<void>(),
     recordingSubmitted: type<NewLearnSource>(),
     sourceEdited: type<{ id: string; changes: LearnSourceInput }>(),
     sourceDeleted: type<{ id: string }>(),
     cardSubmitted: type<NewLearnCard>(),
     cardEdited: type<{ id: string; changes: LearnCardPatch }>(),
     cardDeleted: type<{ id: string }>(),
+  },
+});
+
+/** What the browser's tab recording reports. */
+export const tabRecorderEvents = eventGroup({
+  source: 'Tab Recorder',
+  events: {
+    started: type<{ startedAt: Date }>(),
+    finished: type<{ file: Blob; fileName: string }>(),
+    failed: type<{ message: string }>(),
   },
 });
 

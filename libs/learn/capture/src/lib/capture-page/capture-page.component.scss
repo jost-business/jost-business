@@ -1,0 +1,94 @@
+:host {
+  display: grid;
+  gap: var(--jost-space-6);
+}
+
+h1 {
+  margin: 0;
+}
+
+h2 {
+  margin: 0 0 var(--jost-space-3);
+  font-size: 1.2rem;
+}
+
+.panel {
+  padding: var(--jost-space-4);
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-surface);
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--jost-space-4);
+}
+
+.hint {
+  margin: var(--jost-space-1) 0 0;
+  font-size: 0.9rem;
+  color: var(--jost-color-ink-soft);
+}
+
+.primary,
+.file {
+  display: inline-block;
+  padding: var(--jost-space-3) var(--jost-space-4);
+  border: 0;
+  border-radius: var(--jost-radius-md);
+  font: inherit;
+  font-weight: 500;
+  color: var(--jost-color-white);
+  background: var(--jost-color-petrol);
+  cursor: pointer;
+}
+
+// The real input stays reachable by keyboard and screen readers, only unseen
+.file {
+  position: relative;
+
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:focus-within {
+    outline: 3px solid var(--jost-color-ink);
+    outline-offset: 2px;
+  }
+}
+
+.primary:focus-visible {
+  outline: 3px solid var(--jost-color-ink);
+  outline-offset: 2px;
+}
+
+.recording::before {
+  content: '';
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: var(--jost-space-2);
+  border-radius: 50%;
+  background: var(--jost-color-coral);
+}
+
+.progress {
+  display: grid;
+  gap: var(--jost-space-1);
+  margin-top: var(--jost-space-3);
+
+  progress {
+    width: 100%;
+  }
+}
+
+.error {
+  margin: var(--jost-space-3) 0 0;
+  padding: var(--jost-space-2) var(--jost-space-3);
+  border-radius: var(--jost-radius-md);
+  color: #8e2a1f;
+  background: #fdecea;
+}

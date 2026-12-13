@@ -1,0 +1,15 @@
+{
+  "name": "learn-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/learn/ui/src",
+  "projectType": "library",
+  "tags": ["type:ui", "scope:learn"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p libs/learn/ui/tsconfig.lib.json --noEmit", "tsc -p libs/learn/ui/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

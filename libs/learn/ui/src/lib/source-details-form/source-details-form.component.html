@@ -1,0 +1,65 @@
+<form [formRoot]="details" (submit)="save()">
+  @let title = details.title();
+  <div class="field">
+    <label [for]="idPrefix() + '-title'">Title</label>
+    <input
+      #titleInput
+      [id]="idPrefix() + '-title'"
+      [formField]="details.title"
+      [attr.aria-invalid]="title.touched() && title.invalid()"
+      [attr.aria-describedby]="idPrefix() + '-title-errors'"
+    />
+    <span class="errors" [id]="idPrefix() + '-title-errors'">
+      @if (title.touched()) {
+        @for (error of title.errors(); track error.kind) {
+          <span>{{ error.message }}</span>
+        }
+      }
+    </span>
+  </div>
+
+  @let reelUrl = details.reelUrl();
+  <div class="field">
+    <label [for]="idPrefix() + '-reel'">Reel link <span class="optional">(optional)</span></label>
+    <input
+      [id]="idPrefix() + '-reel'"
+      type="url"
+      inputmode="url"
+      placeholder="https://www.instagram.com/reel/…"
+      [formField]="details.reelUrl"
+      [attr.aria-invalid]="reelUrl.touched() && reelUrl.invalid()"
+      [attr.aria-describedby]="idPrefix() + '-reel-errors'"
+    />
+    <span class="errors" [id]="idPrefix() + '-reel-errors'">
+      @if (reelUrl.touched()) {
+        @for (error of reelUrl.errors(); track error.kind) {
+          <span>{{ error.message }}</span>
+        }
+      }
+    </span>
+  </div>
+
+  @let creator = details.creator();
+  <div class="field">
+    <label [for]="idPrefix() + '-creator'">Creator <span class="optional">(optional)</span></label>
+    <input
+      [id]="idPrefix() + '-creator'"
+      [formField]="details.creator"
+      [attr.aria-invalid]="creator.touched() && creator.invalid()"
+      [attr.aria-describedby]="idPrefix() + '-creator-errors'"
+    />
+    <span class="errors" [id]="idPrefix() + '-creator-errors'">
+      @if (creator.touched()) {
+        @for (error of creator.errors(); track error.kind) {
+          <span>{{ error.message }}</span>
+        }
+      }
+    </span>
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="primary" [disabled]="busy()">{{ submitLabel() }}</button>
+    <!-- Locked while saving too: the draft must stay until its upload is answered -->
+    <button type="button" class="secondary" [disabled]="busy()" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

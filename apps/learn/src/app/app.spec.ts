@@ -65,7 +65,7 @@ describe('learn app', () => {
     await answer('/api/learn/cards', []);
 
     await expect.element(page.getByRole('heading', { name: 'Capture' })).toBeVisible();
-    await expect.element(page.getByRole('status')).toHaveTextContent('0 recordings, 0 cards.');
+    await expect.element(page.getByText('No recordings yet. Record a tab or choose a file above.')).toBeVisible();
   });
 
   it("sends visitors to the site's login page, with the way back", async () => {

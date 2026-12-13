@@ -52,6 +52,7 @@
       "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
       "options": {
+        "host": "127.0.0.1",
         "proxyConfig": "proxy.conf.json",
         "port": 4311
       },

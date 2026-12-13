@@ -72,6 +72,7 @@
     "serve": {
       "executor": "@angular/build:dev-server",
       "options": {
+        "host": "127.0.0.1",
         "buildTarget": "travel:build:development",
         "proxyConfig": "proxy.conf.json",
         "port": 4310

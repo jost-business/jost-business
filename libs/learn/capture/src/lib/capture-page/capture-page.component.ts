@@ -1,0 +1,94 @@
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, untracked, viewChild } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { interval, map, of, startWith, switchMap } from 'rxjs';
+import { injectDispatch } from '@ngrx/signals/events';
+import { capturePageEvents, LearnLibraryStore, NewSourceStore } from '@jost/learn/state';
+import { type SourceDetails, SourceDetailsFormComponent, SourceListComponent } from '@jost/learn/ui';
+
+/**
+ * Turning reels into recordings (ADR 0006: everything the user does is an
+ * event): record the sound of a browser tab or choose a file, name it,
+ * upload it; then the list of recordings to edit or delete.
+ */
+@Component({
+  selector: 'jost-capture-page',
+  imports: [SourceDetailsFormComponent, SourceListComponent],
+  templateUrl: './capture-page.component.html',
+  styleUrl: './capture-page.component.scss',
+})
+export class CapturePageComponent {
+  protected readonly library = inject(LearnLibraryStore);
+  protected readonly newSource = inject(NewSourceStore);
+  protected readonly dispatch = injectDispatch(capturePageEvents);
+
+  /** What the form starts with: the file name without its extension. */
+  protected readonly draftDetails = computed<SourceDetails | null>(() => {
+    const draft = this.newSource.draft();
+    return draft ? { title: draft.fileName.replace(/\.[^.]+$/, '').slice(0, 120), reelUrl: null, creator: null } : null;
+  });
+
+  /** The recording's length on screen, ticking only while it records. */
+  protected readonly recordedFor = toSignal(
+    toObservable(this.newSource.startedAt).pipe(
+      switchMap(startedAt =>
+        startedAt
+          ? interval(1000).pipe(
+              startWith(0),
+              map(() => Math.max(0, Math.floor((Date.now() - startedAt.getTime()) / 1000))),
+            )
+          : of(0),
+      ),
+      map(seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`),
+    ),
+    { initialValue: '0:00' },
+  );
+
+  /** An upload that failed is told where it was started; other failures by the list. */
+  protected readonly uploadError = computed(() => (this.library.upload().status === 'failed' ? this.library.error() : null));
+  protected readonly listError = computed(() => (this.library.upload().status === 'failed' ? null : this.library.error()));
+
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly recordingsHeading = viewChild.required<ElementRef<HTMLElement>>('recordingsHeading');
+
+  constructor() {
+    this.dispatch.opened();
+
+    // What the user acted on goes away when the state moves on: the keyboard
+    // follows to what takes its place, instead of falling back to the page top
+    let hadDraft = false;
+    effect(() => {
+      const recorder = this.newSource.recorder();
+      const hasDraft = this.newSource.draft() !== null;
+      untracked(() => {
+        if (recorder === 'recording') this.focus('[data-focus="stop"]');
+        else if (hadDraft && !hasDraft) this.focus('[data-focus="record"]');
+        hadDraft = hasDraft;
+      });
+    });
+  }
+
+  protected chooseFile(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    // Emptied, so choosing the same file again is noticed too
+    input.value = '';
+    if (file) this.dispatch.fileChosen({ file });
+  }
+
+  protected delete(change: { id: string }): void {
+    this.dispatch.sourceDeleted(change);
+    // The item and its Delete button go; the list's heading takes the keyboard
+    this.focus(this.recordingsHeading().nativeElement);
+  }
+
+  private focus(target: string | HTMLElement): void {
+    afterNextRender(() => (typeof target === 'string' ? this.host.nativeElement.querySelector<HTMLElement>(target) : target)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected upload(details: SourceDetails): void {
+    const draft = this.newSource.draft();
+    if (draft) this.dispatch.recordingSubmitted({ file: draft.file, fileName: draft.fileName, ...details });
+  }
+}

@@ -24,7 +24,15 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      service worker, `withXhr()`, every page behind `authGuard`, navigation
      Learn / Capture, stand-in pages that load the queue and the library),
      container `learn` on 3011, nginx `location /learn/`.
-   - Next: step 4, capture (`libs/learn/capture`, `libs/learn/ui`).
+   - Done: the site login moved out of travel into one page `/login` served
+     by the API (ADR 0007).
+   - Step 4, capture, in two parts:
+     - Done: 4a, recordings: `libs/learn/capture` (page), `libs/learn/ui`
+       (details form, list), `NewSourceStore` in `libs/learn/state` (tab
+       recording with `getDisplayMedia` + `MediaRecorder`, chosen file,
+       draft until uploaded); upload with progress, edit, delete.
+     - Next: 4b, marking: waveform, range with handles, preview, card form,
+       the source's cards.
 
 Notes from building step 1:
 

@@ -1,0 +1,15 @@
+{
+  "name": "learn-capture",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/learn/capture/src",
+  "projectType": "library",
+  "tags": ["type:feature", "scope:learn"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p libs/learn/capture/tsconfig.lib.json --noEmit", "tsc -p libs/learn/capture/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

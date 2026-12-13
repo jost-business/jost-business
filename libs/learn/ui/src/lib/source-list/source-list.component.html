@@ -1,0 +1,51 @@
+@if (sources().length === 0) {
+  <p class="empty">No recordings yet. Record a tab or choose a file above.</p>
+} @else {
+  <ul class="list">
+    @for (source of sources(); track source.id) {
+      <li class="item">
+        @if (editing() === source.id) {
+          <jost-source-details-form
+            [initial]="source"
+            [idPrefix]="'edit-' + source.id"
+            [busy]="busy()"
+            [focusTitle]="true"
+            (submitted)="save(source.id, $event)"
+            (cancelled)="close(source.id)"
+          />
+        } @else {
+          <div class="head">
+            <h3>{{ source.title }}</h3>
+            <p class="facts">
+              {{ source.createdAt | date: 'd MMM y' }} · {{ duration(source.durationMs) }} ·
+              {{ source.cardCount === 1 ? '1 card' : source.cardCount + ' cards' }}
+              @if (source.creator) {
+                · {{ source.creator }}
+              }
+            </p>
+            @if (source.reelUrl) {
+              <a class="reel" [href]="source.reelUrl" target="_blank" rel="noopener noreferrer">Open the reel</a>
+            }
+          </div>
+          <div class="actions">
+            <button type="button" [attr.data-edit]="source.id" [disabled]="busy()" (click)="open(source.id)">
+              Edit<span class="visually-hidden"> {{ source.title }}</span>
+            </button>
+            <button type="button" class="danger" [disabled]="busy()" (click)="askToDelete(source)">
+              Delete<span class="visually-hidden"> {{ source.title }}</span>
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<dialog #deleteDialog aria-labelledby="delete-title" (close)="deleting.set(null)">
+  <h2 id="delete-title">Delete "{{ deleting()?.title }}"?</h2>
+  <p>The recording goes. Cards made from it stay, with their sound.</p>
+  <div class="actions">
+    <button type="button" class="danger" (click)="confirmDelete()">Delete</button>
+    <button type="button" (click)="deleteDialog.close()">Keep it</button>
+  </div>
+</dialog>
