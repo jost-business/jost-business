@@ -1,0 +1,80 @@
+{
+  "name": "learn",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "apps/learn/src",
+  "tags": ["type:app", "scope:learn"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/learn",
+        "index": "apps/learn/src/index.html",
+        "browser": "apps/learn/src/main.ts",
+        "tsConfig": "apps/learn/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "assets": [{ "glob": "**/*", "input": "apps/learn/public" }],
+        "stylePreprocessorOptions": {
+          "includePaths": ["libs/shared/src/styles"]
+        },
+        "styles": ["libs/shared/src/styles/index.scss", "apps/learn/src/styles.scss"]
+      },
+      "configurations": {
+        "production": {
+          "baseHref": "/learn/",
+          "serviceWorker": "apps/learn/ngsw-config.json",
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "500kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "options": {
+        "proxyConfig": "proxy.conf.json",
+        "port": 4311
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "learn:build:production"
+        },
+        "development": {
+          "buildTarget": "learn:build:development"
+        }
+      }
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "browsers": ["ChromiumHeadless"]
+      }
+    },
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p apps/learn/tsconfig.app.json --noEmit", "tsc -p apps/learn/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

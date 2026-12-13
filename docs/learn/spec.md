@@ -20,7 +20,11 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      queue, a card due again within 20 min comes back at the end, ratings
      saved in order) and `LearnLibraryStore` (sources and cards, upload with
      progress).
-   - Next: step 3, the `learn` app scaffold, Docker and nginx.
+   - Done: step 3, `apps/learn` at `/learn/` (PWA with an app-shell-only
+     service worker, `withXhr()`, every page behind `authGuard`, navigation
+     Learn / Capture, stand-in pages that load the queue and the library),
+     container `learn` on 3011, nginx `location /learn/`.
+   - Next: step 4, capture (`libs/learn/capture`, `libs/learn/ui`).
 
 Notes from building step 1:
 
@@ -42,6 +46,19 @@ Notes from building step 1:
   upload progress: the learn app needs `provideHttpClient(withXhr())`.
 - Learn routes check the login `onRequest`, before the body is read, so an
   upload without a login is never streamed in.
+
+Notes from building step 3:
+
+- Dev: `npx nx serve api` and `npx nx serve learn` (port 4311). Log in at
+  `localhost:4310/login` (travel, `npx nx serve travel`); the session cookie
+  is shared between the ports. On the dev server the guard sends visitors
+  there, but travel cannot send them back (the return path has no port):
+  open `localhost:4311` again by hand.
+- `authGuard` keeps the navigation open while it leaves for another app's
+  login page; returning `false` let a catch-all route run it again and lose
+  the page to come back to.
+- nginx `location /learn/` has no `add_header`: one in a location drops the
+  server's security headers, and the worker's scope is `/learn/` anyway.
 
 ## Why and how the user learns
 

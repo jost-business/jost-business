@@ -153,6 +153,7 @@ docker-compose logs -f
 - **Finance app:** `http://jost.business/finance/`
 - **About Me app:** `http://jost.business/about-me/`
 - **Playground app:** `http://jost.business/playground/`
+- **Learn app:** `https://jost.business/learn/` (login needed; installable as an app)
 
 ## Useful Docker Compose Commands
 

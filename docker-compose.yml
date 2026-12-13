@@ -121,6 +121,18 @@ services:
     networks:
       - jost-network
 
+  learn:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: apps/learn/Dockerfile
+    ports:
+      - '127.0.0.1:3011:3011'
+    environment:
+      - NODE_ENV=production
+    networks:
+      - jost-network
+
   nginx:
     restart: unless-stopped
     # 'resolve' in nginx.conf upstreams needs >= 1.27.3; pinned so 'latest' cannot surprise us
@@ -144,6 +156,7 @@ services:
       - api
       - header
       - pwa-countdown
+      - learn
     networks:
       - jost-network
 

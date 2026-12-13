@@ -1,10 +1,10 @@
 import { inject } from '@angular/core';
 import { Location } from '@angular/common';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { CanMatchFn, Router } from '@angular/router';
-import { filter, map, take } from 'rxjs';
+import { CanMatchFn, Router, UrlTree } from '@angular/router';
+import { filter, NEVER, type Observable, of, switchMap, take } from 'rxjs';
 import { AuthStore } from './auth.store';
-import { LOGIN_PAGE, loginHref } from './login-page';
+import { LEAVE_APP, LOGIN_PAGE, loginHref } from './login-page';
 
 /**
  * Lets a route match only for a logged-in user; everyone else is sent to
@@ -17,6 +17,7 @@ export const authGuard: CanMatchFn = (_route, segments) => {
   const auth = inject(AuthStore);
   const router = inject(Router);
   const loginPage = inject(LOGIN_PAGE);
+  const leaveApp = inject(LEAVE_APP);
   // With the base href, so the login page can also send people back to another app
   const returnUrl = inject(Location).prepareExternalUrl('/' + segments.map(segment => segment.path).join('/'));
 
@@ -25,12 +26,15 @@ export const authGuard: CanMatchFn = (_route, segments) => {
   return toObservable(auth.isResolved).pipe(
     filter(Boolean),
     take(1),
-    map(() => {
-      if (auth.isLoggedIn()) return true;
-      if ('route' in loginPage) return router.createUrlTree([loginPage.route], { queryParams: { returnUrl } });
-      // The login page belongs to another app: leave this one
-      window.location.assign(loginHref(returnUrl, loginPage.href));
-      return false;
+    switchMap((): Observable<boolean | UrlTree> => {
+      if (auth.isLoggedIn()) return of(true);
+      if ('route' in loginPage) return of(router.createUrlTree([loginPage.route], { queryParams: { returnUrl } }));
+      // The login page belongs to another app: leave this one. The navigation
+      // stays open rather than failing: with false the router would try the
+      // next route, and a catch-all redirect would run this guard again and
+      // replace the page load, and with it the page to come back to.
+      leaveApp(loginHref(returnUrl, loginPage.href));
+      return NEVER;
     }),
   );
 };

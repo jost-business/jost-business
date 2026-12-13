@@ -1,0 +1,23 @@
+import { Route } from '@angular/router';
+import { authGuard } from '@jost/shared';
+
+/**
+ * Everything here is personal, so every page needs a login. canMatch keeps
+ * a page's code from loading for visitors; they go to the login page.
+ */
+export const LEARN_ROUTES: Route[] = [
+  {
+    path: '',
+    pathMatch: 'full',
+    canMatch: [authGuard],
+    title: 'Learn',
+    loadComponent: () => import('./pages/review-page').then(m => m.ReviewPage),
+  },
+  {
+    path: 'capture',
+    canMatch: [authGuard],
+    title: 'Capture · Learn',
+    loadComponent: () => import('./pages/capture-page').then(m => m.CapturePage),
+  },
+  { path: '**', redirectTo: '' },
+];
