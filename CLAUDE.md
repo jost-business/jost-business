@@ -80,15 +80,23 @@ they are.
 
 ## Angular
 
+- The newest **stable** Angular and NgRx APIs; nothing marked experimental
+  or developer preview.
+- State lives in NgRx SignalStores, read as signals.
 - Standalone components, `inject()`, `input()` / `output()` / `model()`,
   signals for state, `computed` / `linkedSignal`, `httpResource` for reads.
 - Zoneless and OnPush are the defaults in Angular 22: do not add
   `provideZoneChangeDetection` or a `changeDetection` setting.
 - Built-in control flow only (`@if`, `@for` with `track`, `@switch`, `@let`,
   `@defer`); never `*ngIf` / `*ngFor` / `NgClass` / `NgStyle`.
-- **Observables, not Promises.** No `async`/`await` in Angular code. Store
-  methods return cold Observables the caller subscribes to; guards return
-  Observables. Convert to a Promise only where an API demands one
+- **Learn app (`libs/learn/*`, `apps/learn`): events only** (ADR 0006). Every
+  user interaction is dispatched as an event (`injectDispatch`, event groups
+  named `[Source] Past Tense`); state changes in `withReducer`, HTTP and other
+  side effects in `withEventHandlers`, which dispatch the outcome as events.
+  Loading too: no `httpResource` and no public store methods there.
+- **Observables, not Promises.** No `async`/`await` in Angular code. Outside
+  the learn app, store methods return cold Observables the caller subscribes
+  to; guards return Observables. Convert to a Promise only where an API demands one
   (`firstValueFrom(...)`), and only at that boundary. Backend and tests keep
   async/await.
 - **No SSR** for now: apps are client-rendered and served statically by nginx.

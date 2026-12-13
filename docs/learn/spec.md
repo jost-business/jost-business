@@ -15,7 +15,8 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
    - Done: step 1, the API (`008_learn.sql`, `apps/api/src/app/learn/`,
      `routes/learn.ts`, tests in Node against a throwaway database, CI with
      Postgres and ffmpeg).
-   - Next: step 2, models (already in `@jost/models`) and the `LearnStore`.
+   - Next: step 2, models (already in `@jost/models`) and the learn stores,
+     event-driven with the NgRx Events plugin (ADR 0006).
 
 Notes from building step 1:
 
