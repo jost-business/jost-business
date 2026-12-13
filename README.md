@@ -2,6 +2,15 @@
 
 Modern Angular 21 monorepo using Nx with zoneless change detection, signals, and lazy-loaded feature apps.
 
+## Develop in the dev container
+
+Needs Docker and VS Code with the Dev Containers extension. Run
+_Dev Containers: Clone Repository in Container Volume…_ with this repository's
+URL. The container brings Node, Postgres, ffmpeg, the test browser, `gh` and
+Claude Code, and sees nothing of the host's disk (Git credentials are still
+forwarded so `git push` works; see the comments in
+`.devcontainer/devcontainer.json`). Details in `CLAUDE.md`.
+
 ## 📁 Project Structure
 
 ```

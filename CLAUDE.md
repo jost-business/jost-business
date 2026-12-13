@@ -53,6 +53,21 @@ npx nx test travel-gallery                          # one project
 npx nx serve travel                                 # :4310, /api proxied to the API on :3005
 ```
 
+### Dev container
+
+Development happens in the dev container (`.devcontainer/`), opened with
+_Dev Containers: Clone Repository in Container Volume…_, so Claude, hooks and
+tools see only the repo. Inside:
+
+- Postgres runs in the same container (`start-postgres` on every start),
+  `DATABASE_URL` is preset; `npx nx serve api` needs no `.env`.
+- `npx nx serve api` / `npx nx serve travel` → VS Code forwards 3005 and
+  4310 to the host's browser.
+- ffmpeg, Chromium for the tests, `gh` and Claude Code are installed.
+- Tab recording and the microphone are tried in the host's browser through
+  the forwarded port.
+- Never add the Docker socket or host folders to the container config.
+
 Port 4200 locally belongs to another project: do not kill what runs there;
 serve on another port if needed.
 

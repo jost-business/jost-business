@@ -1,0 +1,73 @@
+// Dev container for jost-business. Open it with
+//   Dev Containers: Clone Repository in Container Volume…
+// so the code lives in a Docker volume: fast, and nothing from the host's
+// disk is inside. Claude Code, its hooks, the terminal and the tests run in
+// here and see only this repo.
+//
+// Open on purpose (see docs/ai-learnings.md, section 2):
+// - VS Code forwards the host's Git credentials and copies .gitconfig, so
+//   `git push` works.
+// - The Claude login lives in the claude-config volume; whatever runs in the
+//   container can read it.
+// - No network firewall: code in here can reach any server.
+//
+// Closed here: the host's SSH agent (SSH_AUTH_SOCK emptied below, so a key
+// for the production server cannot be used from in here) and the forwarding
+// of Postgres and the Node debugger to the host. Also turn off in the VS Code
+// user settings: "dev.containers.dockerCredentialHelper": false (the host's
+// Docker registry logins) and "dev.containers.gpgAgentForwarding": false.
+//
+// Never add the Docker socket or host folders (~/.ssh, ~/.claude, C:\) here.
+{
+  "name": "jost-business",
+  "build": {
+    // The repo root, so the Dockerfile can read the Playwright version from
+    // the lockfile
+    "context": "..",
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "node",
+
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+
+  // Named volumes, one set per dev container, kept across rebuilds
+  "mounts": [
+    "source=jost-claude-config-${devcontainerId},target=/home/node/.claude,type=volume",
+    "source=jost-gh-config-${devcontainerId},target=/home/node/.config/gh,type=volume",
+    "source=jost-pgdata-${devcontainerId},target=/home/node/pgdata,type=volume",
+    "source=jost-photos-${devcontainerId},target=/data/photos,type=volume"
+  ],
+
+  "containerEnv": {
+    // Puts ~/.claude.json into the volume too, so login and settings survive
+    "CLAUDE_CONFIG_DIR": "/home/node/.claude",
+    // Development database, started by start-postgres; values are not secrets
+    "DATABASE_URL": "postgres://jost:jost@localhost:5432/jost",
+    "PHOTOS_DIR": "/data/photos"
+  },
+  "remoteEnv": {
+    // No use of the host's SSH agent from in here
+    "SSH_AUTH_SOCK": ""
+  },
+
+  "postCreateCommand": "npm ci --legacy-peer-deps && npx playwright install chromium",
+  "postStartCommand": "start-postgres",
+
+  "forwardPorts": [4310, 3005],
+  "portsAttributes": {
+    "4310": { "label": "travel" },
+    "3005": { "label": "api" },
+    // Stay inside the container, even when VS Code notices them listening
+    "5432": { "label": "postgres", "onAutoForward": "ignore" },
+    "9229": { "label": "node debugger", "onAutoForward": "ignore" }
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": ["anthropic.claude-code", "angular.ng-template", "dbaeumer.vscode-eslint", "esbenp.prettier-vscode"]
+    }
+  }
+}

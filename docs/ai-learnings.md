@@ -135,6 +135,33 @@ jeweils am Ende ihres Abschnitts, mit Datum.
     ein eigenes Docker-Volume für `~/.claude` im Container. Teamwissen
     gehört ohnehin in `CLAUDE.md`, dann ist ein verlorenes Memory kein
     Problem.
+  - **Gemessen in diesem Repo** (2026-12-13, Windows 11, Docker Desktop,
+    Repo als Ordner aus Windows eingebunden, also die langsame Variante):
+    Build aller Apps ohne Cache nativ 43 s, im Container 87 s; die ganze
+    Suite (lint, typecheck, test, build, e2e) nativ etwa 38 s, im Container
+    402 s. Die Variante „Clone in Container Volume“ ist noch zu messen.
+    Fazit: Eingebunden aus Windows ist für Node-Monorepos zu langsam.
+  - **Das Claude-Code-Feature** für Devcontainer installiert
+    `init-firewall.sh` mit, auch wenn man keine Firewall will. Ohne `sudo`
+    für den Benutzer kann sie nicht laufen und bleibt untätig; mit `sudo`
+    könnte jeder Prozess im Container sie (oder Schlimmeres) als root
+    ausführen. Darum: kein `sudo` für den Entwicklungsbenutzer.
+  - **VS Code reicht mehr durch als Dateien** (gefunden vom Reviewer): neben
+    Git-Zugangsdaten auch den SSH-Agent des Hosts (`SSH_AUTH_SOCK`), einen
+    gpg-agent und die Docker-Registry-Logins. Liegt im SSH-Agent der
+    Schlüssel für den Produktionsserver, kann jeder Prozess im Container sich
+    dort anmelden, ohne eine Datei des Hosts zu sehen. Gegenmittel:
+    `remoteEnv.SSH_AUTH_SOCK = ""`, in den Benutzer-Settings
+    `dev.containers.dockerCredentialHelper` und
+    `dev.containers.gpgAgentForwarding` aus. Und VS Code leitet jeden Port
+    automatisch zum Host weiter, auf dem im Container etwas lauscht, auch
+    die Datenbank: `onAutoForward: ignore` für solche Ports. (2026-12-13)
+  - **Einfacher als Compose:** Postgres im selben Container (eigenes Volume,
+    Start per `postStartCommand`, nur auf localhost, Port nicht
+    weitergeleitet). Damit funktionieren
+    beide Varianten (eingebunden, Volume) gleich, und es gibt keine
+    Compose-Mounts, die versehentlich einen übergeordneten Windows-Ordner
+    einbinden.
   - **Für das Firmenprojekt:** eine `devcontainer.json` pro Repo für alle
     IDEs; RAM der Entwicklerrechner einplanen, oder die Container zentral
     betreiben (Codespaces, JetBrains CodeCanvas), sodass Code und sensible
