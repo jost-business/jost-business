@@ -1,0 +1,227 @@
+import { computed, inject } from '@angular/core';
+import { HttpClient, type HttpEvent, HttpEventType, type HttpProgressEvent, HttpRequest, type HttpResponse } from '@angular/common/http';
+import { concatMap, exhaustMap, filter, forkJoin, map, merge, type Observable, switchMap } from 'rxjs';
+import { signalStore, withComputed, withState } from '@ngrx/signals';
+import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
+import { mapResponse } from '@ngrx/operators';
+import type { LearnCardDto, LearnSourceDto } from '@jost/models';
+import { API_BASE_URL } from '@jost/shared';
+import { apiErrorMessage } from './api-error';
+import { capturePageEvents, learnApiEvents, type LearnLibraryChange } from './learn-events';
+import { type LearnCard, type LearnSource, toCard, toSource } from './learn-models';
+
+export type LibraryStatus = 'idle' | 'loading' | 'ready' | 'failed';
+
+/**
+ * One upload at a time: 'processing' once the file is sent and the server
+ * converts it, which can take a while for a long recording.
+ */
+export type UploadStatus = 'idle' | 'uploading' | 'processing' | 'failed';
+
+interface LibraryState {
+  status: LibraryStatus;
+  /** Newest first, as the API sends them. */
+  sources: LearnSource[];
+  cards: LearnCard[];
+  upload: { status: UploadStatus; percent: number };
+  /** Changes sent and not answered yet. */
+  pending: number;
+  error: string | null;
+}
+
+/**
+ * The user's sources and cards (ADR 0006), for the capture pages. Changes
+ * show once the API has saved them, so the list never shows what is not
+ * stored. Reviews done elsewhere update the cards here too.
+ */
+export const LearnLibraryStore = signalStore(
+  { providedIn: 'root' },
+
+  withState<LibraryState>({ status: 'idle', sources: [], cards: [], upload: { status: 'idle', percent: 0 }, pending: 0, error: null }),
+
+  withComputed(({ cards, pending, upload }) => ({
+    /** Each source's cards in the order they appear in the recording. */
+    cardsBySource: computed(() => {
+      const bySource = new Map<string, LearnCard[]>();
+      for (const card of cards()) {
+        if (card.sourceId) bySource.set(card.sourceId, [...(bySource.get(card.sourceId) ?? []), card]);
+      }
+      for (const list of bySource.values()) list.sort((a, b) => a.startMs - b.startMs);
+      return bySource;
+    }),
+    isSaving: computed(() => pending() > 0),
+    isUploading: computed(() => isBusy(upload().status)),
+  })),
+
+  withReducer(
+    on(capturePageEvents.opened, () => ({ status: 'loading' as const, error: null })),
+    on(learnApiEvents.libraryLoaded, ({ payload }) => ({ status: 'ready' as const, sources: payload.sources, cards: payload.cards })),
+    on(learnApiEvents.libraryLoadFailed, ({ payload }) => ({ status: 'failed' as const, error: payload.message })),
+
+    // A second recording while one is on its way is dropped, here and by the handler
+    on(capturePageEvents.recordingSubmitted, (_event, state) =>
+      isBusy(state.upload.status) ? {} : { upload: { status: 'uploading' as const, percent: 0 }, error: null },
+    ),
+    on(learnApiEvents.uploadProgressed, ({ payload }) => ({
+      upload: { status: payload.percent >= 100 ? ('processing' as const) : ('uploading' as const), percent: payload.percent },
+    })),
+    on(learnApiEvents.sourceCreated, ({ payload }, state) => ({
+      sources: upsert(state.sources, payload, 'start'),
+      upload: { status: 'idle' as const, percent: 0 },
+    })),
+    on(learnApiEvents.uploadFailed, ({ payload }) => ({ upload: { status: 'failed' as const, percent: 0 }, error: payload.message })),
+
+    // Every change is answered by exactly one of the events counted down below
+    on(
+      capturePageEvents.sourceEdited,
+      capturePageEvents.sourceDeleted,
+      capturePageEvents.cardSubmitted,
+      capturePageEvents.cardEdited,
+      capturePageEvents.cardDeleted,
+      (_event, state) => ({ pending: state.pending + 1, error: null }),
+    ),
+    on(
+      learnApiEvents.sourceUpdated,
+      learnApiEvents.sourceRemoved,
+      learnApiEvents.cardCreated,
+      learnApiEvents.cardUpdated,
+      learnApiEvents.cardRemoved,
+      learnApiEvents.changeFailed,
+      (_event, state) => ({ pending: state.pending - 1 }),
+    ),
+    on(learnApiEvents.sourceUpdated, ({ payload }, state) => ({ sources: upsert(state.sources, payload) })),
+    on(learnApiEvents.sourceRemoved, ({ payload }, state) => ({
+      sources: state.sources.filter(source => source.id !== payload.id),
+      // The API keeps the cards and their clips, without the source
+      cards: state.cards.map(card => (card.sourceId === payload.id ? { ...card, sourceId: null } : card)),
+    })),
+    // A reload while saving may already have brought the card: no double, no double count
+    on(learnApiEvents.cardCreated, ({ payload }, state) => ({
+      cards: upsert(state.cards, payload),
+      sources: state.cards.some(card => card.id === payload.id) ? state.sources : countCards(state.sources, payload.sourceId, +1),
+    })),
+    on(learnApiEvents.cardUpdated, ({ payload }, state) => ({ cards: upsert(state.cards, payload) })),
+    on(learnApiEvents.cardRemoved, ({ payload }, state) => {
+      const removed = state.cards.find(card => card.id === payload.id);
+      return {
+        cards: state.cards.filter(card => card.id !== payload.id),
+        sources: removed ? countCards(state.sources, removed.sourceId, -1) : state.sources,
+      };
+    }),
+    on(learnApiEvents.changeFailed, ({ payload }) => ({ error: payload.message })),
+
+    // A review in the learning session changes the card's schedule
+    on(learnApiEvents.cardRated, ({ payload }, state) => {
+      const { nextDue, ...card } = payload.card;
+      return { cards: state.cards.map(existing => (existing.id === card.id ? card : existing)) };
+    }),
+  ),
+
+  withEventHandlers((_store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL)) => {
+    const api = `${apiBaseUrl}/learn`;
+
+    /** The request for a change, answering with the event for its result. */
+    const save = (change: LearnLibraryChange): Observable<ReturnType<(typeof learnApiEvents)[keyof typeof learnApiEvents]>> => {
+      switch (change.type) {
+        case capturePageEvents.sourceEdited.type: {
+          const { id, changes } = change.payload;
+          return http
+            .patch<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}`, changes)
+            .pipe(map(dto => learnApiEvents.sourceUpdated(toSource(dto, apiBaseUrl))));
+        }
+        case capturePageEvents.sourceDeleted.type: {
+          const { id } = change.payload;
+          return http.delete(`${api}/sources/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.sourceRemoved({ id })));
+        }
+        case capturePageEvents.cardSubmitted.type:
+          return http.post<LearnCardDto>(`${api}/cards`, change.payload).pipe(map(dto => learnApiEvents.cardCreated(toCard(dto, apiBaseUrl))));
+        case capturePageEvents.cardEdited.type: {
+          const { id, changes } = change.payload;
+          return http
+            .patch<LearnCardDto>(`${api}/cards/${encodeURIComponent(id)}`, changes)
+            .pipe(map(dto => learnApiEvents.cardUpdated(toCard(dto, apiBaseUrl))));
+        }
+        case capturePageEvents.cardDeleted.type: {
+          const { id } = change.payload;
+          return http.delete(`${api}/cards/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.cardRemoved({ id })));
+        }
+      }
+    };
+
+    return {
+      load$: events.on(capturePageEvents.opened).pipe(
+        switchMap(() =>
+          forkJoin({ sources: http.get<LearnSourceDto[]>(`${api}/sources`), cards: http.get<LearnCardDto[]>(`${api}/cards`) }).pipe(
+            mapResponse({
+              next: ({ sources, cards }) =>
+                learnApiEvents.libraryLoaded({
+                  sources: sources.map(source => toSource(source, apiBaseUrl)),
+                  cards: cards.map(card => toCard(card, apiBaseUrl)),
+                }),
+              error: error => learnApiEvents.libraryLoadFailed({ message: apiErrorMessage(error) }),
+            }),
+          ),
+        ),
+      ),
+
+      // The API reads the text fields before the file, so they go first.
+      // Upload progress needs withXhr() in the app: fetch cannot report it.
+      upload$: events.on(capturePageEvents.recordingSubmitted).pipe(
+        exhaustMap(({ payload }) => {
+          const body = new FormData();
+          body.append('title', payload.title);
+          if (payload.reelUrl) body.append('reelUrl', payload.reelUrl);
+          if (payload.creator) body.append('creator', payload.creator);
+          body.append('file', payload.file, payload.fileName);
+          return http.request<LearnSourceDto>(new HttpRequest('POST', `${api}/sources`, body, { reportProgress: true })).pipe(
+            filter(isProgressOrResponse<LearnSourceDto>),
+            mapResponse({
+              next: event =>
+                event.type === HttpEventType.Response
+                  ? learnApiEvents.sourceCreated(toSource(event.body as LearnSourceDto, apiBaseUrl))
+                  : learnApiEvents.uploadProgressed({ percent: event.total ? Math.round((event.loaded / event.total) * 100) : 0 }),
+              error: error => learnApiEvents.uploadFailed({ message: apiErrorMessage(error) }),
+            }),
+          );
+        }),
+      ),
+
+      // All changes in one line, in the order the user made them: editing a
+      // card and then deleting it must not reach the server the other way round
+      changes$: merge(
+        events.on(capturePageEvents.sourceEdited),
+        events.on(capturePageEvents.sourceDeleted),
+        events.on(capturePageEvents.cardSubmitted),
+        events.on(capturePageEvents.cardEdited),
+        events.on(capturePageEvents.cardDeleted),
+      ).pipe(
+        concatMap(change =>
+          save(change).pipe(
+            mapResponse({
+              next: answer => answer,
+              error: error => learnApiEvents.changeFailed({ cause: change, message: apiErrorMessage(error) }),
+            }),
+          ),
+        ),
+      ),
+    };
+  }),
+);
+
+function isBusy(status: UploadStatus): boolean {
+  return status === 'uploading' || status === 'processing';
+}
+
+/** Replaces the item with the same id, or adds it (at the start or the end). */
+function upsert<T extends { id: string }>(items: T[], item: T, where: 'start' | 'end' = 'end'): T[] {
+  if (items.some(existing => existing.id === item.id)) return items.map(existing => (existing.id === item.id ? item : existing));
+  return where === 'start' ? [item, ...items] : [...items, item];
+}
+
+function countCards(sources: LearnSource[], sourceId: string | null, change: number): LearnSource[] {
+  return sources.map(source => (source.id === sourceId ? { ...source, cardCount: source.cardCount + change } : source));
+}
+
+function isProgressOrResponse<T>(event: HttpEvent<T>): event is HttpProgressEvent | HttpResponse<T> {
+  return event.type === HttpEventType.UploadProgress || event.type === HttpEventType.Response;
+}

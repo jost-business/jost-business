@@ -15,8 +15,12 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
    - Done: step 1, the API (`008_learn.sql`, `apps/api/src/app/learn/`,
      `routes/learn.ts`, tests in Node against a throwaway database, CI with
      Postgres and ffmpeg).
-   - Next: step 2, models (already in `@jost/models`) and the learn stores,
-     event-driven with the NgRx Events plugin (ADR 0006).
+   - Done: step 2, `libs/learn/state` (`@jost/learn/state`): event groups
+     `[Review Page]`, `[Capture Page]`, `[Learn API]`; `ReviewStore` (session
+     queue, a card due again within 20 min comes back at the end, ratings
+     saved in order) and `LearnLibraryStore` (sources and cards, upload with
+     progress).
+   - Next: step 3, the `learn` app scaffold, Docker and nginx.
 
 Notes from building step 1:
 
@@ -34,6 +38,8 @@ Notes from building step 1:
   `location = /api/learn/sources` with a 180 s timeout, backup note in
   `DEPLOYMENT.md`. Step 3 still adds the `learn` app container and
   `/learn/`.
+- Angular 22's `HttpClient` uses fetch by default, which cannot report
+  upload progress: the learn app needs `provideHttpClient(withXhr())`.
 - Learn routes check the login `onRequest`, before the body is read, so an
   upload without a login is never streamed in.
 

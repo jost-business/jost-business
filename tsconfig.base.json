@@ -17,6 +17,7 @@
     "paths": {
       "@jost/shared": ["libs/shared/src/index.ts"],
       "@jost/models": ["libs/models/src/index.ts"],
+      "@jost/learn/state": ["libs/learn/state/src/index.ts"],
       "@jost/travel/dashboard": ["libs/travel/dashboard/src/index.ts"],
       "@jost/travel/visa-free": ["libs/travel/visa-free/src/index.ts"],
       "@jost/travel/e-visa": ["libs/travel/e-visa/src/index.ts"],

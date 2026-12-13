@@ -1,0 +1,65 @@
+import { type } from '@ngrx/signals';
+import { eventGroup } from '@ngrx/signals/events';
+import type { LearnCardPatch, LearnRating, LearnSourceInput, NewLearnCard } from '@jost/models';
+import type { LearnCard, LearnQueueCard, LearnSource, NewLearnSource } from './learn-models';
+
+// Events say what happened, from the view of where it happened, in the past
+// tense (ADR 0006). Pages dispatch what the user did; the stores' handlers
+// dispatch what the API answered. Who reacts is up to the stores.
+
+/** What the user does while learning. */
+export const reviewPageEvents = eventGroup({
+  source: 'Review Page',
+  events: {
+    opened: type<void>(),
+    answerShown: type<void>(),
+    cardRated: type<{ card: LearnQueueCard; rating: LearnRating }>(),
+  },
+});
+
+/** What the user does while turning reels into cards. */
+export const capturePageEvents = eventGroup({
+  source: 'Capture Page',
+  events: {
+    opened: type<void>(),
+    recordingSubmitted: type<NewLearnSource>(),
+    sourceEdited: type<{ id: string; changes: LearnSourceInput }>(),
+    sourceDeleted: type<{ id: string }>(),
+    cardSubmitted: type<NewLearnCard>(),
+    cardEdited: type<{ id: string; changes: LearnCardPatch }>(),
+    cardDeleted: type<{ id: string }>(),
+  },
+});
+
+/** The capture page events that change something on the server. */
+export type LearnLibraryChange = ReturnType<
+  | typeof capturePageEvents.sourceEdited
+  | typeof capturePageEvents.sourceDeleted
+  | typeof capturePageEvents.cardSubmitted
+  | typeof capturePageEvents.cardEdited
+  | typeof capturePageEvents.cardDeleted
+>;
+
+/** What the learning API answered. */
+export const learnApiEvents = eventGroup({
+  source: 'Learn API',
+  events: {
+    queueLoaded: type<{ cards: LearnQueueCard[]; newLeftToday: number }>(),
+    queueLoadFailed: type<{ message: string }>(),
+    cardRated: type<{ card: LearnQueueCard; rating: LearnRating }>(),
+    ratingFailed: type<{ card: LearnQueueCard; rating: LearnRating; message: string }>(),
+
+    libraryLoaded: type<{ sources: LearnSource[]; cards: LearnCard[] }>(),
+    libraryLoadFailed: type<{ message: string }>(),
+    uploadProgressed: type<{ percent: number }>(),
+    uploadFailed: type<{ message: string }>(),
+    sourceCreated: type<LearnSource>(),
+    sourceUpdated: type<LearnSource>(),
+    sourceRemoved: type<{ id: string }>(),
+    cardCreated: type<LearnCard>(),
+    cardUpdated: type<LearnCard>(),
+    cardRemoved: type<{ id: string }>(),
+    /** A change was not saved; cause is the event that asked for it. */
+    changeFailed: type<{ cause: LearnLibraryChange; message: string }>(),
+  },
+});

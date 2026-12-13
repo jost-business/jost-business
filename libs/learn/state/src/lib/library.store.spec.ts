@@ -1,0 +1,227 @@
+import { TestBed } from '@angular/core/testing';
+import { HttpEventType, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Dispatcher } from '@ngrx/signals/events';
+import { capturePageEvents, learnApiEvents } from './learn-events';
+import { LearnLibraryStore } from './library.store';
+import { toQueueCard } from './learn-models';
+import { at, cardDto, DAY, queueCardDto, sourceDto } from './test-data';
+
+describe('LearnLibraryStore', () => {
+  let store: InstanceType<typeof LearnLibraryStore>;
+  let http: HttpTestingController;
+  let dispatcher: Dispatcher;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    store = TestBed.inject(LearnLibraryStore);
+    http = TestBed.inject(HttpTestingController);
+    dispatcher = TestBed.inject(Dispatcher);
+  });
+
+  afterEach(() => http.verify());
+
+  const recording = (title = 'Greetings') => ({ file: new Blob(['audio']), fileName: 'tab.webm', title, reelUrl: null, creator: null });
+
+  function open(sources = [sourceDto('source-1', { cardCount: 2 })], cards = [cardDto('b', { startMs: 3000, endMs: 3500 }), cardDto('a')]) {
+    dispatcher.dispatch(capturePageEvents.opened());
+    http.expectOne('/api/learn/sources').flush(sources);
+    http.expectOne('/api/learn/cards').flush(cards);
+  }
+
+  it('loads sources and cards when the page opens, cards in the order of the recording', () => {
+    dispatcher.dispatch(capturePageEvents.opened());
+    expect(store.status()).toBe('loading');
+    http.expectOne('/api/learn/sources').flush([sourceDto('source-1', { cardCount: 2 })]);
+    http.expectOne('/api/learn/cards').flush([cardDto('b', { startMs: 3000, endMs: 3500 }), cardDto('a')]);
+
+    expect(store.status()).toBe('ready');
+    expect(store.sources()[0].audioUrl).toBe('/api/learn/sources/source-1/audio');
+    expect(
+      store
+        .cardsBySource()
+        .get('source-1')
+        ?.map(card => card.id),
+    ).toEqual(['a', 'b']);
+  });
+
+  it('says why the library could not be loaded', () => {
+    dispatcher.dispatch(capturePageEvents.opened());
+    http.expectOne('/api/learn/sources').flush({ message: 'Login required' }, { status: 401, statusText: 'Unauthorized' });
+    // forkJoin drops the other request once one fails
+    expect(http.expectOne('/api/learn/cards').cancelled).toBe(true);
+
+    expect(store.status()).toBe('failed');
+    expect(store.error()).toBe('Login required');
+  });
+
+  it('uploads a recording with its fields before the file, shows progress and adds the source', () => {
+    open([], []);
+    const file = new Blob(['audio'], { type: 'audio/webm' });
+
+    dispatcher.dispatch(capturePageEvents.recordingSubmitted({ file, fileName: 'tab.webm', title: 'Greetings', reelUrl: null, creator: 'darija.daily' }));
+
+    expect(store.upload()).toEqual({ status: 'uploading', percent: 0 });
+    const request = http.expectOne('/api/learn/sources');
+    expect([...(request.request.body as FormData).keys()]).toEqual(['title', 'creator', 'file']);
+    request.event({ type: HttpEventType.UploadProgress, loaded: 40, total: 100 });
+    expect(store.upload()).toEqual({ status: 'uploading', percent: 40 });
+    // Sent completely: the server converts it now
+    request.event({ type: HttpEventType.UploadProgress, loaded: 100, total: 100 });
+    expect(store.upload()).toEqual({ status: 'processing', percent: 100 });
+    request.flush(sourceDto('new'));
+    expect(store.upload().status).toBe('idle');
+    expect(store.sources().map(source => source.id)).toEqual(['new']);
+  });
+
+  it('shows 0 % while the browser does not know the size yet', () => {
+    open([], []);
+    dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording()));
+
+    const request = http.expectOne('/api/learn/sources');
+    request.event({ type: HttpEventType.UploadProgress, loaded: 40 });
+
+    expect(store.upload()).toEqual({ status: 'uploading', percent: 0 });
+    request.flush(sourceDto('new'));
+  });
+
+  it('takes one recording at a time and drops a second one sent meanwhile', () => {
+    open([], []);
+    dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording('first')));
+    const request = http.expectOne('/api/learn/sources');
+    request.event({ type: HttpEventType.UploadProgress, loaded: 50, total: 100 });
+
+    dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording('second')));
+
+    expect(store.upload().percent).toBe(50);
+    expect(store.isUploading()).toBe(true);
+    request.flush(sourceDto('first'));
+    http.expectNone('/api/learn/sources');
+    expect(store.isUploading()).toBe(false);
+  });
+
+  it('keeps an upload failure and a change failure apart', () => {
+    open();
+
+    dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording()));
+    http.expectOne('/api/learn/sources').flush({ message: 'No audio found in this file' }, { status: 415, statusText: 'Unsupported Media Type' });
+    expect(store.upload().status).toBe('failed');
+    expect(store.error()).toBe('No audio found in this file');
+    expect(store.isSaving()).toBe(false);
+
+    dispatcher.dispatch(capturePageEvents.cardDeleted({ id: 'a' }));
+    http.expectOne('/api/learn/cards/a').flush({ message: 'No such card' }, { status: 404, statusText: 'Not Found' });
+    expect(store.upload().status).toBe('failed');
+    expect(store.error()).toBe('No such card');
+    expect(store.isSaving()).toBe(false);
+  });
+
+  it('adds a saved card once the API has stored it and counts it on its source', () => {
+    open();
+
+    dispatcher.dispatch(capturePageEvents.cardSubmitted({ sourceId: 'source-1', startMs: 5000, endMs: 5600, front: 'bzzaf', back: 'viel' }));
+    expect(store.isSaving()).toBe(true);
+    expect(store.cards()).toHaveLength(2);
+    http.expectOne({ method: 'POST', url: '/api/learn/cards' }).flush(cardDto('c', { front: 'bzzaf', startMs: 5000, endMs: 5600 }));
+
+    expect(store.isSaving()).toBe(false);
+    expect(
+      store
+        .cardsBySource()
+        .get('source-1')
+        ?.map(card => card.front),
+    ).toEqual(['word a', 'word b', 'bzzaf']);
+    expect(store.sources()[0].cardCount).toBe(3);
+  });
+
+  it('stays saving until every change sent has been answered', () => {
+    open();
+
+    dispatcher.dispatch(capturePageEvents.cardEdited({ id: 'a', changes: { back: 'eins' } }));
+    dispatcher.dispatch(capturePageEvents.cardEdited({ id: 'b', changes: { back: 'zwei' } }));
+    http.expectOne('/api/learn/cards/a').flush(cardDto('a', { back: 'eins' }));
+
+    expect(store.isSaving()).toBe(true);
+    http.expectOne('/api/learn/cards/b').flush(cardDto('b', { back: 'zwei' }));
+    expect(store.isSaving()).toBe(false);
+  });
+
+  it('sends the edit of a card before its deletion, in the order the user made them', () => {
+    open();
+
+    dispatcher.dispatch(capturePageEvents.cardEdited({ id: 'a', changes: { startMs: 900, endMs: 1700 } }));
+    dispatcher.dispatch(capturePageEvents.cardDeleted({ id: 'a' }));
+
+    const edit = http.expectOne({ method: 'PATCH', url: '/api/learn/cards/a' });
+    http.expectNone({ method: 'DELETE', url: '/api/learn/cards/a' });
+    edit.flush(cardDto('a', { startMs: 900, endMs: 1700 }));
+    http.expectOne({ method: 'DELETE', url: '/api/learn/cards/a' }).flush(null, { status: 204, statusText: 'No Content' });
+    expect(store.cards().map(card => card.id)).toEqual(['b']);
+    expect(store.error()).toBeNull();
+  });
+
+  it('does not list a new card twice when a reload brought it first', () => {
+    open();
+    dispatcher.dispatch(capturePageEvents.cardSubmitted({ sourceId: 'source-1', startMs: 5000, endMs: 5600, front: 'bzzaf', back: 'viel' }));
+    const save = http.expectOne({ method: 'POST', url: '/api/learn/cards' });
+
+    open([sourceDto('source-1', { cardCount: 3 })], [cardDto('a'), cardDto('b'), cardDto('c')]);
+    save.flush(cardDto('c'));
+
+    expect(store.cards().map(card => card.id)).toEqual(['a', 'b', 'c']);
+    expect(store.sources()[0].cardCount).toBe(3);
+  });
+
+  it('renames a source', () => {
+    open();
+
+    dispatcher.dispatch(capturePageEvents.sourceEdited({ id: 'source-1', changes: { title: 'Greetings' } }));
+    const request = http.expectOne({ method: 'PATCH', url: '/api/learn/sources/source-1' });
+    expect(request.request.body).toEqual({ title: 'Greetings' });
+    request.flush(sourceDto('source-1', { title: 'Greetings', cardCount: 2 }));
+
+    expect(store.sources()[0].title).toBe('Greetings');
+  });
+
+  it('replaces an edited card with what the API saved, including a new clip', () => {
+    open();
+
+    dispatcher.dispatch(capturePageEvents.cardEdited({ id: 'a', changes: { startMs: 900, endMs: 1700 } }));
+    http.expectOne('/api/learn/cards/a').flush(cardDto('a', { startMs: 900, endMs: 1700, clip: 'a-ffff0000.m4a' }));
+
+    expect(store.cards().find(card => card.id === 'a')?.clipUrl).toBe('/api/learn/clips/a-ffff0000.m4a');
+  });
+
+  it('removes a deleted card and keeps cards of a deleted source', () => {
+    open();
+
+    dispatcher.dispatch(capturePageEvents.cardDeleted({ id: 'a' }));
+    http.expectOne('/api/learn/cards/a').flush(null, { status: 204, statusText: 'No Content' });
+    expect(store.sources()[0].cardCount).toBe(1);
+
+    dispatcher.dispatch(capturePageEvents.sourceDeleted({ id: 'source-1' }));
+    http.expectOne('/api/learn/sources/source-1').flush(null, { status: 204, statusText: 'No Content' });
+    expect(store.sources()).toEqual([]);
+    expect(store.cards()).toEqual([expect.objectContaining({ id: 'b', sourceId: null })]);
+  });
+
+  it('keeps the list as it is and says why when a change is not saved', () => {
+    open();
+
+    dispatcher.dispatch(capturePageEvents.sourceEdited({ id: 'source-1', changes: { title: 'New' } }));
+    http.expectOne('/api/learn/sources/source-1').flush({ message: 'No such source' }, { status: 404, statusText: 'Not Found' });
+
+    expect(store.sources()[0].title).toBe('Reel source-1');
+    expect(store.error()).toBe('No such source');
+    expect(store.isSaving()).toBe(false);
+  });
+
+  it('takes the new schedule of a card reviewed in a learning session', () => {
+    open();
+
+    dispatcher.dispatch(learnApiEvents.cardRated({ card: toQueueCard(queueCardDto('a', { due: at(4 * DAY), reps: 1, status: 'review' }), '/api'), rating: 4 }));
+
+    expect(store.cards().find(card => card.id === 'a')).toMatchObject({ reps: 1, status: 'review', due: new Date(at(4 * DAY)) });
+    expect(store.cards().find(card => card.id === 'a')).not.toHaveProperty('nextDue');
+  });
+});
