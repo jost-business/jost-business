@@ -33,7 +33,7 @@ describe('learn routes', () => {
       method: 'POST',
       url: '/learn/cards',
       headers: { cookie },
-      payload: { sourceId, ...range, front, back: 'Entschuldigung', usage: 'to get past someone' },
+      payload: { sourceId, ...range, front, back: 'excuse me', usage: 'to get past someone' },
     });
     expect(response.statusCode).toBe(201);
     return response.json<LearnCardDto>();
@@ -196,7 +196,7 @@ describe('learn routes', () => {
 
     const card = await createCard(owner.cookie, source.id);
 
-    expect(card).toMatchObject({ front: 'smahli', back: 'Entschuldigung', status: 'new', reps: 0, sourceId: source.id });
+    expect(card).toMatchObject({ front: 'smahli', back: 'excuse me', status: 'new', reps: 0, sourceId: source.id });
     const clip = await test.app.inject({ url: `/learn/clips/${card.clip}`, headers: { cookie: owner.cookie, range: 'bytes=0-1' } });
     expect(clip.statusCode).toBe(206);
     expect(clip.headers['content-type']).toBe('audio/mp4');

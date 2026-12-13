@@ -1,0 +1,103 @@
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { injectDispatch } from '@ngrx/signals/events';
+import { LearnLibraryStore, MarkingStore, markingPageEvents } from '@jost/learn/state';
+import { CardFormComponent, CardListComponent, type CardText, WaveformComponent } from '@jost/learn/ui';
+
+const NO_TEXT: CardText = { front: '', back: '', usage: null, example: null };
+
+/**
+ * Marking words in one recording and making cards of them (ADR 0006: what the
+ * user does is an event). The range is marked on the waveform and heard
+ * exactly; "Save & next" cuts the card's clip on the server and moves on to
+ * where the next word usually is. A card of this recording can be chosen to
+ * change its text or range.
+ */
+@Component({
+  selector: 'jost-marking-page',
+  imports: [RouterLink, WaveformComponent, CardFormComponent, CardListComponent],
+  templateUrl: './marking-page.component.html',
+  styleUrl: './marking-page.component.scss',
+})
+export class MarkingPageComponent {
+  /** From the route, capture/:sourceId. */
+  readonly sourceId = input.required<string>();
+
+  protected readonly library = inject(LearnLibraryStore);
+  protected readonly marking = inject(MarkingStore);
+  protected readonly dispatch = injectDispatch(markingPageEvents);
+
+  protected readonly source = computed(() => this.library.sources().find(source => source.id === this.sourceId()) ?? null);
+  protected readonly cards = computed(() => this.library.cardsBySource().get(this.sourceId()) ?? []);
+  protected readonly editingCard = computed(() => this.cards().find(card => card.id === this.marking.editingCardId()) ?? null);
+
+  /**
+   * What the card form starts from: the chosen card, or nothing after each
+   * save. A new object each time, so the form starts again; other cards
+   * changing meanwhile do not wipe what is being typed.
+   */
+  protected readonly cardText = computed<CardText>(() => {
+    this.marking.saved();
+    const id = this.marking.editingCardId();
+    const card = untracked(() => this.cards().find(existing => existing.id === id));
+    return card ? { front: card.front, back: card.back, usage: card.usage, example: card.example } : { ...NO_TEXT };
+  });
+
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    effect(() => {
+      const sourceId = this.sourceId();
+      untracked(() => this.dispatch.opened({ sourceId }));
+    });
+    // Leaving the page ends what it plays
+    inject(DestroyRef).onDestroy(() => this.dispatch.closed());
+
+    // After a save, and when a card is chosen, the keyboard is where the next word is typed
+    let seen = { saved: this.marking.saved(), editing: this.marking.editingCardId() };
+    effect(() => {
+      const now = { saved: this.marking.saved(), editing: this.marking.editingCardId() };
+      untracked(() => {
+        if (now.saved !== seen.saved || (now.editing && now.editing !== seen.editing)) this.focus('#card-front');
+        seen = now;
+      });
+    });
+  }
+
+  protected togglePreview(): void {
+    if (this.marking.playing()) this.dispatch.previewStopped();
+    else this.dispatch.previewStarted();
+  }
+
+  protected choose(card: { id: string; startMs: number; endMs: number }): void {
+    this.dispatch.cardChosen({ id: card.id, range: { startMs: card.startMs, endMs: card.endMs } });
+  }
+
+  protected cancelEdit(): void {
+    const id = this.marking.editingCardId();
+    this.dispatch.cardEditCancelled();
+    if (id) this.focus(`[data-edit="${CSS.escape(id)}"]`);
+  }
+
+  protected save(text: CardText): void {
+    const range = this.marking.range();
+    const card = this.editingCard();
+    if (card) {
+      // The clip is cut again only when the range moved
+      const moved = card.startMs !== range.startMs || card.endMs !== range.endMs;
+      this.dispatch.cardEdited({ id: card.id, changes: { ...text, ...(moved ? { startMs: range.startMs, endMs: range.endMs } : {}) } });
+    } else {
+      this.dispatch.cardSubmitted({ sourceId: this.sourceId(), startMs: range.startMs, endMs: range.endMs, ...text });
+    }
+  }
+
+  protected delete(change: { id: string }): void {
+    this.dispatch.cardDeleted(change);
+    this.focus('#cards');
+  }
+
+  private focus(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
+  }
+}

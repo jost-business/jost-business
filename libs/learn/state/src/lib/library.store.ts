@@ -7,7 +7,7 @@ import { mapResponse } from '@ngrx/operators';
 import type { LearnCardDto, LearnSourceDto } from '@jost/models';
 import { API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
-import { capturePageEvents, learnApiEvents, type LearnLibraryChange } from './learn-events';
+import { capturePageEvents, learnApiEvents, type LearnLibraryChange, markingPageEvents } from './learn-events';
 import { type LearnCard, type LearnSource, toCard, toSource } from './learn-models';
 
 export type LibraryStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -55,6 +55,8 @@ export const LearnLibraryStore = signalStore(
 
   withReducer(
     on(capturePageEvents.opened, () => ({ status: 'loading' as const, error: null })),
+    // Coming from the list, everything is there; opened by its address, it is loaded first
+    on(markingPageEvents.opened, (_event, state) => (state.status === 'ready' ? {} : { status: 'loading' as const, error: null })),
     on(learnApiEvents.libraryLoaded, ({ payload }) => ({ status: 'ready' as const, sources: payload.sources, cards: payload.cards })),
     on(learnApiEvents.libraryLoadFailed, ({ payload }) => ({ status: 'failed' as const, error: payload.message })),
 
@@ -75,9 +77,9 @@ export const LearnLibraryStore = signalStore(
     on(
       capturePageEvents.sourceEdited,
       capturePageEvents.sourceDeleted,
-      capturePageEvents.cardSubmitted,
-      capturePageEvents.cardEdited,
-      capturePageEvents.cardDeleted,
+      markingPageEvents.cardSubmitted,
+      markingPageEvents.cardEdited,
+      markingPageEvents.cardDeleted,
       (_event, state) => ({ pending: state.pending + 1, error: null }),
     ),
     on(
@@ -117,7 +119,7 @@ export const LearnLibraryStore = signalStore(
     }),
   ),
 
-  withEventHandlers((_store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL)) => {
+  withEventHandlers((store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL)) => {
     const api = `${apiBaseUrl}/learn`;
 
     /** The request for a change, answering with the event for its result. */
@@ -133,15 +135,15 @@ export const LearnLibraryStore = signalStore(
           const { id } = change.payload;
           return http.delete(`${api}/sources/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.sourceRemoved({ id })));
         }
-        case capturePageEvents.cardSubmitted.type:
+        case markingPageEvents.cardSubmitted.type:
           return http.post<LearnCardDto>(`${api}/cards`, change.payload).pipe(map(dto => learnApiEvents.cardCreated(toCard(dto, apiBaseUrl))));
-        case capturePageEvents.cardEdited.type: {
+        case markingPageEvents.cardEdited.type: {
           const { id, changes } = change.payload;
           return http
             .patch<LearnCardDto>(`${api}/cards/${encodeURIComponent(id)}`, changes)
             .pipe(map(dto => learnApiEvents.cardUpdated(toCard(dto, apiBaseUrl))));
         }
-        case capturePageEvents.cardDeleted.type: {
+        case markingPageEvents.cardDeleted.type: {
           const { id } = change.payload;
           return http.delete(`${api}/cards/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.cardRemoved({ id })));
         }
@@ -149,7 +151,11 @@ export const LearnLibraryStore = signalStore(
     };
 
     return {
-      load$: events.on(capturePageEvents.opened).pipe(
+      load$: merge(
+        events.on(capturePageEvents.opened),
+        // The reducer already moved to 'loading' when the library was not there
+        events.on(markingPageEvents.opened).pipe(filter(() => store.status() === 'loading')),
+      ).pipe(
         switchMap(() =>
           forkJoin({ sources: http.get<LearnSourceDto[]>(`${api}/sources`), cards: http.get<LearnCardDto[]>(`${api}/cards`) }).pipe(
             mapResponse({
@@ -191,9 +197,9 @@ export const LearnLibraryStore = signalStore(
       changes$: merge(
         events.on(capturePageEvents.sourceEdited),
         events.on(capturePageEvents.sourceDeleted),
-        events.on(capturePageEvents.cardSubmitted),
-        events.on(capturePageEvents.cardEdited),
-        events.on(capturePageEvents.cardDeleted),
+        events.on(markingPageEvents.cardSubmitted),
+        events.on(markingPageEvents.cardEdited),
+        events.on(markingPageEvents.cardDeleted),
       ).pipe(
         concatMap(change =>
           save(change).pipe(

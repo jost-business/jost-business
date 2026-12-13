@@ -19,5 +19,12 @@ export const LEARN_ROUTES: Route[] = [
     title: 'Capture · Learn',
     loadComponent: () => import('@jost/learn/capture').then(m => m.CapturePageComponent),
   },
+  {
+    // The id comes in as the page's sourceId input (withComponentInputBinding)
+    path: 'capture/:sourceId',
+    canMatch: [authGuard],
+    title: 'Mark words · Learn',
+    loadComponent: () => import('@jost/learn/capture').then(m => m.MarkingPageComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

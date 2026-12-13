@@ -1,5 +1,6 @@
 import { afterNextRender, Component, effect, ElementRef, inject, Injector, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { type SourceDetails, SourceDetailsFormComponent } from '../source-details-form/source-details-form.component';
 
 /** A recording as the list shows it; the learn state's LearnSource fits. */
@@ -10,10 +11,10 @@ export interface SourceListItem extends SourceDetails {
   cardCount: number;
 }
 
-/** The user's recordings, newest first, each to edit or delete. */
+/** The user's recordings, newest first, each to mark words in (a route relative to the page), edit or delete. */
 @Component({
   selector: 'jost-source-list',
-  imports: [DatePipe, SourceDetailsFormComponent],
+  imports: [DatePipe, RouterLink, SourceDetailsFormComponent],
   templateUrl: './source-list.component.html',
   styleUrl: './source-list.component.scss',
 })

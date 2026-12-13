@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Dispatcher } from '@ngrx/signals/events';
-import { capturePageEvents, learnApiEvents } from './learn-events';
+import { capturePageEvents, learnApiEvents, markingPageEvents } from './learn-events';
 import { LearnLibraryStore } from './library.store';
 import { toQueueCard } from './learn-models';
 import { at, cardDto, DAY, queueCardDto, sourceDto } from './test-data';
@@ -43,6 +43,30 @@ describe('LearnLibraryStore', () => {
         .get('source-1')
         ?.map(card => card.id),
     ).toEqual(['a', 'b']);
+  });
+
+  it('loads for the marking page only what is not there yet', () => {
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    expect(store.status()).toBe('loading');
+    http.expectOne('/api/learn/sources').flush([sourceDto('source-1')]);
+    http.expectOne('/api/learn/cards').flush([]);
+
+    // Coming from the list: everything is there, nothing is asked again
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    http.expectNone('/api/learn/sources');
+    expect(store.status()).toBe('ready');
+  });
+
+  it('tries again for the marking page after the library failed', () => {
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    http.expectOne('/api/learn/sources').flush(null, { status: 502, statusText: 'Bad Gateway' });
+    expect(http.expectOne('/api/learn/cards').cancelled).toBe(true);
+    expect(store.status()).toBe('failed');
+
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    http.expectOne('/api/learn/sources').flush([sourceDto('source-1')]);
+    http.expectOne('/api/learn/cards').flush([]);
+    expect(store.status()).toBe('ready');
   });
 
   it('says why the library could not be loaded', () => {
@@ -109,7 +133,7 @@ describe('LearnLibraryStore', () => {
     expect(store.error()).toBe('No audio found in this file');
     expect(store.isSaving()).toBe(false);
 
-    dispatcher.dispatch(capturePageEvents.cardDeleted({ id: 'a' }));
+    dispatcher.dispatch(markingPageEvents.cardDeleted({ id: 'a' }));
     http.expectOne('/api/learn/cards/a').flush({ message: 'No such card' }, { status: 404, statusText: 'Not Found' });
     expect(store.upload().status).toBe('failed');
     expect(store.error()).toBe('No such card');
@@ -119,7 +143,7 @@ describe('LearnLibraryStore', () => {
   it('adds a saved card once the API has stored it and counts it on its source', () => {
     open();
 
-    dispatcher.dispatch(capturePageEvents.cardSubmitted({ sourceId: 'source-1', startMs: 5000, endMs: 5600, front: 'bzzaf', back: 'viel' }));
+    dispatcher.dispatch(markingPageEvents.cardSubmitted({ sourceId: 'source-1', startMs: 5000, endMs: 5600, front: 'bzzaf', back: 'a lot' }));
     expect(store.isSaving()).toBe(true);
     expect(store.cards()).toHaveLength(2);
     http.expectOne({ method: 'POST', url: '/api/learn/cards' }).flush(cardDto('c', { front: 'bzzaf', startMs: 5000, endMs: 5600 }));
@@ -137,20 +161,20 @@ describe('LearnLibraryStore', () => {
   it('stays saving until every change sent has been answered', () => {
     open();
 
-    dispatcher.dispatch(capturePageEvents.cardEdited({ id: 'a', changes: { back: 'eins' } }));
-    dispatcher.dispatch(capturePageEvents.cardEdited({ id: 'b', changes: { back: 'zwei' } }));
-    http.expectOne('/api/learn/cards/a').flush(cardDto('a', { back: 'eins' }));
+    dispatcher.dispatch(markingPageEvents.cardEdited({ id: 'a', changes: { back: 'one' } }));
+    dispatcher.dispatch(markingPageEvents.cardEdited({ id: 'b', changes: { back: 'two' } }));
+    http.expectOne('/api/learn/cards/a').flush(cardDto('a', { back: 'one' }));
 
     expect(store.isSaving()).toBe(true);
-    http.expectOne('/api/learn/cards/b').flush(cardDto('b', { back: 'zwei' }));
+    http.expectOne('/api/learn/cards/b').flush(cardDto('b', { back: 'two' }));
     expect(store.isSaving()).toBe(false);
   });
 
   it('sends the edit of a card before its deletion, in the order the user made them', () => {
     open();
 
-    dispatcher.dispatch(capturePageEvents.cardEdited({ id: 'a', changes: { startMs: 900, endMs: 1700 } }));
-    dispatcher.dispatch(capturePageEvents.cardDeleted({ id: 'a' }));
+    dispatcher.dispatch(markingPageEvents.cardEdited({ id: 'a', changes: { startMs: 900, endMs: 1700 } }));
+    dispatcher.dispatch(markingPageEvents.cardDeleted({ id: 'a' }));
 
     const edit = http.expectOne({ method: 'PATCH', url: '/api/learn/cards/a' });
     http.expectNone({ method: 'DELETE', url: '/api/learn/cards/a' });
@@ -162,7 +186,7 @@ describe('LearnLibraryStore', () => {
 
   it('does not list a new card twice when a reload brought it first', () => {
     open();
-    dispatcher.dispatch(capturePageEvents.cardSubmitted({ sourceId: 'source-1', startMs: 5000, endMs: 5600, front: 'bzzaf', back: 'viel' }));
+    dispatcher.dispatch(markingPageEvents.cardSubmitted({ sourceId: 'source-1', startMs: 5000, endMs: 5600, front: 'bzzaf', back: 'a lot' }));
     const save = http.expectOne({ method: 'POST', url: '/api/learn/cards' });
 
     open([sourceDto('source-1', { cardCount: 3 })], [cardDto('a'), cardDto('b'), cardDto('c')]);
@@ -186,7 +210,7 @@ describe('LearnLibraryStore', () => {
   it('replaces an edited card with what the API saved, including a new clip', () => {
     open();
 
-    dispatcher.dispatch(capturePageEvents.cardEdited({ id: 'a', changes: { startMs: 900, endMs: 1700 } }));
+    dispatcher.dispatch(markingPageEvents.cardEdited({ id: 'a', changes: { startMs: 900, endMs: 1700 } }));
     http.expectOne('/api/learn/cards/a').flush(cardDto('a', { startMs: 900, endMs: 1700, clip: 'a-ffff0000.m4a' }));
 
     expect(store.cards().find(card => card.id === 'a')?.clipUrl).toBe('/api/learn/clips/a-ffff0000.m4a');
@@ -195,7 +219,7 @@ describe('LearnLibraryStore', () => {
   it('removes a deleted card and keeps cards of a deleted source', () => {
     open();
 
-    dispatcher.dispatch(capturePageEvents.cardDeleted({ id: 'a' }));
+    dispatcher.dispatch(markingPageEvents.cardDeleted({ id: 'a' }));
     http.expectOne('/api/learn/cards/a').flush(null, { status: 204, statusText: 'No Content' });
     expect(store.sources()[0].cardCount).toBe(1);
 

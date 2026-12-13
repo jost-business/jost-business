@@ -1,7 +1,7 @@
 import { type } from '@ngrx/signals';
 import { eventGroup } from '@ngrx/signals/events';
 import type { LearnCardPatch, LearnRating, LearnSourceInput, NewLearnCard } from '@jost/models';
-import type { LearnCard, LearnQueueCard, LearnSource, NewLearnSource } from './learn-models';
+import type { LearnCard, LearnQueueCard, LearnRange, LearnSource, NewLearnSource } from './learn-models';
 
 // Events say what happened, from the view of where it happened, in the past
 // tense (ADR 0006). Pages dispatch what the user did; the stores' handlers
@@ -29,9 +29,35 @@ export const capturePageEvents = eventGroup({
     recordingSubmitted: type<NewLearnSource>(),
     sourceEdited: type<{ id: string; changes: LearnSourceInput }>(),
     sourceDeleted: type<{ id: string }>(),
+  },
+});
+
+/** What the user does while marking words in one recording and making cards of them. */
+export const markingPageEvents = eventGroup({
+  source: 'Marking Page',
+  events: {
+    opened: type<{ sourceId: string }>(),
+    closed: type<void>(),
+    rangeChanged: type<LearnRange>(),
+    previewStarted: type<void>(),
+    previewStopped: type<void>(),
+    loopToggled: type<void>(),
+    clipPlayed: type<{ url: string }>(),
+    cardChosen: type<{ id: string; range: LearnRange }>(),
+    cardEditCancelled: type<void>(),
     cardSubmitted: type<NewLearnCard>(),
     cardEdited: type<{ id: string; changes: LearnCardPatch }>(),
     cardDeleted: type<{ id: string }>(),
+  },
+});
+
+/** What loading and playing a recording's sound reports. */
+export const sourceAudioEvents = eventGroup({
+  source: 'Source Audio',
+  events: {
+    decoded: type<{ sourceId: string; audio: AudioBuffer; durationMs: number }>(),
+    loadFailed: type<{ sourceId: string; message: string }>(),
+    previewEnded: type<void>(),
   },
 });
 
@@ -45,13 +71,13 @@ export const tabRecorderEvents = eventGroup({
   },
 });
 
-/** The capture page events that change something on the server. */
+/** The page events that change something on the server. */
 export type LearnLibraryChange = ReturnType<
   | typeof capturePageEvents.sourceEdited
   | typeof capturePageEvents.sourceDeleted
-  | typeof capturePageEvents.cardSubmitted
-  | typeof capturePageEvents.cardEdited
-  | typeof capturePageEvents.cardDeleted
+  | typeof markingPageEvents.cardSubmitted
+  | typeof markingPageEvents.cardEdited
+  | typeof markingPageEvents.cardDeleted
 >;
 
 /** What the learning API answered. */

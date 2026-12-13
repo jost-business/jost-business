@@ -1,0 +1,81 @@
+<a class="back" routerLink="..">← Recordings</a>
+<h1>{{ source()?.title ?? 'Mark words' }}</h1>
+
+@switch (marking.status()) {
+  @case ('ready') {
+    <section class="panel" aria-labelledby="mark">
+      <h2 id="mark">Mark a word</h2>
+      <p class="hint" id="mark-hint">
+        Drag the two handles around a word, or move them with the arrow keys (Shift: bigger steps). Click the waveform to move the range there.
+      </p>
+      <jost-waveform
+        describedBy="mark-hint"
+        [disabled]="library.isSaving()"
+        [peaks]="marking.peaks()"
+        [durationMs]="marking.durationMs()"
+        [range]="marking.range()"
+        (rangeChanged)="dispatch.rangeChanged($event)"
+      />
+      <div class="controls">
+        <button type="button" class="primary" (click)="togglePreview()">{{ marking.playing() ? 'Stop' : 'Play the range' }}</button>
+        <label class="loop">
+          <input type="checkbox" [checked]="marking.loop()" (change)="dispatch.loopToggled()" />
+          Loop
+        </label>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="card-heading">
+      <h2 id="card-heading">
+        @if (editingCard(); as card) {
+          Change "{{ card.front }}"
+        } @else {
+          New card
+        }
+      </h2>
+      <jost-card-form
+        idPrefix="card"
+        [initial]="cardText()"
+        [submitLabel]="editingCard() ? 'Save' : 'Save & next'"
+        [cancellable]="editingCard() !== null"
+        [busy]="library.isSaving()"
+        (submitted)="save($event)"
+        (cancelled)="cancelEdit()"
+      />
+      @if (library.status() === 'ready' && library.error(); as error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+    </section>
+  }
+  @case ('failed') {
+    <p class="error" role="alert">{{ marking.error() }}</p>
+    <button type="button" (click)="dispatch.opened({ sourceId: sourceId() })">Try again</button>
+  }
+  @default {
+    <p role="status" aria-busy="true">Loading the sound…</p>
+  }
+}
+
+<section aria-labelledby="cards">
+  <h2 id="cards" tabindex="-1">Cards from this recording</h2>
+  @switch (library.status()) {
+    @case ('ready') {
+      <jost-card-list
+        [cards]="cards()"
+        [editingId]="marking.editingCardId()"
+        [busy]="library.isSaving()"
+        (played)="dispatch.clipPlayed($event)"
+        (chosen)="choose($event)"
+        (deleted)="delete($event)"
+      />
+    }
+    @case ('failed') {
+      <p class="error" role="alert">{{ library.error() }}</p>
+      <!-- Opening again loads what is missing: the library, the sound, or both -->
+      <button type="button" (click)="dispatch.opened({ sourceId: sourceId() })">Try again</button>
+    }
+    @default {
+      <p role="status" aria-busy="true">Loading the cards…</p>
+    }
+  }
+</section>

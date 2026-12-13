@@ -1,0 +1,90 @@
+form {
+  display: grid;
+  gap: var(--jost-space-3);
+}
+
+fieldset {
+  display: grid;
+  gap: var(--jost-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pair {
+  display: grid;
+  gap: var(--jost-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.field {
+  display: grid;
+  gap: var(--jost-space-1);
+}
+
+label {
+  font-weight: 500;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--jost-color-ink-soft);
+}
+
+input,
+textarea {
+  padding: var(--jost-space-2) var(--jost-space-3);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-md);
+  font: inherit;
+  background: var(--jost-color-white);
+
+  &[aria-invalid='true'] {
+    border-color: #c0392b;
+  }
+}
+
+.errors {
+  font-size: 0.85rem;
+  color: #c0392b;
+}
+
+.actions {
+  display: flex;
+  gap: var(--jost-space-2);
+}
+
+button {
+  padding: var(--jost-space-2) var(--jost-space-4);
+  border-radius: var(--jost-radius-md);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--jost-color-petrol);
+    outline-offset: 2px;
+  }
+}
+
+.primary {
+  border: 1px solid var(--jost-color-petrol);
+  color: var(--jost-color-white);
+  background: var(--jost-color-petrol);
+}
+
+.secondary {
+  border: 1px solid var(--jost-color-border);
+  color: var(--jost-color-ink);
+  background: transparent;
+}
+
+textarea {
+  resize: vertical;
+}

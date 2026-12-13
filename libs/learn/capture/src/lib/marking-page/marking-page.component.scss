@@ -1,0 +1,82 @@
+:host {
+  display: grid;
+  gap: var(--jost-space-6);
+}
+
+h1 {
+  margin: 0;
+}
+
+h2 {
+  margin: 0 0 var(--jost-space-3);
+  font-size: 1.2rem;
+}
+
+.back {
+  justify-self: start;
+  color: var(--jost-color-petrol);
+}
+
+.panel {
+  padding: var(--jost-space-4);
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-white);
+  box-shadow: var(--jost-shadow-card);
+}
+
+.hint {
+  margin: 0 0 var(--jost-space-3);
+  font-size: 0.9rem;
+  color: var(--jost-color-ink-soft);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-4);
+  align-items: center;
+  margin-top: var(--jost-space-3);
+}
+
+button {
+  padding: var(--jost-space-2) var(--jost-space-4);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-md);
+  font: inherit;
+  font-weight: 500;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--jost-color-ink);
+    outline-offset: 2px;
+  }
+}
+
+.primary {
+  // Wide enough for both labels, so the button does not jump
+  min-width: 9rem;
+  border-color: var(--jost-color-petrol);
+  color: var(--jost-color-white);
+  background: var(--jost-color-petrol);
+}
+
+.loop {
+  display: flex;
+  gap: var(--jost-space-2);
+  align-items: center;
+
+  input {
+    width: 1.2rem;
+    height: 1.2rem;
+    accent-color: var(--jost-color-petrol);
+  }
+}
+
+.error {
+  color: #c0392b;
+}
+
+#cards:focus {
+  outline: none;
+}

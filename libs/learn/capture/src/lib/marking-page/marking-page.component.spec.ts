@@ -1,0 +1,224 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import type { LearnCardDto, LearnSourceDto } from '@jost/models';
+import { page, userEvent } from 'vitest/browser';
+import { MarkingPageComponent } from './marking-page.component';
+
+const SOURCE: LearnSourceDto = {
+  id: 's1',
+  title: 'Excuse me',
+  reelUrl: null,
+  creator: null,
+  durationMs: 4000,
+  createdAt: '2026-12-12T10:00:00.000Z',
+  cardCount: 1,
+};
+
+function cardDto(id: string, overrides: Partial<LearnCardDto> = {}): LearnCardDto {
+  return {
+    id,
+    language: 'darija',
+    front: 'smahli',
+    back: 'excuse me',
+    usage: null,
+    example: null,
+    sourceId: 's1',
+    startMs: 2000,
+    endMs: 2800,
+    clip: `${id}-1.m4a`,
+    due: '2026-12-13T10:00:00.000Z',
+    status: 'new',
+    reps: 0,
+    lapses: 0,
+    lastReviewAt: null,
+    createdAt: '2026-12-12T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** A WAV file of silence: decodes in every browser, no codec needed. */
+function silentWav(seconds: number, sampleRate = 48_000): ArrayBuffer {
+  const bytes = Math.round(seconds * sampleRate) * 2;
+  const view = new DataView(new ArrayBuffer(44 + bytes));
+  const text = (offset: number, value: string) => [...value].forEach((char, index) => view.setUint8(offset + index, char.charCodeAt(0)));
+  text(0, 'RIFF');
+  view.setUint32(4, 36 + bytes, true);
+  text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  text(36, 'data');
+  view.setUint32(40, bytes, true);
+  return view.buffer;
+}
+
+describe('MarkingPageComponent', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    // The page's own route, so links relative to it resolve as in the app
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'capture/:sourceId', component: MarkingPageComponent }], withComponentInputBinding()),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  /** Opens the page by its address and answers what it asks for. */
+  async function open(cards: LearnCardDto[] = [cardDto('a')]) {
+    const fixture = TestBed.createComponent(MarkingPageComponent);
+    fixture.componentRef.setInput('sourceId', 's1');
+    fixture.detectChanges();
+    http.expectOne('/api/learn/sources').flush([SOURCE]);
+    http.expectOne('/api/learn/cards').flush(cards);
+    http.expectOne('/api/learn/sources/s1/audio').flush(silentWav(4));
+    await expect.element(page.getByRole('slider', { name: 'Start' })).toBeVisible();
+    return fixture;
+  }
+
+  it('goes back to the list of recordings', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/capture/s1');
+    http.expectOne('/api/learn/sources').flush([SOURCE]);
+    http.expectOne('/api/learn/cards').flush([]);
+    http.expectOne('/api/learn/sources/s1/audio').flush(silentWav(1));
+
+    await expect.element(page.getByRole('link', { name: '← Recordings' })).toHaveAttribute('href', '/capture');
+  });
+
+  it('shows the recording with its waveform and its cards', async () => {
+    await open();
+
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Excuse me' })).toBeVisible();
+    await expect.element(page.getByRole('slider', { name: 'End' })).toHaveAttribute('aria-valuetext', '1.50 s');
+    await expect.element(page.getByRole('button', { name: 'Play smahli' })).toBeVisible();
+    await expect.element(page.getByRole('link', { name: '← Recordings' })).toBeVisible();
+  });
+
+  it('saves a marked word as a card and goes on where it ended', async () => {
+    await open([]);
+
+    // Mark 0.20–1.50 s with the keyboard
+    page.getByRole('slider', { name: 'Start' }).element().focus();
+    await userEvent.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}');
+    await userEvent.fill(page.getByLabelText('Darija (Arabizi)'), 'salam');
+    await userEvent.fill(page.getByLabelText('English'), 'hello');
+    await userEvent.click(page.getByRole('button', { name: 'Save & next' }));
+
+    const create = http.expectOne('/api/learn/cards');
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toEqual({ sourceId: 's1', startMs: 200, endMs: 1500, front: 'salam', back: 'hello', usage: null, example: null });
+    create.flush(cardDto('b', { front: 'salam', back: 'hello', startMs: 200, endMs: 1500 }));
+
+    await expect.element(page.getByRole('button', { name: 'Play salam' })).toBeVisible();
+    // Ready for the next word: empty form, keyboard in it, range after the last one
+    await expect.element(page.getByLabelText('Darija (Arabizi)')).toHaveValue('');
+    await expect.element(page.getByLabelText('Darija (Arabizi)')).toHaveFocus();
+    await expect.element(page.getByRole('slider', { name: 'Start' })).toHaveAttribute('aria-valuetext', '1.50 s');
+  });
+
+  it('changes a card, cutting it again only when its range moved', async () => {
+    await open();
+
+    await userEvent.click(page.getByRole('button', { name: 'Edit smahli' }));
+    await expect.element(page.getByRole('heading', { name: 'Change "smahli"' })).toBeVisible();
+    await expect.element(page.getByLabelText('English')).toHaveValue('excuse me');
+    await expect.element(page.getByRole('slider', { name: 'Start' })).toHaveAttribute('aria-valuetext', '2.00 s');
+
+    await userEvent.fill(page.getByLabelText('English'), 'sorry');
+    await userEvent.click(page.getByRole('button', { name: 'Save', exact: true }));
+    const textOnly = http.expectOne('/api/learn/cards/a');
+    expect(textOnly.request.body).toEqual({ front: 'smahli', back: 'sorry', usage: null, example: null });
+    textOnly.flush(cardDto('a', { back: 'sorry' }));
+    await expect.element(page.getByRole('heading', { name: 'New card' })).toBeVisible();
+
+    await userEvent.click(page.getByRole('button', { name: 'Edit smahli' }));
+    page.getByRole('slider', { name: 'End' }).element().focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.click(page.getByRole('button', { name: 'Save', exact: true }));
+    expect(http.expectOne('/api/learn/cards/a').request.body).toMatchObject({ startMs: 2000, endMs: 2810 });
+  });
+
+  it('locks the range and the card while it is saved', async () => {
+    await open([]);
+
+    await userEvent.fill(page.getByLabelText('Darija (Arabizi)'), 'wakha');
+    await userEvent.fill(page.getByLabelText('English'), 'okay');
+    await userEvent.click(page.getByRole('button', { name: 'Save & next' }));
+
+    await expect.element(page.getByLabelText('Darija (Arabizi)')).toBeDisabled();
+    await expect.element(page.getByRole('slider', { name: 'Start' })).toHaveAttribute('aria-disabled', 'true');
+    http.expectOne('/api/learn/cards').flush(cardDto('b', { front: 'wakha', back: 'okay', startMs: 0, endMs: 1500 }));
+    await expect.element(page.getByLabelText('Darija (Arabizi)')).toBeEnabled();
+  });
+
+  it('gives the keyboard back to the card when its change is cancelled, and to the list after deleting', async () => {
+    await open();
+
+    await userEvent.click(page.getByRole('button', { name: 'Edit smahli' }));
+    await expect.element(page.getByLabelText('Darija (Arabizi)')).toHaveFocus();
+    await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
+    await expect.element(page.getByRole('button', { name: 'Edit smahli' })).toHaveFocus();
+
+    await userEvent.click(page.getByRole('button', { name: 'Delete smahli' }));
+    await userEvent.click(page.getByRole('dialog').getByRole('button', { name: 'Delete' }));
+    http.expectOne('/api/learn/cards/a').flush(null);
+    await expect.element(page.getByRole('heading', { name: 'Cards from this recording' })).toHaveFocus();
+    await expect.element(page.getByText('No cards yet. Mark a word above and save it.')).toBeVisible();
+  });
+
+  it('says when the cards cannot be loaded, and tries again', async () => {
+    const fixture = TestBed.createComponent(MarkingPageComponent);
+    fixture.componentRef.setInput('sourceId', 's1');
+    fixture.detectChanges();
+    http.expectOne('/api/learn/sources').flush({ message: 'Bad gateway' }, { status: 502, statusText: 'Bad Gateway' });
+    expect(http.expectOne('/api/learn/cards').cancelled).toBe(true);
+    http.expectOne('/api/learn/sources/s1/audio').flush(silentWav(1));
+
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Bad gateway');
+    await userEvent.click(page.getByRole('button', { name: 'Try again' }));
+    http.expectOne('/api/learn/sources').flush([SOURCE]);
+    http.expectOne('/api/learn/cards').flush([cardDto('a')]);
+    await expect.element(page.getByRole('button', { name: 'Play smahli' })).toBeVisible();
+  });
+
+  it('keeps what was typed when the card could not be saved', async () => {
+    await open([]);
+
+    await userEvent.fill(page.getByLabelText('Darija (Arabizi)'), 'wakha');
+    await userEvent.fill(page.getByLabelText('English'), 'okay');
+    await userEvent.click(page.getByRole('button', { name: 'Save & next' }));
+    http.expectOne('/api/learn/cards').flush({ message: 'A clip must be between 0.2 and 15 seconds long' }, { status: 400, statusText: 'Bad Request' });
+
+    await expect.element(page.getByRole('alert')).toHaveTextContent('A clip must be between 0.2 and 15 seconds long');
+    await expect.element(page.getByLabelText('Darija (Arabizi)')).toHaveValue('wakha');
+  });
+
+  it('says when the sound cannot be loaded, and tries again', async () => {
+    const fixture = TestBed.createComponent(MarkingPageComponent);
+    fixture.componentRef.setInput('sourceId', 's1');
+    fixture.detectChanges();
+    http.expectOne('/api/learn/sources').flush([SOURCE]);
+    http.expectOne('/api/learn/cards').flush([]);
+    // Asked for as bytes, the error answer comes as bytes too
+    const notFound = new TextEncoder().encode(JSON.stringify({ message: 'Not found' })).buffer;
+    http.expectOne('/api/learn/sources/s1/audio').flush(notFound, { status: 404, statusText: 'Not Found' });
+
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Not found');
+    await userEvent.click(page.getByRole('button', { name: 'Try again' }));
+    http.expectOne('/api/learn/sources/s1/audio').flush(silentWav(1));
+    await expect.element(page.getByRole('slider', { name: 'Start' })).toBeVisible();
+  });
+});

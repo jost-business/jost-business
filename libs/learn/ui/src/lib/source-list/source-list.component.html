@@ -28,6 +28,9 @@
             }
           </div>
           <div class="actions">
+            <a class="mark" [routerLink]="[source.id]"
+              >Mark words<span class="visually-hidden"> in {{ source.title }}</span></a
+            >
             <button type="button" [attr.data-edit]="source.id" [disabled]="busy()" (click)="open(source.id)">
               Edit<span class="visually-hidden"> {{ source.title }}</span>
             </button>

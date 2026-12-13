@@ -66,6 +66,20 @@ button {
   }
 }
 
+.mark {
+  padding: var(--jost-space-2) var(--jost-space-3);
+  border-radius: var(--jost-radius-md);
+  color: var(--jost-color-white);
+  background: var(--jost-color-petrol);
+  font-weight: 500;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 3px solid var(--jost-color-petrol);
+    outline-offset: 2px;
+  }
+}
+
 .danger {
   border-color: #c0392b;
   color: #c0392b;

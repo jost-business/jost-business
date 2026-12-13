@@ -1,0 +1,41 @@
+@if (cards().length === 0) {
+  <p class="empty">No cards yet. Mark a word above and save it.</p>
+} @else {
+  <ul class="list">
+    @for (card of cards(); track card.id) {
+      <li class="item" [class.editing]="editingId() === card.id">
+        <button type="button" class="play" (click)="played.emit({ url: card.clipUrl })">
+          <span aria-hidden="true">▶</span><span class="visually-hidden">Play {{ card.front }}</span>
+        </button>
+        <div class="text">
+          <span class="front" lang="ary-Latn">{{ card.front }}</span>
+          <span class="back" lang="en">{{ card.back }}</span>
+          <span class="range">{{ range(card) }}</span>
+        </div>
+        <div class="actions">
+          <button
+            type="button"
+            [attr.data-edit]="card.id"
+            [disabled]="busy() || editingId() === card.id"
+            [attr.aria-current]="editingId() === card.id ? 'true' : null"
+            (click)="chosen.emit(card)"
+          >
+            Edit<span class="visually-hidden"> {{ card.front }}</span>
+          </button>
+          <button type="button" class="danger" [disabled]="busy()" (click)="askToDelete(card)">
+            Delete<span class="visually-hidden"> {{ card.front }}</span>
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+}
+
+<dialog #deleteDialog aria-labelledby="delete-card-title" (close)="deleting.set(null)">
+  <h2 id="delete-card-title">Delete "{{ deleting()?.front }}"?</h2>
+  <p>The card, its sound and what you learned of it go.</p>
+  <div class="actions">
+    <button type="button" class="danger" (click)="confirmDelete()">Delete</button>
+    <button type="button" (click)="deleteDialog.close()">Keep it</button>
+  </div>
+</dialog>

@@ -25,6 +25,10 @@ export function angularLibTestConfig(projectDir: string): ViteUserConfig {
     root,
     cacheDir: join(workspaceRoot, 'node_modules/.vite', fromWorkspace),
     resolve: { tsconfigPaths: true },
+    // Vite finds the packages to pre-bundle by crawling these at start. Without
+    // it, it finds them while tests run and reloads the page in the middle,
+    // which fails every test of that file (always so in CI, whose cache is empty)
+    optimizeDeps: { entries: ['src/**/*.spec.ts'] },
     // There is no Vite build for a library, so Analog compiles with the spec tsconfig
     plugins: [angular({ tsconfig: join(root, 'tsconfig.spec.json') })],
     test: {

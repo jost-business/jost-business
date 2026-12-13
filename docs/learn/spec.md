@@ -31,8 +31,12 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
        (details form, list), `NewSourceStore` in `libs/learn/state` (tab
        recording with `getDisplayMedia` + `MediaRecorder`, chosen file,
        draft until uploaded); upload with progress, edit, delete.
-     - Next: 4b, marking: waveform, range with handles, preview, card form,
-       the source's cards.
+     - Done: 4b, marking at `capture/:sourceId`: `MarkingStore` (sound
+       decoded once, range, exact preview with `AudioBufferSourceNode`,
+       loop that follows the handles), waveform with two slider handles,
+       card form "Save & next", the recording's cards to play, change
+       (re-cut only when the range moved) and delete.
+   - Next: step 5, review page and `apps/learn-e2e`.
 
 Notes from building step 1:
 
@@ -70,6 +74,33 @@ Notes from building step 3:
 - nginx `location /learn/` has no `add_header`: one in a location drops the
   server's security headers, and the worker's scope is `/learn/` anyway.
 
+Notes from building step 4:
+
+- Dev: the dev container's database starts empty; create a login with
+  `npx jiti apps/api/src/cli/create-user.ts <email> "<name>"`.
+- Dev servers bind to `127.0.0.1`: Node resolves `localhost` to `::1`
+  first, and VS Code forwards ports over IPv4, so the browser got an empty
+  answer.
+- The back of a card is English, not German (decided while trying 4b):
+  the word pairs are Darija / English. Only labels and comments changed;
+  the column is `back`.
+- The card events are dispatched by the marking page, so they moved from
+  `[Capture Page]` to `[Marking Page]`.
+- The sound is decoded with an `OfflineAudioContext` (no click needed);
+  playing needs an `AudioContext`, made on the first click and suspended
+  whenever nothing plays. The decoded sound (about 115 MB for ten minutes)
+  is let go when the page closes.
+- A range may go up to the shorter of the decoded length and the one ffprobe
+  measured on the server, which checks every range against its own.
+- The waveform keeps the range it shows itself (`linkedSignal` over its
+  input): held-down arrow keys repeat faster than the store's answer comes
+  back in.
+- With `responseType: 'arraybuffer'` an error body comes as bytes too;
+  `apiErrorMessage` reads the message from them.
+- Vitest for libraries crawls the spec files for packages at start
+  (`optimizeDeps.entries`); otherwise Vite reloads mid-run when a test first
+  imports a new package and the whole file fails, every time in CI.
+
 ## Why and how the user learns
 
 - Sources are short Instagram reels in which someone explains ~5 Darija words
@@ -101,7 +132,7 @@ Notes from building step 3:
 
 - `learn_sources`: id, user, title, reel url, creator, audio file, duration.
 - `learn_cards`: id, user, language (`darija`), front (Arabizi), back
-  (German), usage, example, source + start/end ms, clip file, FSRS state
+  (English), usage, example, source + start/end ms, clip file, FSRS state
   (due, stability, difficulty, reps, lapses, state, last review).
 - `learn_reviews`: card, rating 1–4, time, state before/after.
 
@@ -145,7 +176,7 @@ commit on request.
   (speech recognition knows Modern Standard Arabic, not Darija); a rough
   similarity score for single words is possible.
 - **French**: the browser's speech synthesis reads it, no recording needed.
-  Cards could show German, Darija and French at once (Darija borrows many
+  Cards could show English, Darija and French at once (Darija borrows many
   French words: tomobil, tabla, frigo).
 - **Variants** on a card: smeḥ li (to a man), smḥi li (to a woman), smḥu li
   (to several).

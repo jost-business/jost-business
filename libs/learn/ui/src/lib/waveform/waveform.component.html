@@ -1,0 +1,33 @@
+<div class="track" #track [class.disabled]="disabled()" (pointerdown)="jumpTo($event)">
+  <canvas #canvas aria-hidden="true"></canvas>
+  <div class="selection" [style.left.%]="percent(shown().startMs)" [style.width.%]="percent(shown().endMs - shown().startMs)"></div>
+
+  @for (handle of handles; track handle) {
+    @let ms = handle === 'start' ? shown().startMs : shown().endMs;
+    <div
+      class="handle"
+      [class.dragging]="dragging() === handle"
+      [attr.data-handle]="handle"
+      [style.left.%]="percent(ms)"
+      role="slider"
+      tabindex="0"
+      [attr.aria-label]="handle === 'start' ? 'Start' : 'End'"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="durationMs()"
+      [attr.aria-valuenow]="ms"
+      [attr.aria-valuetext]="seconds(ms)"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-disabled]="disabled() || null"
+      (keydown)="onKeydown(handle, $event)"
+      (pointerdown)="startDrag(handle, $event)"
+      (pointermove)="drag(handle, $event)"
+      (pointerup)="endDrag()"
+      (pointercancel)="endDrag()"
+    ></div>
+  }
+</div>
+
+<p class="times">
+  {{ seconds(shown().startMs) }} – {{ seconds(shown().endMs) }}
+  <span class="length">({{ seconds(shown().endMs - shown().startMs) }})</span>
+</p>

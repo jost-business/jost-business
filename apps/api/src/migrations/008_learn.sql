@@ -26,7 +26,7 @@ CREATE TABLE learn_cards (
   language        TEXT             NOT NULL DEFAULT 'darija' CHECK (language IN ('darija')),
   -- Darija in Arabizi (ADR 0005)
   front           TEXT             NOT NULL,
-  -- German meaning
+  -- English meaning
   back            TEXT             NOT NULL,
   usage           TEXT,
   example         TEXT,

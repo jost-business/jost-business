@@ -1,6 +1,13 @@
 /** Languages cards can be in. Darija is written in Arabizi (ADR 0005). */
 export type LearnLanguage = 'darija';
 
+/**
+ * How long a card's clip may be. The API checks the same limits
+ * (apps/api/src/app/learn/audio.ts), which it cannot import: it is not bundled.
+ */
+export const LEARN_CLIP_MIN_MS = 200;
+export const LEARN_CLIP_MAX_MS = 15_000;
+
 /** How well the user knew a card: 1 Again, 2 Hard, 3 Good, 4 Easy. */
 export type LearnRating = 1 | 2 | 3 | 4;
 
@@ -32,7 +39,7 @@ export interface LearnCardDto {
   language: LearnLanguage;
   /** Darija in Arabizi. */
   front: string;
-  /** German meaning. */
+  /** English meaning. */
   back: string;
   usage: string | null;
   example: string | null;

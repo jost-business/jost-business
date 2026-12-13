@@ -16,6 +16,7 @@ export const SOURCES_DIR = join(LEARN_DIR, 'sources');
 export const CLIPS_DIR = join(LEARN_DIR, 'clips');
 
 export const MAX_SOURCE_MS = 10 * 60 * 1000;
+// The app checks the same limits before it sends a range (@jost/models)
 export const MIN_CLIP_MS = 200;
 export const MAX_CLIP_MS = 15_000;
 

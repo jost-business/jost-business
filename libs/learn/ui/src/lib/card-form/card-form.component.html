@@ -1,0 +1,91 @@
+<form [formRoot]="card" (submit)="save()">
+  <!-- Locked while saving: what is typed meanwhile would be wiped when the save comes back -->
+  <fieldset [disabled]="busy()">
+    <div class="pair">
+      @let front = card.front();
+      <div class="field">
+        <label [for]="idPrefix() + '-front'">Darija <span class="optional">(Arabizi)</span></label>
+        <input
+          [id]="idPrefix() + '-front'"
+          lang="ary-Latn"
+          autocapitalize="off"
+          spellcheck="false"
+          [formField]="card.front"
+          [attr.aria-invalid]="front.touched() && front.invalid()"
+          [attr.aria-describedby]="idPrefix() + '-front-errors'"
+        />
+        <span class="errors" [id]="idPrefix() + '-front-errors'">
+          @if (front.touched()) {
+            @for (error of front.errors(); track error.kind) {
+              <span>{{ error.message }}</span>
+            }
+          }
+        </span>
+      </div>
+
+      @let back = card.back();
+      <div class="field">
+        <label [for]="idPrefix() + '-back'">English</label>
+        <input
+          [id]="idPrefix() + '-back'"
+          lang="en"
+          [formField]="card.back"
+          [attr.aria-invalid]="back.touched() && back.invalid()"
+          [attr.aria-describedby]="idPrefix() + '-back-errors'"
+        />
+        <span class="errors" [id]="idPrefix() + '-back-errors'">
+          @if (back.touched()) {
+            @for (error of back.errors(); track error.kind) {
+              <span>{{ error.message }}</span>
+            }
+          }
+        </span>
+      </div>
+    </div>
+
+    @let usage = card.usage();
+    <div class="field">
+      <label [for]="idPrefix() + '-usage'">How it is used <span class="optional">(optional)</span></label>
+      <textarea
+        [id]="idPrefix() + '-usage'"
+        rows="2"
+        [formField]="card.usage"
+        [attr.aria-invalid]="usage.touched() && usage.invalid()"
+        [attr.aria-describedby]="idPrefix() + '-usage-errors'"
+      ></textarea>
+      <span class="errors" [id]="idPrefix() + '-usage-errors'">
+        @if (usage.touched()) {
+          @for (error of usage.errors(); track error.kind) {
+            <span>{{ error.message }}</span>
+          }
+        }
+      </span>
+    </div>
+
+    @let example = card.example();
+    <div class="field">
+      <label [for]="idPrefix() + '-example'">Example <span class="optional">(optional)</span></label>
+      <textarea
+        [id]="idPrefix() + '-example'"
+        rows="2"
+        [formField]="card.example"
+        [attr.aria-invalid]="example.touched() && example.invalid()"
+        [attr.aria-describedby]="idPrefix() + '-example-errors'"
+      ></textarea>
+      <span class="errors" [id]="idPrefix() + '-example-errors'">
+        @if (example.touched()) {
+          @for (error of example.errors(); track error.kind) {
+            <span>{{ error.message }}</span>
+          }
+        }
+      </span>
+    </div>
+  </fieldset>
+
+  <div class="actions">
+    <button type="submit" class="primary" [disabled]="busy()">{{ submitLabel() }}</button>
+    @if (cancellable()) {
+      <button type="button" class="secondary" [disabled]="busy()" (click)="cancelled.emit()">Cancel</button>
+    }
+  </div>
+</form>

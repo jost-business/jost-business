@@ -19,6 +19,12 @@ export interface LearnQueueCard extends LearnCard {
   nextDue: Record<keyof LearnNextDue, Date>;
 }
 
+/** A part of a recording, in milliseconds from its start. */
+export interface LearnRange {
+  startMs: number;
+  endMs: number;
+}
+
 /** What the user sends to create a source: the recording and what it is. */
 export interface NewLearnSource {
   file: Blob;

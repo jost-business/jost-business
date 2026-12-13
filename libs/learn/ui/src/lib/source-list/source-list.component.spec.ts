@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
 import type { SourceDetails } from '../source-details-form/source-details-form.component';
 import { type SourceListItem, SourceListComponent } from './source-list.component';
@@ -14,6 +15,8 @@ const SOURCE: SourceListItem = {
 };
 
 describe('SourceListComponent', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
   function render(sources: SourceListItem[]) {
     const fixture = TestBed.createComponent(SourceListComponent);
     fixture.componentRef.setInput('sources', sources);
@@ -31,6 +34,7 @@ describe('SourceListComponent', () => {
     await expect.element(page.getByRole('heading', { name: 'Excuse me' })).toBeVisible();
     await expect.element(page.getByText('13 Dec 2026 · 1:23 · 3 cards · darija.daily')).toBeVisible();
     await expect.element(page.getByRole('link', { name: 'Open the reel' })).toHaveAttribute('href', SOURCE.reelUrl);
+    await expect.element(page.getByRole('link', { name: 'Mark words in Excuse me' })).toHaveAttribute('href', '/s1');
   });
 
   it('says what to do when there is nothing yet', async () => {
