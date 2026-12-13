@@ -15,6 +15,8 @@ export interface TestApp {
   learnDir: string;
   /** Logs a new user in and gives the cookie header to send along. */
   login(): Promise<{ userId: string; cookie: string }>;
+  /** A user who can log in with this e-mail address and password. */
+  createUser(email: string, password: string, name?: string): Promise<string>;
   /** Drops the database and the audio folder. */
   close(): Promise<void>;
 }
@@ -53,9 +55,11 @@ export async function createTestApp(): Promise<TestApp> {
     app.register((await import('../app/plugins/db')).default);
     app.register((await import('../app/plugins/migrations')).default);
     app.register((await import('../app/plugins/auth')).default);
+    app.register((await import('../app/plugins/rate-limit')).default);
     app.register((await import('../app/plugins/photos')).default);
     app.register((await import('../app/plugins/learn')).default);
     app.register((await import('../app/routes/learn')).default);
+    app.register((await import('../app/routes/login')).default);
     await app.ready();
   } catch (error) {
     await app.close().catch(() => undefined);
@@ -77,6 +81,12 @@ export async function createTestApp(): Promise<TestApp> {
         VALUES (${createHash('sha256').update(token).digest('hex')}, ${userId}, now() + interval '1 day')
       `;
       return { userId, cookie: `__Host-session=${token}` };
+    },
+    async createUser(email, password, name = 'Test') {
+      const userId = randomUUID();
+      const { hashPassword } = await import('../app/auth/password');
+      await app.sql`INSERT INTO users (id, email, name, password_hash) VALUES (${userId}, ${email}, ${name}, ${await hashPassword(password)})`;
+      return userId;
     },
     async close() {
       await app.close();

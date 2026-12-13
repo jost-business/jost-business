@@ -2,8 +2,8 @@ import { Route } from '@angular/router';
 import { authGuard } from '@jost/shared';
 
 /**
- * The whole playground needs a login. Visitors are sent to the shared login
- * page on the travel app and come back here afterwards.
+ * The whole playground needs a login. Visitors are sent to the site's login
+ * page (/login) and come back here afterwards.
  */
 export const PLAYGROUND_ROUTES: Route[] = [
   {

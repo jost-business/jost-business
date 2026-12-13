@@ -23,10 +23,6 @@ export const TRAVEL_ROUTES: Route[] = [
     loadComponent: () => import('./gallery-route.component').then(m => m.GalleryRouteComponent),
   },
   {
-    path: 'login',
-    loadComponent: () => import('./login-page.component').then(m => m.LoginPageComponent),
-  },
-  {
     path: 'visa-free',
     loadComponent: () => import('@jost/travel/visa-free').then(m => m.TravelVisaFreeComponent),
   },
@@ -35,7 +31,7 @@ export const TRAVEL_ROUTES: Route[] = [
     loadComponent: () => import('@jost/travel/e-visa').then(m => m.TravelEVisaComponent),
   },
   // Editing needs a login. canMatch keeps the editor's code from even loading
-  // for visitors; they are sent to /login instead.
+  // for visitors; they are sent to the site's login page instead.
   {
     path: 'trips/new',
     canMatch: [authGuard],

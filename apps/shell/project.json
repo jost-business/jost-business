@@ -72,7 +72,8 @@
     "serve": {
       "executor": "@angular/build:dev-server",
       "options": {
-        "buildTarget": "shell:build:development"
+        "buildTarget": "shell:build:development",
+        "proxyConfig": "proxy.conf.json"
       },
       "configurations": {
         "production": {

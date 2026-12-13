@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { TripDto } from '@jost/models';
-import { LOGIN_PAGE } from '@jost/shared';
+import { LEAVE_APP } from '@jost/shared';
 import { TRAVEL_ROUTES } from './travel.routes';
 
 const trip = (id: string, destination: string, photos: string[] = []): TripDto => ({
@@ -60,14 +60,16 @@ describe('editing trips', () => {
   const USER = { id: 'u1', email: 'me@example.com', name: 'Me' };
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
+  let leaveApp: ReturnType<typeof vi.fn<(href: string) => void>>;
 
   beforeEach(async () => {
+    leaveApp = vi.fn<(href: string) => void>();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(TRAVEL_ROUTES, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: LOGIN_PAGE, useValue: { route: '/login' } },
+        { provide: LEAVE_APP, useValue: leaveApp },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -94,13 +96,12 @@ describe('editing trips', () => {
     return harness.fixture.nativeElement as HTMLElement;
   }
 
-  const router = () => TestBed.inject(Router);
+  it("sends visitors to the site's login page and remembers where they wanted to go", async () => {
+    // The navigation stays open while the page is left, so it is not awaited
+    void harness.navigateByUrl('/trips/new');
+    await answer('GET', '/api/auth/session', { user: null });
 
-  it('sends visitors to the login and remembers where they wanted to go', async () => {
-    const page = await open('/trips/new', null);
-
-    expect(router().url).toBe('/login?returnUrl=%2Ftrips%2Fnew');
-    expect(page.querySelector('h2')?.textContent).toContain('Log in');
+    await vi.waitFor(() => expect(leaveApp).toHaveBeenCalledWith('/login?returnUrl=%2Ftrips%2Fnew'));
   });
 
   it('opens the editor with the trip for a logged-in user', async () => {
@@ -108,27 +109,5 @@ describe('editing trips', () => {
 
     expect(page.querySelector('h2')?.textContent).toContain('Edit trip');
     expect((page.querySelector('#trip-destination') as HTMLInputElement).value).toBe('Casablanca, Morocco');
-  });
-
-  it('goes on to the remembered page after logging in', async () => {
-    const page = await open('/login?returnUrl=%2Ftrips%2Fnew', null);
-    const input = (selector: string, value: string) => {
-      const element = page.querySelector(selector) as HTMLInputElement;
-      element.value = value;
-      element.dispatchEvent(new Event('input'));
-    };
-    input('#login-email', 'me@example.com');
-    input('#login-password', 'secret password');
-
-    (page.querySelector('button[type=submit]') as HTMLButtonElement).click();
-    const login = await vi.waitFor(() => http.expectOne('/api/auth/login'));
-    expect(login.request.body).toEqual({ email: 'me@example.com', password: 'secret password' });
-    login.flush({ user: USER });
-
-    await vi.waitFor(() => expect(router().url).toBe('/trips/new'));
-    // The editor's TripsStore loads the trips; the app is only stable once they are there
-    await answer('GET', '/api/trips', TRIPS);
-    await harness.fixture.whenStable();
-    expect(page.querySelector('h2')?.textContent).toContain('New trip');
   });
 });

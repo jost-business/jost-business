@@ -3,16 +3,31 @@ import { expect, test, TRIPS } from './fixtures';
 
 const USER: UserDto = { id: 'u1', email: 'me@example.com', name: 'Me' };
 
-test('logs in, creates a trip and finds it in the gallery', async ({ page }) => {
+test('logs in on the site login page, creates a trip and finds it in the gallery', async ({ page }) => {
   // A small stand-in for the API that remembers the login and new trips
   let user: UserDto | null = null;
   const trips: TripDto[] = [...TRIPS];
   await page.route('**/api/auth/session', route => route.fulfill({ json: { user } }));
-  await page.route('**/api/auth/login', async route => {
-    const { password } = route.request().postDataJSON();
-    if (password !== 'correct horse battery') return route.fulfill({ status: 401, json: {} });
+  // A stand-in for the site's login page, which the API serves (ADR 0007):
+  // the same contract, a form posting back to /login with the way back in a
+  // hidden field, answered with a redirect there. The real page is tested in
+  // the API (routes/login.spec.ts).
+  await page.route('**/login?*', route => {
+    const returnUrl = new URL(route.request().url()).searchParams.get('returnUrl') ?? '/';
+    return route.fulfill({
+      contentType: 'text/html',
+      body: `<form method="post" action="/login">
+        <input type="hidden" name="returnUrl" value="${returnUrl}" />
+        <label>E-mail <input name="email" /></label>
+        <label>Password <input name="password" type="password" /></label>
+        <button>Log in</button>
+      </form>`,
+    });
+  });
+  await page.route('**/login', route => {
     user = USER;
-    return route.fulfill({ json: { user } });
+    const returnUrl = new URLSearchParams(route.request().postData() ?? '').get('returnUrl') ?? '/';
+    return route.fulfill({ status: 303, headers: { location: returnUrl } });
   });
   await page.route('**/api/trips/availability?*', route => {
     const id = new URL(route.request().url()).searchParams.get('id');
@@ -31,10 +46,6 @@ test('logs in, creates a trip and finds it in the gallery', async ({ page }) => 
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Ftrips%2Fnew$/);
 
   await page.getByLabel('E-mail').fill('me@example.com');
-  await page.getByLabel('Password').fill('wrong');
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Wrong e-mail or password.');
-
   await page.getByLabel('Password').fill('correct horse battery');
   await page.getByRole('button', { name: 'Log in' }).click();
 
@@ -157,7 +168,6 @@ test('with labels, all photos come in sections that are sorted on their own', as
   await page.goto('/gallery?trip=2025-10-turkey');
 
   await expect(page.getByRole('heading', { level: 4 })).toHaveText([/Dakhla Club\s*2/, /Without label\s*1/]);
-  await page.screenshot({ path: 'C:/Users/dains/AppData/Local/Temp/claude/ba077d8fe1140e8f/492b043d-a8d3-44f7-8566-65d3167d48a9/scratchpad/sections.png' });
 
   const first = await page.getByRole('button', { name: 'Open photo 1' }).first().boundingBox();
   const second = await page.getByRole('button', { name: 'Open photo 2' }).first().boundingBox();

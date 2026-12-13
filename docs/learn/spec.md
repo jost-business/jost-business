@@ -49,14 +49,16 @@ Notes from building step 1:
 
 Notes from building step 3:
 
-- Dev: `npx nx serve api` and `npx nx serve learn` (port 4311). Log in at
-  `localhost:4310/login` (travel, `npx nx serve travel`); the session cookie
-  is shared between the ports. On the dev server the guard sends visitors
-  there, but travel cannot send them back (the return path has no port):
-  open `localhost:4311` again by hand.
-- `authGuard` keeps the navigation open while it leaves for another app's
-  login page; returning `false` let a catch-all route run it again and lose
-  the page to come back to.
+- Dev: `npx nx serve api` and `npx nx serve learn` (port 4311), then open
+  `localhost:4311`. The login page `/login` belongs to no app: the API serves
+  it (ADR 0007), the dev server proxies it like `/api`.
+- `authGuard` keeps the navigation open while it leaves for the login page;
+  returning `false` let a catch-all route run it again and lose the page to
+  come back to.
+- A build-time `define` constant, not `isDevMode()` or `environment.ts`, is
+  what lets esbuild drop a dead branch (and a lazy chunk) from the
+  production bundle, and only when used directly in the condition. Tried
+  and measured, then not needed once the login left the apps.
 - nginx `location /learn/` has no `add_header`: one in a location drops the
   server's security headers, and the worker's scope is `/learn/` anyway.
 

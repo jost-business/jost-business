@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { LoginRequest, SessionDto, UserDto } from '@jost/models';
-import { DUMMY_HASH, verifyPassword } from '../auth/password';
+import type { SessionDto } from '@jost/models';
 
 const userSchema = {
   type: 'object',
@@ -19,8 +18,6 @@ const sessionSchema = {
 } as const;
 
 export default async function (fastify: FastifyInstance) {
-  const { sql } = fastify;
-
   fastify.get(
     '/auth/session',
     {
@@ -30,42 +27,6 @@ export default async function (fastify: FastifyInstance) {
       // Personal data: no cache along the way may keep it
       reply.header('Cache-Control', 'no-store');
       return { user: request.user };
-    },
-  );
-
-  fastify.post<{ Body: LoginRequest }>(
-    '/auth/login',
-    {
-      schema: {
-        body: {
-          type: 'object',
-          required: ['email', 'password'],
-          additionalProperties: false,
-          properties: {
-            email: { type: 'string', minLength: 3, maxLength: 254 },
-            // Upper bound so nobody can make the server hash megabytes
-            password: { type: 'string', minLength: 1, maxLength: 256 },
-          },
-        },
-        response: { 200: sessionSchema },
-      },
-      // Slows down password guessing: 5 attempts per minute and IP
-      config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
-      preHandler: fastify.requireSameOrigin,
-    },
-    async (request, reply): Promise<SessionDto> => {
-      const email = request.body.email.trim().toLowerCase();
-      const [user] = await sql<(UserDto & { passwordHash: string })[]>`
-      SELECT id, email, name, password_hash AS "passwordHash" FROM users WHERE email = ${email}
-    `;
-
-      // Unknown e-mail and wrong password take the same time and give the same
-      // answer, so the login does not reveal which accounts exist
-      const valid = await verifyPassword(request.body.password, user?.passwordHash ?? (await DUMMY_HASH));
-      if (!user || !valid) return reply.unauthorized('Wrong e-mail or password');
-
-      await fastify.startSession(reply, user.id);
-      return { user: { id: user.id, email: user.email, name: user.name } };
     },
   );
 

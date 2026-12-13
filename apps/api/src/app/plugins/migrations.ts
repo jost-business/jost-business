@@ -6,8 +6,11 @@ import { dirname, join } from 'node:path';
 // The build copies them next to the entry file (see the api project's assets).
 // Resolved from the entry, not from this file, because the build keeps the
 // workspace folder structure and nests this file several levels deep.
-// Tests run from the sources, so they name the folder themselves.
-const MIGRATIONS_DIR = process.env['MIGRATIONS_DIR'] ?? join(dirname(require.main?.filename ?? process.argv[1]), 'migrations');
+// Tests run from the sources, so they name the folder themselves. Under
+// `nx serve` the process starts an Nx wrapper, which names the real entry in
+// NX_FILE_TO_RUN.
+const ENTRY = process.env['NX_FILE_TO_RUN'] ?? require.main?.filename ?? process.argv[1];
+const MIGRATIONS_DIR = process.env['MIGRATIONS_DIR'] ?? join(dirname(ENTRY), 'migrations');
 
 // Any constant works; it only has to be the same for every API instance
 const MIGRATION_LOCK = 72_616_001;

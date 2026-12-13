@@ -1,8 +1,8 @@
-import { computed, inject } from '@angular/core';
-import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
-import { catchError, map, type Observable, throwError } from 'rxjs';
+import { computed, DOCUMENT, inject, linkedSignal } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { map, type Observable } from 'rxjs';
 import { signalStore, withComputed, withHooks, withMethods, withProps } from '@ngrx/signals';
-import type { LoginRequest, SessionDto } from '@jost/models';
+import type { SessionDto, UserDto } from '@jost/models';
 import { API_BASE_URL } from '../services/api';
 
 /**
@@ -27,7 +27,16 @@ export const AuthStore = signalStore(
   }),
 
   withComputed(({ _session }) => ({
-    user: computed(() => (_session.hasValue() ? _session.value().user : null)),
+    /**
+     * The user from the last answer of the API. A recheck that fails (offline,
+     * the API restarting) keeps the user last read: only the API saying so
+     * ends a session here. linkedSignal computes when read, so "last" is what
+     * its readers (header, guards) last saw.
+     */
+    user: linkedSignal<{ failed: boolean; user: UserDto | null }, UserDto | null>({
+      source: () => ({ failed: _session.status() === 'error', user: _session.hasValue() ? _session.value().user : null }),
+      computation: (current, previous) => (current.failed && previous ? previous.value : current.user),
+    }),
     /** False until the API has answered whether there is a session. */
     isResolved: computed(() => _session.status() !== 'loading' && _session.status() !== 'idle'),
   })),
@@ -44,17 +53,6 @@ export const AuthStore = signalStore(
     };
 
     return {
-      /**
-       * Logs in once subscribed to; the API answers with the session cookie.
-       * Fails with an Error whose message can be shown to the user.
-       */
-      login(credentials: LoginRequest): Observable<void> {
-        return store._http.post<SessionDto>(`${store._apiBaseUrl}/auth/login`, credentials).pipe(
-          map(changeSession),
-          catchError(error => throwError(() => new Error(loginErrorMessage(error), { cause: error }))),
-        );
-      },
-
       /** Logs out once subscribed to. */
       logout(): Observable<void> {
         return store._http.post(`${store._apiBaseUrl}/auth/logout`, null).pipe(map(() => changeSession({ user: null })));
@@ -70,27 +68,23 @@ export const AuthStore = signalStore(
     };
   }),
 
-  withHooks({
-    onInit(store) {
-      // Another app or tab logged in or out
-      store._channel.onmessage = ({ data }: MessageEvent<SessionDto>) => store._session.set(data);
-    },
-    onDestroy(store) {
-      store._channel.close();
-    },
+  withHooks(store => {
+    const document = inject(DOCUMENT);
+    // The login page is plain HTML and cannot use the channel, and a session
+    // can end on the server: ask again whenever the tab comes back into view
+    const recheck = () => {
+      if (document.visibilityState === 'visible') store._session.reload();
+    };
+    return {
+      onInit() {
+        // Another app or tab logged in or out
+        store._channel.onmessage = ({ data }: MessageEvent<SessionDto>) => store._session.set(data);
+        document.addEventListener('visibilitychange', recheck);
+      },
+      onDestroy() {
+        store._channel.close();
+        document.removeEventListener('visibilitychange', recheck);
+      },
+    };
   }),
 );
-
-function loginErrorMessage(error: unknown): string {
-  if (!(error instanceof HttpErrorResponse)) return 'Login failed.';
-  switch (error.status) {
-    case 401:
-      return 'Wrong e-mail or password.';
-    case 429:
-      return 'Too many attempts. Please wait a minute.';
-    case 0:
-      return 'No connection to the server.';
-    default:
-      return 'Login failed. Please try again.';
-  }
-}

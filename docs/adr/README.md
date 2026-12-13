@@ -10,3 +10,4 @@ Why the repo is built the way it is. How to write one: `.claude/skills/adr/`.
 | [0004](0004-one-private-aac-clip-per-card.md)              | One private AAC clip per card, cut by the server with ffmpeg | Accepted |
 | [0005](0005-darija-in-arabizi-only.md)                     | Darija in Arabizi only                                       | Accepted |
 | [0006](0006-learn-app-state-through-signalstore-events.md) | Learn app state through SignalStore events                   | Accepted |
+| [0007](0007-one-login-page-served-by-the-api.md)           | One login page for the whole site, served by the API         | Accepted |

@@ -5,5 +5,9 @@
       "^/api": ""
     },
     "changeOrigin": true
+  },
+  "/login": {
+    "target": "http://localhost:3005",
+    "changeOrigin": false
   }
 }

@@ -1,31 +1,28 @@
-import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import type { LearnReviewQueueDto, SessionDto } from '@jost/models';
-import { LOGIN_PAGE } from '@jost/shared';
+import { LEAVE_APP } from '@jost/shared';
 import { page } from 'vitest/browser';
 import { App } from './app';
 import { LEARN_ROUTES } from './app.routes';
-
-@Component({ template: '<h1>Log in</h1>' })
-class FakeLoginPage {}
 
 const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
 const EMPTY_QUEUE: LearnReviewQueueDto = { cards: [], newLeftToday: 7 };
 
 describe('learn app', () => {
   let http: HttpTestingController;
+  let leaveApp: ReturnType<typeof vi.fn<(href: string) => void>>;
 
   beforeEach(() => {
+    leaveApp = vi.fn<(href: string) => void>();
     TestBed.configureTestingModule({
       providers: [
-        // The real login page belongs to another app; a stand-in route shows the redirect
-        provideRouter([{ path: 'login', component: FakeLoginPage }, ...LEARN_ROUTES]),
+        provideRouter(LEARN_ROUTES, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: LOGIN_PAGE, useValue: { route: '/login' } },
+        { provide: LEAVE_APP, useValue: leaveApp },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -71,12 +68,13 @@ describe('learn app', () => {
     await expect.element(page.getByRole('status')).toHaveTextContent('0 recordings, 0 cards.');
   });
 
-  // Leaving for the travel app's login page, as in production, is tested with the guard in @jost/shared
-  it('lets only logged-in users in, and remembers the page they wanted', async () => {
-    await start('/capture', { user: null });
+  it("sends visitors to the site's login page, with the way back", async () => {
+    TestBed.createComponent(App);
+    // The navigation stays open while the page is left, so it is not awaited
+    void TestBed.inject(Router).navigateByUrl('/capture');
+    await answer('/api/auth/session', { user: null });
 
-    await expect.element(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
-    expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fcapture');
+    await vi.waitFor(() => expect(leaveApp).toHaveBeenCalledWith('/login?returnUrl=%2Fcapture'));
   });
 
   it('sends unknown paths to the start page', async () => {

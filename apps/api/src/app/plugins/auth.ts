@@ -76,7 +76,15 @@ export default fp(
       // cannot change it. Anything but our own origin (or a typed URL) is refused,
       // as defence in depth next to the SameSite cookie.
       const site = request.headers['sec-fetch-site'];
-      if (site && site !== 'same-origin' && site !== 'none') {
+      if (site) {
+        if (site !== 'same-origin' && site !== 'none') return reply.forbidden('Cross-site requests are not allowed');
+        return;
+      }
+      // Older browsers (Safari before 16.4) send no Fetch Metadata, but every
+      // form post carries Origin: it has to be this site. Matters for the HTML
+      // login, which takes exactly what any form on another site can send.
+      const origin = request.headers.origin;
+      if (origin && !isOwnOrigin(origin, request.headers.host)) {
         return reply.forbidden('Cross-site requests are not allowed');
       }
     });
@@ -107,6 +115,16 @@ export default fp(
   },
   { name: 'auth', dependencies: ['db', 'migrations', 'sensible'] },
 );
+
+/** Whether an Origin header names this site. nginx passes the Host on. */
+function isOwnOrigin(origin: string, host: string | undefined): boolean {
+  try {
+    return !!host && new URL(origin).host === host;
+  } catch {
+    // "null" (sandboxed pages, file://) or garbage
+    return false;
+  }
+}
 
 /** The database only ever sees this hash, never the token in the cookie. */
 function hashToken(token: string): string {

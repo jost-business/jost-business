@@ -113,6 +113,8 @@ they are.
 
 - Every route has a JSON schema for body, params and response
   (see `apps/api/src/app/trips/trip-schema.ts`).
+- The site's one login page, `/login`, is plain HTML served by the API
+  (ADR 0007); apps only check the session and send visitors there.
 - SQL through postgres.js tagged templates, never string concatenation.
   Changes that must stay consistent run in one transaction.
 - Uploads are converted with sharp (upright, max 2000 px, WebP, no metadata)

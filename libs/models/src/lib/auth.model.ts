@@ -5,12 +5,6 @@ export interface UserDto {
   name: string;
 }
 
-/** Body of POST /auth/login. */
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
 /** GET /auth/session: who is logged in, or null. */
 export interface SessionDto {
   user: UserDto | null;

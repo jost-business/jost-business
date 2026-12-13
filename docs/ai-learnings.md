@@ -263,3 +263,9 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   Major-Release kann die API ganz anders aussehen. Ein kurzer Probelauf vor
   dem ersten Code zeigt das, bevor Datenmodell und Tests darauf aufbauen. Als
   festen Schritt in Pläne aufnehmen. (2026-12-13)
+- **Debug-Reste der KI aus Tests fernhalten.** Claude baut sich beim
+  Nachprüfen Hilfszeilen ein, z. B. einen Screenshot an einen absoluten Pfad
+  des eigenen Rechners. Die bleiben gern stehen und schreiben dann bei jedem
+  Lauf fremde Ordner ins Repo (mit Benutzername im Pfad). Ein Review mit
+  frischem Kontext vor jedem Commit findet so etwas; `git status` nach dem
+  Testlauf auch. (2026-12-13)
