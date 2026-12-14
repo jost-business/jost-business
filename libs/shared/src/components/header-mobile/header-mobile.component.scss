@@ -114,7 +114,8 @@
 }
 .nav-link::before {
   color: var(--header-coral);
-  content: '->';
+  // Empty alt text: decoration, not part of the link's name
+  content: unquote("'->' / ''");
   font-size: 17px;
   opacity: 0;
   transition: opacity 180ms ease;

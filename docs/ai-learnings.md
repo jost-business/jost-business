@@ -269,3 +269,8 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   Lauf fremde Ordner ins Repo (mit Benutzername im Pfad). Ein Review mit
   frischem Kontext vor jedem Commit findet so etwas; `git status` nach dem
   Testlauf auch. (2026-12-13)
+- Tests, die Elemente wie ein Mensch über Rolle und zugänglichen Namen suchen,
+  finden nebenbei Barrierefreiheits-Fehler, die niemand gesucht hat: Deko-
+  Nummern und CSS-Pfeile landeten im Namen von Links und wurden vom
+  Screenreader mitgelesen. Wenn ein solcher Test scheitert, zuerst fragen, ob
+  der Name für Nutzer falsch ist, statt den Test aufzuweichen. (2026-12-14)

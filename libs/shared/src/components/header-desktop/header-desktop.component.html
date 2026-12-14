@@ -6,18 +6,19 @@
   <span class="spacer"></span>
   <div class="nav-pill">
     <nav class="nav-menu">
-      <a href="/about-me/" class="nav-link"><span>01</span>Home</a>
+      <a href="/about-me/" class="nav-link"><span aria-hidden="true">01</span>Home</a>
       <div class="nav-item dropdown">
-        <a href="/travel/" class="nav-link dropdown-toggle"><span>02</span>Travel<i aria-hidden="true"></i></a>
+        <a href="/travel/" class="nav-link dropdown-toggle"><span aria-hidden="true">02</span>Travel<i aria-hidden="true"></i></a>
         <div class="dropdown-menu">
-          <a href="/travel/dashboard" class="dropdown-link"><span>01</span>Dashboard</a>
-          <a href="/travel/gallery" class="dropdown-link"><span>02</span>Gallery</a>
-          <a href="/travel/visa-free" class="dropdown-link"><span>03</span>Visa Free</a>
-          <a href="/travel/e-visa" class="dropdown-link"><span>04</span>E-Visa</a>
+          <a href="/travel/dashboard" class="dropdown-link"><span aria-hidden="true">01</span>Dashboard</a>
+          <a href="/travel/gallery" class="dropdown-link"><span aria-hidden="true">02</span>Gallery</a>
+          <a href="/travel/visa-free" class="dropdown-link"><span aria-hidden="true">03</span>Visa Free</a>
+          <a href="/travel/e-visa" class="dropdown-link"><span aria-hidden="true">04</span>E-Visa</a>
         </div>
       </div>
       @if (auth.isLoggedIn()) {
-        <a href="/playground/dashboard" class="nav-link"><span>03</span>Playground</a>
+        <a href="/playground/dashboard" class="nav-link"><span aria-hidden="true">03</span>Playground</a>
+        <a href="/learn/" class="nav-link"><span aria-hidden="true">04</span>Learn</a>
       }
       <!-- Nothing until the session is known, so it does not flash "Login" for a logged-in user -->
       @if (auth.isResolved()) {

@@ -1,0 +1,44 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { page, userEvent } from 'vitest/browser';
+import type { SessionDto } from '@jost/models';
+import { HeaderMobileComponent } from './header-mobile.component';
+
+// Browsers leave the decorative arrow (CSS `content: '->' / ''`) out of a
+// link's name; the locators of Vitest do not know that syntax yet and read it
+// as part of the name, so the names are matched at their end
+const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
+
+describe('HeaderMobileComponent', () => {
+  beforeEach(async () => {
+    await page.viewport(414, 896);
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  });
+
+  async function openMenu(session: SessionDto): Promise<void> {
+    const fixture = TestBed.createComponent(HeaderMobileComponent);
+    document.body.appendChild(fixture.nativeElement);
+    const http = TestBed.inject(HttpTestingController);
+    // httpResource asks once the component has rendered, not when it is created
+    const request = await vi.waitFor(() => http.expectOne('/api/auth/session'));
+    request.flush(session);
+    await fixture.whenStable();
+    await userEvent.click(page.getByRole('button', { name: 'Toggle navigation' }));
+  }
+
+  it('links to the learn app right before Logout when logged in', async () => {
+    await openMenu(LOGGED_IN);
+
+    await expect.element(page.getByRole('link', { name: /Learn$/ })).toHaveAttribute('href', '/learn/');
+    const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
+    expect(items.slice(-2).map(item => item.textContent?.trim())).toEqual(['Learn', 'Logout Me']);
+  });
+
+  it('has no Learn link when logged out', async () => {
+    await openMenu({ user: null });
+
+    await expect.element(page.getByRole('link', { name: /Login$/ })).toBeVisible();
+    expect(page.getByRole('link', { name: /Learn$/ }).elements()).toHaveLength(0);
+  });
+});
