@@ -155,6 +155,21 @@ docker-compose logs -f
 - **Playground app:** `http://jost.business/playground/`
 - **Learn app:** `https://jost.business/learn/` (login needed; installable as an app)
 
+## Deploying a new version
+
+```bash
+cd /home/projects/jost-business
+git pull
+docker compose up -d --build
+# nginx.conf is mounted, not built into an image: compose does not notice
+# when it changes. Recreate nginx so it reads the new file.
+docker compose up -d --force-recreate nginx
+docker compose ps
+```
+
+Without the last step nginx keeps its old configuration, and a new app (such
+as `/learn/`) falls through to `location /` and the about-me page.
+
 ## Useful Docker Compose Commands
 
 ```bash
