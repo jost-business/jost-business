@@ -193,6 +193,69 @@ What lives outside the images and has to be backed up:
 The learning app's rows and its audio belong together: back up `learn_data`
 together with the database, or cards point to clips that are missing.
 
+## Backup to your own computer
+
+Nothing on the server backs it up. From time to time, copy everything to your
+Windows computer by hand; then a copy lives outside the data centre.
+
+### Once
+
+1. OpenSSH client: in PowerShell, `ssh -V` prints a version. If not:
+   _Settings > System > Optional features > Add a feature > OpenSSH Client_.
+2. `ssh root@167.86.87.165` must log you in. A key saves typing the password
+   twice per backup:
+   ```powershell
+   ssh-keygen -t ed25519                     # Enter for the defaults; a passphrase is fine
+   type $HOME\.ssh\id_ed25519.pub | ssh root@167.86.87.165 "cat >> ~/.ssh/authorized_keys"
+   ```
+3. Scripts from the internet are blocked by default. Allow your own ones:
+   ```powershell
+   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+   ```
+4. The script is `tools/backup/pull-backup.ps1` in this repo. Copy it to your
+   computer (e.g. `Documents\jost-backup\`), or open it on GitHub and save it.
+   If Windows marks the downloaded file, run `Unblock-File .\pull-backup.ps1`.
+5. BitLocker on the disk it writes to: the backups hold the users' password
+   hashes, the photos and the reels' audio.
+
+### Each time
+
+```powershell
+cd $HOME\Documents\jost-backup
+.\pull-backup.ps1
+```
+
+It ends with `Done: C:\Users\<you>\Backups\jost-business\2026-12-13_2130 (12.3 MB)`.
+Each backup is one folder with `db.dump` (the database) and `files.tar.gz`
+(photos and learning audio). The newest 10 are kept; `-Keep 20` keeps more,
+`-Target D:\Backups\jost` writes elsewhere. The server's site keeps running
+meanwhile; nothing is stopped.
+
+### Restoring
+
+Replaces what is live. Only after a disaster, and test it once on purpose
+before you need it.
+
+```powershell
+$backup = "$HOME\Backups\jost-business\2026-12-13_2130"
+scp "$backup\db.dump" "$backup\files.tar.gz" root@167.86.87.165:/tmp/
+ssh root@167.86.87.165
+```
+
+On the server:
+
+```bash
+cd /home/projects/jost-business
+docker compose exec -T postgres sh -c 'pg_restore -U $POSTGRES_USER -d $POSTGRES_DB --clean --if-exists' < /tmp/db.dump
+docker compose exec -T api tar xzf - -C /data < /tmp/files.tar.gz
+docker compose restart api
+rm /tmp/db.dump /tmp/files.tar.gz
+```
+
+To only look into a backup without touching the server: `tar tzf files.tar.gz`
+lists the files (Windows 10/11 have `tar`); the database dump needs
+`pg_restore --list db.dump`, e.g. in the dev container.
+
 ## SSL Certificate Auto-Renewal (Let's Encrypt)
 
 Renewal runs while nginx keeps port 80: certbot writes the challenge file into
@@ -334,7 +397,7 @@ Already configured to prevent abuse
 
 1. Set up continuous deployment (CI/CD)
 2. Configure monitoring/alerts
-3. Set up database backups
+3. Automatic, encrypted off-site backups (today: by hand, see "Backup to your own computer")
 4. Implement logging aggregation
 5. Add database service if needed
 6. Set up email notifications
