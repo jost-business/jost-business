@@ -27,12 +27,13 @@ describe('HeaderMobileComponent', () => {
     await userEvent.click(page.getByRole('button', { name: 'Toggle navigation' }));
   }
 
-  it('links to the learn app right before Logout when logged in', async () => {
+  it('lists the learn app and its pages right before Logout when logged in', async () => {
     await openMenu(LOGGED_IN);
 
     await expect.element(page.getByRole('link', { name: /Learn$/ })).toHaveAttribute('href', '/learn/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
-    expect(items.slice(-2).map(item => item.textContent?.trim())).toEqual(['Learn', 'Logout Me']);
+    expect(items.slice(-4).map(item => item.textContent?.trim())).toEqual(['Learn', 'Review', 'Capture', 'Logout Me']);
+    await expect.element(page.getByRole('link', { name: /Capture$/ })).toHaveAttribute('href', '/learn/capture');
   });
 
   it('has no Learn link when logged out', async () => {

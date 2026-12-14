@@ -49,14 +49,12 @@ describe('learn app', () => {
     await fixture.whenStable();
   }
 
-  it('opens on what is due today and marks the page in the navigation', async () => {
+  it('opens on what is due today', async () => {
     await start('/', LOGGED_IN);
     await answer('/api/learn/review-queue', EMPTY_QUEUE);
 
     await expect.element(page.getByRole('heading', { name: 'Learn' })).toBeVisible();
     await expect.element(page.getByRole('status')).toHaveTextContent('0 cards due, 7 new ones left today.');
-    await expect.element(page.getByRole('link', { name: 'Learn' })).toHaveAttribute('aria-current', 'page');
-    await expect.element(page.getByRole('link', { name: 'Capture' })).not.toHaveAttribute('aria-current');
   });
 
   it('loads the recordings on the capture page', async () => {

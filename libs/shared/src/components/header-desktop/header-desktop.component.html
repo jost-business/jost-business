@@ -18,7 +18,13 @@
       </div>
       @if (auth.isLoggedIn()) {
         <a href="/playground/dashboard" class="nav-link"><span aria-hidden="true">03</span>Playground</a>
-        <a href="/learn/" class="nav-link"><span aria-hidden="true">04</span>Learn</a>
+        <div class="nav-item dropdown">
+          <a href="/learn/" class="nav-link dropdown-toggle"><span aria-hidden="true">04</span>Learn<i aria-hidden="true"></i></a>
+          <div class="dropdown-menu">
+            <a href="/learn/" class="dropdown-link"><span aria-hidden="true">01</span>Review</a>
+            <a href="/learn/capture" class="dropdown-link"><span aria-hidden="true">02</span>Capture</a>
+          </div>
+        </div>
       }
       <!-- Nothing until the session is known, so it does not flash "Login" for a logged-in user -->
       @if (auth.isResolved()) {

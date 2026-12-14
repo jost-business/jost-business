@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import type { SessionDto } from '@jost/models';
 import { HeaderDesktopComponent } from './header-desktop.component';
 
@@ -31,6 +31,15 @@ describe('HeaderDesktopComponent', () => {
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
     const names = items.map(item => item.textContent?.trim());
     expect(names.slice(-2)).toEqual(['04Learn', 'Logout']);
+  });
+
+  it('opens the pages of the learn app from its menu', async () => {
+    await render(LOGGED_IN);
+
+    await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
+
+    await expect.element(page.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/learn/');
+    await expect.element(page.getByRole('link', { name: 'Capture' })).toHaveAttribute('href', '/learn/capture');
   });
 
   it('has no Learn link when logged out', async () => {

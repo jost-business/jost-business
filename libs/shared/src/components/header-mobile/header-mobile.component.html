@@ -26,7 +26,13 @@
     </div>
     @if (auth.isLoggedIn()) {
       <a href="/playground/dashboard" class="nav-link" (click)="closeMenu()">Playground</a>
-      <a href="/learn/" class="nav-link" (click)="closeMenu()">Learn</a>
+      <div class="mobile-item">
+        <a href="/learn/" class="nav-link" (click)="closeMenu()">Learn</a>
+        <div class="mobile-submenu">
+          <a href="/learn/" class="nav-link" (click)="closeMenu()">Review</a>
+          <a href="/learn/capture" class="nav-link" (click)="closeMenu()">Capture</a>
+        </div>
+      </div>
     }
     @if (auth.isResolved()) {
       @if (auth.user(); as user) {
