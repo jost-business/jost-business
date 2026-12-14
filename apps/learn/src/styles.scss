@@ -1,6 +1,6 @@
+// Background and font come from the site theme (libs/shared/src/styles), as in
+// the other apps, so the site header reads the same everywhere
 body {
-  font-family: system-ui, sans-serif;
-  background: var(--jost-color-paper);
   // A learning session should not bounce or pull to refresh
   overscroll-behavior: none;
 }
