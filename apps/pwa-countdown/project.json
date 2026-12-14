@@ -27,7 +27,10 @@
             "ignore": ["trips/**"]
           }
         ],
-        "styles": ["apps/pwa-countdown/src/styles.scss"]
+        "styles": ["apps/pwa-countdown/src/styles.scss"],
+        "stylePreprocessorOptions": {
+          "includePaths": ["libs/shared/src/styles"]
+        }
       },
       "configurations": {
         "production": {

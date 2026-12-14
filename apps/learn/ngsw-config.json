@@ -14,7 +14,7 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/icons/**"]
+        "files": ["/icons/**", "/media/**"]
       }
     }
   ]

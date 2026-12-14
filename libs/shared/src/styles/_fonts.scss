@@ -1,0 +1,11 @@
+// Roboto is bundled with each app instead of loaded from Google: the build
+// needs no internet, and visitors' browsers send nothing to Google (GDPR).
+// Latin only; a browser downloads a weight only when the page uses it.
+@use '@fontsource/roboto/latin-300';
+@use '@fontsource/roboto/latin-400';
+@use '@fontsource/roboto/latin-500';
+@use '@fontsource/roboto/latin-700';
+
+body {
+  font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
