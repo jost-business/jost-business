@@ -42,4 +42,19 @@ describe('HeaderMobileComponent', () => {
     await expect.element(page.getByRole('link', { name: /Login$/ })).toBeVisible();
     expect(page.getByRole('link', { name: /Learn$/ }).elements()).toHaveLength(0);
   });
+
+  it('keeps the button that opened the menu on top of it, to close it again', async () => {
+    await openMenu(LOGGED_IN);
+    const toggle = page.getByRole('button', { name: 'Toggle navigation' }).element();
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
+    // Wait until the menu has slid in
+    await vi.waitFor(() => expect(getComputedStyle(document.querySelector('nav')!).transform).toBe('matrix(1, 0, 0, 1, 0, 0)'));
+
+    const box = toggle.getBoundingClientRect();
+    const onTop = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    expect(toggle.contains(onTop)).toBe(true);
+
+    await userEvent.click(toggle);
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
 });

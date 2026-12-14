@@ -1,6 +1,8 @@
 :host {
   --header-mint: var(--jost-color-mint);
   --header-coral: var(--jost-color-coral);
+  // The pages behind the header are light: the brand is dark to stand out
+  --header-brand: var(--jost-color-petrol-deep);
   display: block;
 }
 
@@ -17,7 +19,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: white;
+  color: var(--header-brand);
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -29,9 +31,9 @@
   width: 32px;
   height: 32px;
   place-items: center;
-  border: 1px solid rgba(184, 242, 220, 0.65);
+  border: 1.5px solid var(--header-coral);
   border-radius: 50%;
-  color: var(--header-mint);
+  color: var(--header-brand);
   font-size: 15px;
 }
 
