@@ -1,6 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { concatMap, switchMap } from 'rxjs';
+import { concatMap, distinctUntilChanged, EMPTY, filter, map, merge, switchMap, takeUntil } from 'rxjs';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { mapResponse } from '@ngrx/operators';
@@ -9,6 +9,7 @@ import { API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
 import { learnApiEvents, reviewPageEvents } from './learn-events';
 import { type LearnQueueCard, toQueueCard } from './learn-models';
+import { playClip } from './play-clip';
 
 /**
  * A card due again within this time after its review (a learning step after
@@ -57,7 +58,7 @@ export const ReviewStore = signalStore(
   })),
 
   withReducer(
-    on(reviewPageEvents.opened, () => ({ status: 'loading' as const, error: null })),
+    on(reviewPageEvents.opened, reviewPageEvents.retried, () => ({ status: 'loading' as const, error: null })),
     // A card whose rating is still being saved may come with its old state;
     // its answer decides whether it belongs in the session
     on(learnApiEvents.queueLoaded, ({ payload }, state) => ({
@@ -95,15 +96,36 @@ export const ReviewStore = signalStore(
     })),
   ),
 
-  withEventHandlers((_store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL)) => ({
+  withEventHandlers((store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL)) => ({
     // Opening the page again while loading drops the older answer
-    loadQueue$: events.on(reviewPageEvents.opened).pipe(
+    loadQueue$: events.on(reviewPageEvents.opened, reviewPageEvents.retried).pipe(
       switchMap(() =>
         http.get<LearnReviewQueueDto>(`${apiBaseUrl}/learn/review-queue`).pipe(
           mapResponse({
             next: dto => learnApiEvents.queueLoaded({ cards: dto.cards.map(card => toQueueCard(card, apiBaseUrl)), newLeftToday: dto.newLeftToday }),
             error: error => learnApiEvents.queueLoadFailed({ message: apiErrorMessage(error) }),
           }),
+        ),
+      ),
+    ),
+    // One clip at a time, and only while the page is open: the store lives
+    // on, and a rating answered after leaving must not play on another page.
+    // A card plays once when it comes up (reducers have run before handlers,
+    // so current() is already the new card); the same card staying in front
+    // does not play again by itself
+    player$: events.on(reviewPageEvents.opened).pipe(
+      switchMap(() =>
+        merge(
+          events.on(reviewPageEvents.clipPlayed).pipe(map(({ payload }) => payload.url)),
+          events.on(learnApiEvents.queueLoaded, reviewPageEvents.cardRated, learnApiEvents.cardRated, learnApiEvents.ratingFailed).pipe(
+            filter(() => store.status() === 'ready'),
+            map(() => store.current()),
+            distinctUntilChanged(),
+            map(card => card?.clipUrl ?? null),
+          ),
+        ).pipe(
+          switchMap(url => (url ? playClip(url) : EMPTY)),
+          takeUntil(events.on(reviewPageEvents.closed)),
         ),
       ),
     ),

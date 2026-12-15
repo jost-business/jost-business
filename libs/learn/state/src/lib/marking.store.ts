@@ -10,6 +10,7 @@ import { apiErrorMessage } from './api-error';
 import { learnApiEvents, markingPageEvents, sourceAudioEvents } from './learn-events';
 import type { LearnRange } from './learn-models';
 import { LearnLibraryStore } from './library.store';
+import { playClip } from './play-clip';
 
 /** 'done': the recording's sound was deleted (ADR 0008); its cards remain. */
 export type SourceAudioStatus = 'idle' | 'loading' | 'ready' | 'failed' | 'done';
@@ -183,19 +184,6 @@ export const MarkingStore = signalStore(
         if (node.loop) setBounds();
         node.start(0, startMs / 1000, node.loop ? undefined : (endMs - startMs) / 1000);
         return () => node.stop();
-      });
-
-    /** Plays a saved card's clip to its end. */
-    const playClip = (url: string): Observable<never> =>
-      new Observable<never>(subscriber => {
-        const clip = new Audio(url);
-        clip.onended = () => subscriber.complete();
-        // Refused (no sound allowed yet, file gone): there is nothing to stop
-        clip.play().catch(() => subscriber.complete());
-        return () => {
-          clip.onended = null;
-          clip.pause();
-        };
       });
 
     return {

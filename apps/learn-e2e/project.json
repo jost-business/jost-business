@@ -1,0 +1,15 @@
+{
+  "name": "learn-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/learn-e2e/src",
+  "tags": ["type:e2e", "scope:learn"],
+  "implicitDependencies": ["learn"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["tsc -p apps/learn-e2e/tsconfig.json --noEmit"]
+      }
+    }
+  }
+}

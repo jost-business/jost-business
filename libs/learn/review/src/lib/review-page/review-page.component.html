@@ -1,0 +1,48 @@
+<h1>Review</h1>
+
+@switch (store.status()) {
+  @case ('failed') {
+    <div class="message">
+      <p role="alert">{{ store.error() }}</p>
+      <button type="button" class="primary" (click)="retry()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (store.current(); as card) {
+      <p class="progress">{{ store.queue().length }} to go</p>
+      @if (store.error(); as error) {
+        <p class="error" role="alert">Your rating was not saved: {{ error }}</p>
+      }
+
+      <jost-card-face [card]="card" [revealed]="store.revealed()" (played)="dispatch.clipPlayed({ url: card.clipUrl })" />
+
+      <div class="actions">
+        @if (store.revealed()) {
+          <jost-rating-buttons [nextDue]="card.nextDue" (rated)="rate(card, $event)" />
+        } @else {
+          <button #showAnswer type="button" class="primary show" aria-keyshortcuts="Space" (click)="dispatch.answerShown()">Show answer</button>
+        }
+      </div>
+      <p class="keys">Keys: <kbd>Space</kbd> shows the answer, <kbd>1</kbd>–<kbd>4</kbd> rate it.</p>
+    } @else if (store.isSaving()) {
+      <p role="status">Saving…</p>
+    } @else if (store.reviewedCount() > 0) {
+      <div class="message">
+        <h2 #endHeading tabindex="-1">Done for today</h2>
+        <p>
+          You reviewed {{ store.reviewedCount() }} {{ store.reviewedCount() === 1 ? 'card' : 'cards' }}: {{ store.ratings()[1] }} Again,
+          {{ store.ratings()[2] }} Hard, {{ store.ratings()[3] }} Good, {{ store.ratings()[4] }} Easy.
+        </p>
+      </div>
+    } @else {
+      <div class="message">
+        <h2 #endHeading tabindex="-1">Nothing to review</h2>
+        <p>No cards are due. New ones come from words you mark in a recording.</p>
+        <a routerLink="/capture" class="primary">Capture words</a>
+      </div>
+    }
+  }
+  @default {
+    <p role="status">Loading…</p>
+  }
+}

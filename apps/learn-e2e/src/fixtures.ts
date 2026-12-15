@@ -1,0 +1,138 @@
+import { test as base, type Page, type Route } from '@playwright/test';
+import type { LearnCardDto, LearnQueueCardDto, LearnSourceDto, NewLearnCard, SessionDto } from '@jost/models';
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const at = (offset: number) => new Date(Date.now() + offset).toISOString();
+
+const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
+
+/** A mono 16-bit WAV: silence with a tone in the middle, so the waveform has something to show. */
+export function wav(seconds: number, sampleRate = 8000): Buffer {
+  const samples = Math.round(seconds * sampleRate);
+  const buffer = Buffer.alloc(44 + samples * 2);
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(36 + samples * 2, 4);
+  buffer.write('WAVEfmt ', 8);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(sampleRate * 2, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write('data', 36);
+  buffer.writeUInt32LE(samples * 2, 40);
+  for (let index = 0; index < samples; index++) {
+    const loud = index > samples / 3 && index < (2 * samples) / 3;
+    buffer.writeInt16LE(loud ? Math.round(Math.sin(index / 4) * 12_000) : 0, 44 + index * 2);
+  }
+  return buffer;
+}
+
+export function queueCard(id: string, front: string, back: string): LearnQueueCardDto {
+  return {
+    ...card(id, { sourceId: 's0', startMs: 0, endMs: 900, front, back }),
+    nextDue: { again: at(MINUTE), hard: at(6 * MINUTE), good: at(10 * MINUTE), easy: at(4 * DAY) },
+  };
+}
+
+function card(id: string, input: NewLearnCard): LearnCardDto {
+  return {
+    id,
+    language: 'darija',
+    front: input.front,
+    back: input.back,
+    usage: input.usage ?? null,
+    example: input.example ?? null,
+    sourceId: input.sourceId,
+    startMs: input.startMs,
+    endMs: input.endMs,
+    clip: `${id}-1.m4a`,
+    due: at(0),
+    status: 'new',
+    reps: 0,
+    lapses: 0,
+    lastReviewAt: null,
+    createdAt: at(0),
+  };
+}
+
+/**
+ * The learn API, kept in memory for one test: what the app saves, it reads
+ * back. Tests set the queue and look at what was sent.
+ */
+export class FakeLearnApi {
+  sources: LearnSourceDto[] = [];
+  cards: LearnCardDto[] = [];
+  queue: LearnQueueCardDto[] = [];
+  /** Fixed: the tests do not depend on the daily limit of new cards. */
+  newLeftToday = 10;
+  readonly ratings: { id: string; rating: number }[] = [];
+  readonly newCards: NewLearnCard[] = [];
+
+  async attach(page: Page): Promise<void> {
+    await page.route('**/api/learn/**', route => this.answer(route));
+  }
+
+  private async answer(route: Route): Promise<void> {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/^\/api\/learn/, '');
+    const method = request.method();
+
+    if (method === 'GET' && path === '/review-queue') return route.fulfill({ json: { cards: this.queue, newLeftToday: this.newLeftToday } });
+    if (method === 'GET' && path === '/sources') return route.fulfill({ json: this.sources });
+    if (method === 'GET' && path === '/cards') return route.fulfill({ json: this.cards });
+    if (method === 'GET' && (/^\/sources\/[^/]+\/audio$/.test(path) || path.startsWith('/clips/'))) {
+      return route.fulfill({ contentType: 'audio/wav', body: wav(3) });
+    }
+    if (method === 'POST' && path === '/sources') {
+      // The body is multipart; the title is one of its fields
+      const title = /name="title"\r\n\r\n([^\r]*)/.exec(request.postData() ?? '')?.[1] ?? 'Recording';
+      const source: LearnSourceDto = { id: 's1', title, reelUrl: null, creator: null, durationMs: 3000, createdAt: at(0), doneAt: null, cardCount: 0 };
+      this.sources = [source, ...this.sources];
+      return route.fulfill({ status: 201, json: source });
+    }
+    if (method === 'POST' && path === '/cards') {
+      const input = request.postDataJSON() as NewLearnCard;
+      this.newCards.push(input);
+      const created = card(`c${this.newCards.length}`, input);
+      this.cards = [...this.cards, created];
+      return route.fulfill({ status: 201, json: created });
+    }
+    const review = /^\/cards\/([^/]+)\/review$/.exec(path);
+    if (method === 'POST' && review) {
+      const { rating } = request.postDataJSON() as { rating: number };
+      this.ratings.push({ id: review[1], rating });
+      const rated = this.queue.find(queued => queued.id === review[1]);
+      if (!rated) return route.fulfill({ status: 404, json: { message: 'No such card' } });
+      // Every rating here puts the card days ahead, so it leaves the queue
+      this.queue = this.queue.filter(queued => queued !== rated);
+      return route.fulfill({ json: { ...rated, due: at(4 * DAY), lastReviewAt: at(0), reps: 1, status: 'review' } });
+    }
+    return route.fulfill({ status: 404, json: { message: `Not in the fake API: ${method} ${path}` } });
+  }
+}
+
+type Fixtures = { learnApi: FakeLearnApi };
+
+/**
+ * The app runs on the real dev server, logged in; the API is answered here,
+ * so the tests need no database, no ffmpeg and no login.
+ */
+export const test = base.extend<Fixtures>({
+  // Playwright reads the first parameter to see which fixtures this one needs: none
+  // eslint-disable-next-line no-empty-pattern
+  learnApi: async ({}, use) => {
+    await use(new FakeLearnApi());
+  },
+  page: async ({ page, learnApi }, use) => {
+    await page.route('**/api/auth/session', route => route.fulfill({ json: LOGGED_IN }));
+    // The site header is its own app, served by nginx in production
+    await page.route('**/components/header/**', route => route.fulfill({ contentType: 'text/javascript', body: '' }));
+    await learnApi.attach(page);
+    await use(page);
+  },
+});
+
+export { expect } from '@playwright/test';

@@ -1,0 +1,89 @@
+:host {
+  display: grid;
+  gap: var(--jost-space-4);
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+
+  &:focus-visible {
+    outline: 2px solid var(--jost-color-petrol);
+    outline-offset: 4px;
+  }
+}
+
+p {
+  margin: 0;
+}
+
+.progress,
+.keys {
+  color: var(--jost-color-ink-soft);
+}
+
+.error {
+  padding: var(--jost-space-3);
+  border-radius: var(--jost-radius-md);
+  background: color-mix(in srgb, var(--jost-color-coral) 20%, var(--jost-color-white));
+}
+
+.message {
+  display: grid;
+  gap: var(--jost-space-3);
+  justify-items: start;
+}
+
+.actions {
+  display: grid;
+}
+
+.primary {
+  display: inline-grid;
+  place-items: center;
+  min-height: 3rem;
+  padding: 0 var(--jost-space-6);
+  border: 0;
+  border-radius: var(--jost-radius-md);
+  background: var(--jost-color-petrol);
+  color: var(--jost-color-white);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--jost-color-petrol-deep);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--jost-color-coral);
+    outline-offset: 2px;
+  }
+}
+
+.show {
+  min-height: 4rem;
+}
+
+// Keys only help where there is a keyboard
+.keys {
+  font-size: 0.85rem;
+
+  @media (hover: none) {
+    display: none;
+  }
+}
+
+kbd {
+  padding: 0 var(--jost-space-1);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-sm);
+  background: var(--jost-color-white);
+  font: inherit;
+}

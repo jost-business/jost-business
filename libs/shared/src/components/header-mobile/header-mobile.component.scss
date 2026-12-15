@@ -1,3 +1,5 @@
+@use 'sass:string';
+
 :host {
   --header-mint: var(--jost-color-mint);
   --header-coral: var(--jost-color-coral);
@@ -129,7 +131,7 @@
 .nav-link::before {
   color: var(--header-coral);
   // Empty alt text: decoration, not part of the link's name
-  content: unquote("'->' / ''");
+  content: string.unquote("'->' / ''");
   font-size: 17px;
   opacity: 0;
   transition: opacity 180ms ease;

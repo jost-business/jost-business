@@ -12,6 +12,11 @@ export const reviewPageEvents = eventGroup({
   source: 'Review Page',
   events: {
     opened: type<void>(),
+    /** Loading the queue failed and the user tries again. */
+    retried: type<void>(),
+    closed: type<void>(),
+    /** The card's clip asked for again; each new card plays once by itself. */
+    clipPlayed: type<{ url: string }>(),
     answerShown: type<void>(),
     cardRated: type<{ card: LearnQueueCard; rating: LearnRating }>(),
   },

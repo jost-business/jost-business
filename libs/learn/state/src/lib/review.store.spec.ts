@@ -150,4 +150,69 @@ describe('ReviewStore', () => {
     request.flush(reviewed('a', 4 * DAY));
     expect(store.queue().map(card => card.id)).toEqual(['b']);
   });
+
+  describe('clips', () => {
+    let played: string[];
+    let paused: number;
+
+    beforeEach(() => {
+      played = [];
+      paused = 0;
+      // No real sound in tests: note what would play, and play "forever"
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+        played.push(new URL(this.src).pathname);
+        return Promise.resolve();
+      });
+      vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => void paused++);
+    });
+
+    it("plays each card's clip once when it comes up", () => {
+      openWith('a', 'b');
+      expect(played).toEqual(['/api/learn/clips/a-abcd1234.m4a']);
+
+      dispatcher.dispatch(reviewPageEvents.answerShown());
+      expect(played).toHaveLength(1);
+
+      rate(3).flush(reviewed('a', 4 * DAY));
+      expect(played).toEqual(['/api/learn/clips/a-abcd1234.m4a', '/api/learn/clips/b-abcd1234.m4a']);
+    });
+
+    it('plays the clip again when asked, ending what played before', () => {
+      openWith('a');
+
+      dispatcher.dispatch(reviewPageEvents.clipPlayed({ url: current().clipUrl }));
+
+      expect(played).toEqual(['/api/learn/clips/a-abcd1234.m4a', '/api/learn/clips/a-abcd1234.m4a']);
+      expect(paused).toBe(1);
+    });
+
+    it('does not play the card in front again when a rating saved in the background', () => {
+      openWith('a', 'b');
+      rate(1).flush(reviewed('a', MINUTE));
+
+      // a comes back at the end; b stays in front
+      expect(store.queue().map(card => card.id)).toEqual(['b', 'a']);
+      expect(played).toEqual(['/api/learn/clips/a-abcd1234.m4a', '/api/learn/clips/b-abcd1234.m4a']);
+    });
+
+    it('stops when the page closes', () => {
+      openWith('a');
+
+      dispatcher.dispatch(reviewPageEvents.closed());
+
+      expect(paused).toBe(1);
+    });
+
+    it('plays nothing after the page closed, when a rating is answered late', () => {
+      openWith('a');
+      const request = rate(1);
+      dispatcher.dispatch(reviewPageEvents.closed());
+
+      // "Again": the card comes back into the session, but the page is gone
+      request.flush(reviewed('a', MINUTE));
+
+      expect(store.current()?.id).toBe('a');
+      expect(played).toEqual(['/api/learn/clips/a-abcd1234.m4a']);
+    });
+  });
 });

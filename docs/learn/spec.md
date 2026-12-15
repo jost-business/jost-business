@@ -2,7 +2,7 @@
 
 A personal app to learn Moroccan Arabic (Darija) and later French, with cards
 built from exactly the words and sentences the user wants, and real
-pronunciation. Status: **specification draft**, nothing built yet. The
+pronunciation. Status: **slice 1 built** (online; offline is slice 2). The
 decisions below were made with the user in conversation (2026-12-12/13); the
 lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
 
@@ -39,7 +39,15 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      - Done: a recording can be marked done (ADR 0008): its sound is
        deleted to save space, title, reel link, creator and cards stay
        (migration `009`, `POST /learn/sources/:id/done`, 410 for its sound).
-   - Next: step 5, review page and `apps/learn-e2e`.
+   - Done: step 5, `libs/learn/review` at `/learn/`: the card with its clip
+     (plays once when it comes up, again with ▶), "Show answer" (Space),
+     Again / Hard / Good / Easy with when the card comes back (keys 1–4),
+     a summary when done; `card-face` and `rating-buttons` in `learn/ui`.
+     `apps/learn-e2e` runs review and capture against an in-memory fake API.
+   - The app shows the site header (`<jost-header>`), with Learn → Review /
+     Capture as a menu like Travel.
+   - Next: slice 2, offline learning; before that, a "new version" notice
+     for the service worker (`SwUpdate`).
 
 Notes from building step 1:
 

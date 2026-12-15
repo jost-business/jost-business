@@ -1,0 +1,21 @@
+<article class="face">
+  <div class="question">
+    <p class="front" lang="ary-Latn">{{ card().front }}</p>
+    <button type="button" class="play" (click)="played.emit()">
+      <span aria-hidden="true">▶</span>
+      Play
+    </button>
+  </div>
+
+  @if (revealed()) {
+    <div #answer class="answer" tabindex="-1">
+      <p class="back" lang="en">{{ card().back }}</p>
+      @if (card().usage; as usage) {
+        <p class="usage">{{ usage }}</p>
+      }
+      @if (card().example; as example) {
+        <p class="example" lang="ary-Latn">{{ example }}</p>
+      }
+    </div>
+  }
+</article>

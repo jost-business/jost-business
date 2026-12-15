@@ -48,7 +48,7 @@ describe('HeaderMobileComponent', () => {
     const toggle = page.getByRole('button', { name: 'Toggle navigation' }).element();
     await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
     // Wait until the menu has slid in
-    await vi.waitFor(() => expect(getComputedStyle(document.querySelector('nav')!).transform).toBe('matrix(1, 0, 0, 1, 0, 0)'));
+    await vi.waitFor(() => expect(getComputedStyle(page.getByRole('navigation').element()).transform).toBe('matrix(1, 0, 0, 1, 0, 0)'));
 
     const box = toggle.getBoundingClientRect();
     const onTop = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);

@@ -53,8 +53,8 @@ describe('learn app', () => {
     await start('/', LOGGED_IN);
     await answer('/api/learn/review-queue', EMPTY_QUEUE);
 
-    await expect.element(page.getByRole('heading', { name: 'Learn' })).toBeVisible();
-    await expect.element(page.getByRole('status')).toHaveTextContent('0 cards due, 7 new ones left today.');
+    await expect.element(page.getByRole('heading', { name: 'Review' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
   });
 
   it('loads the recordings on the capture page', async () => {
