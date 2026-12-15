@@ -19,6 +19,7 @@
       "@jost/models": ["libs/models/src/index.ts"],
       "@jost/learn/capture": ["libs/learn/capture/src/index.ts"],
       "@jost/learn/review": ["libs/learn/review/src/index.ts"],
+      "@jost/learn/words": ["libs/learn/words/src/index.ts"],
       "@jost/learn/state": ["libs/learn/state/src/index.ts"],
       "@jost/learn/ui": ["libs/learn/ui/src/index.ts"],
       "@jost/travel/dashboard": ["libs/travel/dashboard/src/index.ts"],

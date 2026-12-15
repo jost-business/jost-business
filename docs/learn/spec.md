@@ -59,6 +59,14 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      answer, move on or back (keys ← →, a swipe on the phone); nothing is
      sent or scheduled. The answer is always hidden first and there is no
      hands-free mode: the user's choice.
+   - Done: the label filter folds into one line, so many labels leave room
+     on a phone (2026-12-15).
+   - Done: the word list at `/learn/words` (2026-12-15), in the header menu:
+     every card in the order of its word (`GET /learn/words`, with its
+     recording and labels), to see before capturing whether a word is there
+     already. Search (word, meaning, notes, recording; case and accents
+     ignored) and the label filter run in the browser. The user decided
+     against an automatic duplicate check: looking at the list is enough.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

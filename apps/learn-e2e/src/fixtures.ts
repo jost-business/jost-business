@@ -80,6 +80,16 @@ export class FakeLearnApi {
   readonly ratings: { id: string; rating: number }[] = [];
   readonly newCards: NewLearnCard[] = [];
 
+  /** Every card with its recording and labels, in the order of its word, like GET /words. */
+  private words() {
+    return [...this.cards, ...this.queue, ...this.notDue]
+      .map(card => {
+        const from = this.sources.find(known => known.id === card.sourceId);
+        return { ...card, sourceTitle: from?.title ?? null, labelIds: from?.labelIds ?? [] };
+      })
+      .sort((a, b) => a.front.toLowerCase().localeCompare(b.front.toLowerCase()));
+  }
+
   async attach(page: Page): Promise<void> {
     await page.route('**/api/learn/**', route => this.answer(route));
   }
@@ -98,6 +108,7 @@ export class FakeLearnApi {
     if (method === 'GET' && path === '/practice') return route.fulfill({ json: { cards: labelled([...this.queue, ...this.notDue]).slice(0, 20) } });
     // Shuffled by the API; here in a fixed order, so the tests know what comes
     if (method === 'GET' && path === '/browse') return route.fulfill({ json: { cards: labelled([...this.queue, ...this.notDue]) } });
+    if (method === 'GET' && path === '/words') return route.fulfill({ json: { words: this.words() } });
     if (method === 'GET' && path === '/labels') return route.fulfill({ json: this.labels });
     if (method === 'POST' && path === '/labels') {
       const input = request.postDataJSON() as LearnLabelInput;

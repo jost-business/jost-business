@@ -1,4 +1,4 @@
-import type { LearnCardDto, LearnQueueCardDto, LearnSourceDto } from '@jost/models';
+import type { LearnCardDto, LearnQueueCardDto, LearnSourceDto, LearnWordDto } from '@jost/models';
 
 // Test data in the shape the API sends. Only imported by specs.
 
@@ -32,6 +32,10 @@ export function cardDto(id: string, overrides: Partial<LearnCardDto> = {}): Lear
 
 export function queueCardDto(id: string, overrides: Partial<LearnCardDto> = {}): LearnQueueCardDto {
   return { ...cardDto(id, overrides), nextDue: { again: at(MINUTE), hard: at(6 * MINUTE), good: at(10 * MINUTE), easy: at(4 * DAY) } };
+}
+
+export function wordDto(id: string, overrides: Partial<LearnWordDto> = {}): LearnWordDto {
+  return { ...cardDto(id), sourceTitle: 'At the café', labelIds: [], ...overrides };
 }
 
 export function sourceDto(id: string, overrides: Partial<LearnSourceDto> = {}): LearnSourceDto {

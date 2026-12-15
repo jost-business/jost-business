@@ -16,6 +16,7 @@ import type {
   LearnSourceDto,
   LearnSourceInput,
   LearnSourceLabelsRequest,
+  LearnWordDto,
   NewLearnCard,
 } from '@jost/models';
 import { AudioError, CLIPS_DIR, cutClip, deleteClipFile, deleteSourceFile, MAX_CLIP_MS, MIN_CLIP_MS, SOURCES_DIR, toSourceAudio } from '../learn/audio';
@@ -24,6 +25,7 @@ import {
   audioNameSchema,
   backSchema,
   browseSchema,
+  wordsSchema,
   CARD_COLUMNS,
   cardRoundSchema,
   cardSchema,
@@ -472,6 +474,20 @@ export default async function (fastify: FastifyInstance) {
       return { cards };
     },
   );
+
+  // Every card in the order of its word, to look through what is there
+  // already; the recording and its labels come along so the list can show
+  // and filter by them without loading the recordings too
+  fastify.get('/learn/words', { onRequest: fastify.requireUser, schema: { response: { 200: wordsSchema } } }, async request => {
+    const words = await sql<LearnWordDto[]>`
+      SELECT card.*, source.title AS "sourceTitle",
+        ARRAY(SELECT label_id FROM learn_source_labels WHERE source_id = card."sourceId" ORDER BY label_id) AS "labelIds"
+      FROM (SELECT ${cardColumns} FROM learn_cards WHERE user_id = ${userId(request)}) AS card
+      LEFT JOIN learn_sources AS source ON source.id = card."sourceId"
+      ORDER BY lower(card.front), card.front, card."createdAt"
+    `;
+    return { words };
+  });
 
   // The new state and the review log are written together or not at all
   fastify.post<{ Params: { id: string }; Body: LearnReviewRequest }>(

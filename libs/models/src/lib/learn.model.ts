@@ -107,6 +107,18 @@ export interface LearnBrowseDto {
   cards: LearnCardDto[];
 }
 
+/** A card with the recording it comes from and that recording's labels. */
+export interface LearnWordDto extends LearnCardDto {
+  /** Null once the recording is deleted. */
+  sourceTitle: string | null;
+  labelIds: number[];
+}
+
+/** GET /learn/words: every card, in the order of its word. */
+export interface LearnWordsDto {
+  words: LearnWordDto[];
+}
+
 /**
  * GET /learn/practice?labels=1,2: a round of cards to practise whether due or
  * not, picked at random. Rating them changes nothing on the server (ADR 0009).

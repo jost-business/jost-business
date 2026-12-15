@@ -1,7 +1,16 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { LearnBrowseDto, LearnCardDto, LearnLabelDto, LearnPracticeDto, LearnQueueCardDto, LearnReviewQueueDto, LearnSourceDto } from '@jost/models';
+import type {
+  LearnBrowseDto,
+  LearnCardDto,
+  LearnLabelDto,
+  LearnPracticeDto,
+  LearnQueueCardDto,
+  LearnReviewQueueDto,
+  LearnSourceDto,
+  LearnWordsDto,
+} from '@jost/models';
 import { createTestApp, makeRecording, multipart, type TestApp } from '../../test/test-app';
 
 describe('learn routes', () => {
@@ -55,6 +64,7 @@ describe('learn routes', () => {
       ['GET', '/learn/review-queue'],
       ['GET', '/learn/practice'],
       ['GET', '/learn/browse'],
+      ['GET', '/learn/words'],
       ['GET', '/learn/clips/x.m4a'],
       ['GET', '/learn/labels'],
       ['POST', '/learn/labels'],
@@ -510,6 +520,30 @@ describe('learn routes', () => {
       expect(cards).toHaveLength(21);
       expect(cards.every(card => card.sourceId === labelled.id)).toBe(true);
       expect((await test.app.inject({ url: '/learn/browse?labels=abc', headers: { cookie } })).statusCode).toBe(400);
+    });
+
+    it('lists every word in order, with its recording and labels', async () => {
+      const { cookie } = await test.login();
+      const labelled = (await upload(cookie)).json<LearnSourceDto>();
+      const gone = (await upload(cookie)).json<LearnSourceDto>();
+      const label = await createLabel(cookie, `Words ${labelled.id.slice(0, 8)}`);
+      await setLabels(cookie, labelled.id, [label.id]);
+      await createCard(cookie, labelled.id, 'Smahli');
+      await createCard(cookie, labelled.id, '3afak');
+      await createCard(cookie, gone.id, 'bzaf');
+      await test.app.inject({ method: 'DELETE', url: `/learn/sources/${gone.id}`, headers: { cookie } });
+      const someoneElse = await test.login();
+      await createCard(someoneElse.cookie, (await upload(someoneElse.cookie)).json<LearnSourceDto>().id, 'daba');
+
+      const response = await test.app.inject({ url: '/learn/words', headers: { cookie } });
+
+      expect(response.statusCode).toBe(200);
+      const words = response.json<LearnWordsDto>().words;
+      expect(words.map(word => [word.front, word.sourceTitle, word.labelIds])).toEqual([
+        ['3afak', labelled.title, [label.id]],
+        ['bzaf', null, []],
+        ['Smahli', labelled.title, [label.id]],
+      ]);
     });
 
     it('practises at most 20 cards a round', async () => {

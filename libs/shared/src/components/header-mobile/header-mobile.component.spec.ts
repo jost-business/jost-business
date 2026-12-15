@@ -32,8 +32,9 @@ describe('HeaderMobileComponent', () => {
 
     await expect.element(page.getByRole('link', { name: /Learn$/ })).toHaveAttribute('href', '/learn/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
-    expect(items.slice(-4).map(item => item.textContent?.trim())).toEqual(['Learn', 'Review', 'Capture', 'Logout Me']);
+    expect(items.slice(-5).map(item => item.textContent?.trim())).toEqual(['Learn', 'Review', 'Capture', 'Words', 'Logout Me']);
     await expect.element(page.getByRole('link', { name: /Capture$/ })).toHaveAttribute('href', '/learn/capture');
+    await expect.element(page.getByRole('link', { name: /Words$/ })).toHaveAttribute('href', '/learn/words');
   });
 
   it('has no Learn link when logged out', async () => {

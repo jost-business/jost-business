@@ -1,0 +1,31 @@
+<ul class="list">
+  @for (word of words(); track word.id) {
+    <li class="item">
+      <button type="button" class="play" (click)="played.emit({ url: word.clipUrl })">
+        <span aria-hidden="true">▶</span><span class="visually-hidden">Play {{ word.front }}</span>
+      </button>
+      <div class="text">
+        <span class="front" lang="ary-Latn">{{ word.front }}</span>
+        <span class="back" lang="en">{{ word.back }}</span>
+        @if (word.usage) {
+          <span class="note">{{ word.usage }}</span>
+        }
+        @if (word.example) {
+          <span class="note" lang="ary-Latn">{{ word.example }}</span>
+        }
+        <span class="from">
+          @if (word.sourceId && word.sourceTitle) {
+            <a [routerLink]="['/capture', word.sourceId]">{{ word.sourceTitle }}</a>
+          } @else {
+            Recording deleted
+          }
+          @for (id of word.labelIds; track id) {
+            @if (labelById().get(id); as label) {
+              <jost-label-chip [label]="label" />
+            }
+          }
+        </span>
+      </div>
+    </li>
+  }
+</ul>

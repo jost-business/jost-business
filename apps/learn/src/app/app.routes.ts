@@ -20,6 +20,12 @@ export const LEARN_ROUTES: Route[] = [
     loadComponent: () => import('@jost/learn/review').then(m => m.BrowsePageComponent),
   },
   {
+    path: 'words',
+    canMatch: [authGuard],
+    title: 'Words · Learn',
+    loadComponent: () => import('@jost/learn/words').then(m => m.WordsPageComponent),
+  },
+  {
     path: 'capture',
     canMatch: [authGuard],
     title: 'Capture · Learn',

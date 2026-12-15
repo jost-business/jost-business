@@ -40,6 +40,7 @@ describe('HeaderDesktopComponent', () => {
 
     await expect.element(page.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/learn/');
     await expect.element(page.getByRole('link', { name: 'Capture' })).toHaveAttribute('href', '/learn/capture');
+    await expect.element(page.getByRole('link', { name: 'Words' })).toHaveAttribute('href', '/learn/words');
   });
 
   it('has no Learn link when logged out', async () => {

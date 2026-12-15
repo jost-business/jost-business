@@ -97,6 +97,26 @@ export const browseSchema = {
   },
 } as const;
 
+/** GET /learn/words: every card with where it comes from, to look through. */
+export const wordsSchema = {
+  type: 'object',
+  required: ['words'],
+  properties: {
+    words: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: [...Object.keys(cardProperties), 'sourceTitle', 'labelIds'],
+        properties: {
+          ...cardProperties,
+          sourceTitle: { type: ['string', 'null'] },
+          labelIds: { type: 'array', items: { type: 'integer' } },
+        },
+      },
+    },
+  },
+} as const;
+
 /**
  * The label colours, as libs/models has them (LEARN_LABEL_COLORS) and the
  * database checks them (010_learn_labels.sql). A copy: the API is not bundled

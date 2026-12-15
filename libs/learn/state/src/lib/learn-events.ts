@@ -1,7 +1,7 @@
 import { type } from '@ngrx/signals';
 import { eventGroup } from '@ngrx/signals/events';
 import type { LearnCardPatch, LearnLabelDto, LearnLabelInput, LearnRating, LearnSourceInput, NewLearnCard } from '@jost/models';
-import type { LearnCard, LearnQueueCard, LearnRange, LearnSource, NewLearnSource } from './learn-models';
+import type { LearnCard, LearnQueueCard, LearnRange, LearnSource, LearnWord, NewLearnSource } from './learn-models';
 
 // Events say what happened, from the view of where it happened, in the past
 // tense (ADR 0006). Pages dispatch what the user did; the stores' handlers
@@ -121,6 +121,31 @@ export const sourceAudioEvents = eventGroup({
   },
 });
 
+/** What the user does on the list of all words. */
+export const wordsPageEvents = eventGroup({
+  source: 'Words Page',
+  events: {
+    /** With the labels from the page's address; none for all words. */
+    opened: type<{ labelIds: number[] }>(),
+    labelsFiltered: type<{ labelIds: number[] }>(),
+    /** What the search field holds now; empty for no search. */
+    searched: type<{ query: string }>(),
+    /** Loading the words failed and the user tries again. */
+    retried: type<void>(),
+    closed: type<void>(),
+    clipPlayed: type<{ url: string }>(),
+  },
+});
+
+/** What the words list decides by itself. */
+export const wordsStoreEvents = eventGroup({
+  source: 'Words Store',
+  events: {
+    /** Labels from the address that do not exist (any more) were taken out of the filter. */
+    unknownLabelsDropped: type<{ labelIds: number[] }>(),
+  },
+});
+
 /** What the browser's tab recording reports. */
 export const tabRecorderEvents = eventGroup({
   source: 'Tab Recorder',
@@ -150,6 +175,8 @@ export const learnApiEvents = eventGroup({
     practiceLoaded: type<{ cards: LearnQueueCard[] }>(),
     browseLoaded: type<{ cards: LearnCard[] }>(),
     browseLoadFailed: type<{ message: string }>(),
+    wordsLoaded: type<{ words: LearnWord[] }>(),
+    wordsLoadFailed: type<{ message: string }>(),
     queueLoadFailed: type<{ message: string }>(),
     cardRated: type<{ card: LearnQueueCard; rating: LearnRating }>(),
     ratingFailed: type<{ card: LearnQueueCard; rating: LearnRating; message: string }>(),

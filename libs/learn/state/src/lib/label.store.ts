@@ -7,7 +7,7 @@ import { mapResponse } from '@ngrx/operators';
 import type { LearnLabelDto } from '@jost/models';
 import { API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
-import { browsePageEvents, capturePageEvents, learnApiEvents, reviewPageEvents } from './learn-events';
+import { browsePageEvents, capturePageEvents, learnApiEvents, reviewPageEvents, wordsPageEvents } from './learn-events';
 
 export type LabelsStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -33,7 +33,7 @@ export const LabelStore = signalStore(
 
   withReducer(
     // Loaded once; a page opened again finds them there
-    on(capturePageEvents.opened, reviewPageEvents.opened, browsePageEvents.opened, (_event, state) =>
+    on(capturePageEvents.opened, reviewPageEvents.opened, browsePageEvents.opened, wordsPageEvents.opened, (_event, state) =>
       state.status === 'ready' || state.status === 'loading' ? {} : { status: 'loading' as const, error: null },
     ),
     on(learnApiEvents.labelsLoaded, ({ payload }) => ({ status: 'ready' as const, labels: payload.labels })),
@@ -73,7 +73,7 @@ export const LabelStore = signalStore(
 
     return {
       // The reducer moved to 'loading' only when the labels were not there yet
-      load$: events.on(capturePageEvents.opened, reviewPageEvents.opened, browsePageEvents.opened).pipe(
+      load$: events.on(capturePageEvents.opened, reviewPageEvents.opened, browsePageEvents.opened, wordsPageEvents.opened).pipe(
         filter(() => store.status() === 'loading'),
         switchMap(() =>
           http.get<LearnLabelDto[]>(api).pipe(
