@@ -14,6 +14,11 @@
   padding: var(--jost-space-6) var(--jost-space-4) calc(var(--jost-space-6) + env(safe-area-inset-bottom));
 }
 
+// About as high as the notice when it wraps on a narrow phone
+.content.under-notice {
+  padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+}
+
 .update {
   position: fixed;
   right: var(--jost-space-4);

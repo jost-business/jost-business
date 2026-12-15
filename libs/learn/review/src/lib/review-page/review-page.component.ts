@@ -23,6 +23,7 @@ export class ReviewPageComponent {
   protected readonly store = inject(ReviewStore);
   protected readonly dispatch = injectDispatch(reviewPageEvents);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly showAnswer = viewChild<ElementRef<HTMLButtonElement>>('showAnswer');
   private readonly endHeading = viewChild<ElementRef<HTMLElement>>('endHeading');
   /** Set once the user moved the session on; the page does not grab the focus when it opens. */
@@ -53,6 +54,8 @@ export class ReviewPageComponent {
 
   protected onKey(event: KeyboardEvent): void {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || isTyping(event.target)) return;
+    // Keys on the rest of the site (header, the update notice) are theirs
+    if (event.target instanceof Node && event.target !== this.host.nativeElement.ownerDocument.body && !this.host.nativeElement.contains(event.target)) return;
     const card = this.store.current();
     if (!card) return;
 

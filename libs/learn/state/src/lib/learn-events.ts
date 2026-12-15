@@ -125,6 +125,14 @@ export const serviceWorkerEvents = eventGroup({
   },
 });
 
+/** What the browser tells about the page. */
+export const documentEvents = eventGroup({
+  source: 'Document',
+  events: {
+    becameVisible: type<void>(),
+  },
+});
+
 /** What the user does with the notice about a new version. */
 export const updateNoticeEvents = eventGroup({
   source: 'Update Notice',

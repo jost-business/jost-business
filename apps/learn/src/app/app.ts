@@ -1,4 +1,4 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
 import { AppUpdateStore, updateNoticeEvents } from '@jost/learn/state';
@@ -13,13 +13,6 @@ import { UpdateNoticeComponent } from '@jost/learn/ui';
   styleUrl: './app.scss',
 })
 export class App {
-  private readonly update = inject(AppUpdateStore);
+  protected readonly update = inject(AppUpdateStore);
   protected readonly dispatch = injectDispatch(updateNoticeEvents);
-
-  /** What the notice says, if anything: a broken version cannot be put off. */
-  protected readonly notice = computed<'ready' | 'broken' | null>(() => {
-    const status = this.update.status();
-    if (status === 'broken') return 'broken';
-    return status === 'ready' && !this.update.dismissed() ? 'ready' : null;
-  });
 }

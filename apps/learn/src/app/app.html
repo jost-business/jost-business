@@ -1,13 +1,14 @@
 <!-- The site header, a web element that index.html loads from /components/header/ -->
 <jost-header></jost-header>
 
-<main class="content">
+<!-- Room at the bottom while the notice lies over it -->
+<main class="content" [class.under-notice]="update.notice()">
   <router-outlet />
 </main>
 
 <!-- Always there, so screen readers announce the notice when it appears -->
 <div class="update" role="status">
-  @if (notice(); as kind) {
+  @if (update.notice(); as kind) {
   <jost-update-notice [kind]="kind" (reloaded)="dispatch.reloadChosen()" (dismissed)="dispatch.dismissed()" />
   }
 </div>

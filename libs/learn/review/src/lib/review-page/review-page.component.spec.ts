@@ -111,6 +111,19 @@ describe('ReviewPageComponent', () => {
     expect(play.mock.calls.length).toBe(plays);
   });
 
+  it('leaves Space to buttons elsewhere on the site, like the update notice', async () => {
+    await open({ cards: [SHUKRAN], newLeftToday: 9 });
+    const elsewhere = document.createElement('button');
+    elsewhere.textContent = 'Reload';
+    document.body.append(elsewhere);
+    elsewhere.focus();
+
+    await userEvent.keyboard(' ');
+
+    expect(page.getByText('Thank you').elements()).toHaveLength(0);
+    elsewhere.remove();
+  });
+
   it('ignores rating keys before the answer is shown', async () => {
     await open({ cards: [SHUKRAN], newLeftToday: 9 });
 
