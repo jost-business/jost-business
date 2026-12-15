@@ -20,6 +20,8 @@ export interface CardFaceItem {
 export class CardFaceComponent {
   readonly card = input.required<CardFaceItem>();
   readonly revealed = input(false);
+  /** The page's key for playing again, named on the button for assistive tech. */
+  readonly playKeys = input<string | null>(null);
 
   readonly played = output<void>();
 

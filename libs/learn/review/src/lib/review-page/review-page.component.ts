@@ -10,7 +10,7 @@ const RATING_KEYS: Record<string, LearnRating> = { '1': 1, '2': 2, '3': 3, '4': 
 /**
  * A learning session (ADR 0006: everything the user does is an event): the
  * card with its clip, then its meaning, then how well it was known. With the
- * keyboard: Space shows the answer, 1–4 rate it.
+ * keyboard: Space plays the clip again, 5 shows the answer, 1–4 rate it.
  */
 @Component({
   selector: 'jost-review-page',
@@ -59,10 +59,14 @@ export class ReviewPageComponent {
     const card = this.store.current();
     if (!card) return;
 
-    if (event.key === ' ' && !this.store.revealed()) {
-      // "Show answer" handles Space itself, as a click; any other button
-      // (Play, after listening) would only do its own thing again
-      if (event.target === this.showAnswer()?.nativeElement) return;
+    if (event.key === ' ') {
+      // A focused button handles Space itself, as a click
+      if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) return;
+      event.preventDefault();
+      this.dispatch.clipPlayed({ url: card.clipUrl });
+      return;
+    }
+    if (event.key === '5' && !this.store.revealed()) {
       event.preventDefault();
       this.dispatch.answerShown();
       return;

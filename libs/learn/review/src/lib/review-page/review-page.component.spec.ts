@@ -63,7 +63,7 @@ describe('ReviewPageComponent', () => {
     request.flush({ ...card, due: at(4 * DAY), lastReviewAt: at(0), reps: 1, status: 'review' });
   }
 
-  it('goes through the cards with the keyboard: Space shows the answer, a digit rates it', async () => {
+  it('goes through the cards with the keyboard: 5 shows the answer, a digit rates it', async () => {
     await open({ cards: [SHUKRAN, BZAF], newLeftToday: 8 });
 
     await expect.element(page.getByText('shukran')).toBeVisible();
@@ -71,7 +71,7 @@ describe('ReviewPageComponent', () => {
     // Opening the page leaves the focus where it was; the keys work anyway
     await expect.element(page.getByRole('button', { name: 'Show answer' })).not.toHaveFocus();
 
-    await userEvent.keyboard(' ');
+    await userEvent.keyboard('5');
     await expect.element(page.getByText('Thank you')).toBeVisible();
     await expect.element(page.getByRole('button', { name: 'Good 10 min' })).toBeVisible();
 
@@ -99,12 +99,28 @@ describe('ReviewPageComponent', () => {
     await expect.element(page.getByText('You reviewed 1 card: 0 Again, 0 Hard, 0 Good, 1 Easy.')).toBeVisible();
   });
 
-  it('shows the answer with Space after listening with the play button', async () => {
+  it('plays the clip again with Space, before and after the answer', async () => {
     await open({ cards: [SHUKRAN], newLeftToday: 9 });
     const play = vi.mocked(HTMLMediaElement.prototype.play);
-
-    await userEvent.click(page.getByRole('button', { name: 'Play' }));
     const plays = play.mock.calls.length;
+
+    await userEvent.keyboard(' ');
+    expect(play.mock.calls.length).toBe(plays + 1);
+    await expect.element(page.getByRole('button', { name: 'Show answer' })).toBeVisible();
+
+    await userEvent.keyboard('5');
+    await expect.element(page.getByText('Thank you')).toBeVisible();
+    // The answer has the focus now, not a button
+    await userEvent.keyboard(' ');
+    expect(play.mock.calls.length).toBe(plays + 2);
+  });
+
+  it('leaves Space on a focused button to that button', async () => {
+    await open({ cards: [SHUKRAN], newLeftToday: 9 });
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    const plays = play.mock.calls.length;
+
+    page.getByRole('button', { name: 'Show answer' }).element().focus();
     await userEvent.keyboard(' ');
 
     await expect.element(page.getByText('Thank you')).toBeVisible();
@@ -118,9 +134,11 @@ describe('ReviewPageComponent', () => {
     document.body.append(elsewhere);
     elsewhere.focus();
 
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    const plays = play.mock.calls.length;
     await userEvent.keyboard(' ');
 
-    expect(page.getByText('Thank you').elements()).toHaveLength(0);
+    expect(play.mock.calls.length).toBe(plays);
     elsewhere.remove();
   });
 
@@ -136,7 +154,7 @@ describe('ReviewPageComponent', () => {
   it('brings a card back and says so when its rating was not saved', async () => {
     await open({ cards: [SHUKRAN], newLeftToday: 9 });
 
-    await userEvent.keyboard(' ');
+    await userEvent.keyboard('5');
     await userEvent.keyboard('1');
     http.expectOne('/api/learn/cards/a/review').flush({ message: 'The database is away' }, { status: 503, statusText: 'Service Unavailable' });
 

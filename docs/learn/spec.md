@@ -40,7 +40,7 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
        deleted to save space, title, reel link, creator and cards stay
        (migration `009`, `POST /learn/sources/:id/done`, 410 for its sound).
    - Done: step 5, `libs/learn/review` at `/learn/`: the card with its clip
-     (plays once when it comes up, again with ▶), "Show answer" (Space),
+     (plays once when it comes up, again with ▶ or Space), "Show answer" (key 5),
      Again / Hard / Good / Easy with when the card comes back (keys 1–4),
      a summary when done; `card-face` and `rating-buttons` in `learn/ui`.
      `apps/learn-e2e` runs review and capture against an in-memory fake API.
@@ -160,7 +160,7 @@ source ≤ 10 min, clip 0.2–15 s.
 **Frontend**: `apps/learn` (port 3011, base href `/learn/`, nginx location,
 compose service on 127.0.0.1); libs under `libs/learn/` with a new
 `scope:learn`: `state` (LearnStore), `review` (session: card with ▶, show
-answer, rate; keys Space and 1–4), `capture` (sources, record tab or upload,
+answer, rate; keys Space to play again, 5 for the answer, 1–4 to rate), `capture` (sources, record tab or upload,
 marking view, card list), `ui` (waveform with draggable and keyboard-movable
 handles, play button, card face, rating buttons). Range preview with
 `AudioBufferSourceNode.start(0, offset, duration)` for exact playback.

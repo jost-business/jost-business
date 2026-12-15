@@ -1,7 +1,7 @@
 <article class="face">
   <div class="question">
     <p class="front" lang="ary-Latn">{{ card().front }}</p>
-    <button type="button" class="play" (click)="played.emit()">
+    <button type="button" class="play" [attr.aria-keyshortcuts]="playKeys()" (click)="played.emit()">
       <span aria-hidden="true">▶</span>
       Play
     </button>

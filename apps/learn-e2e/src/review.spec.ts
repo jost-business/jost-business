@@ -8,12 +8,12 @@ test.describe('reviewing cards', () => {
     await expect(page.getByText('shukran')).toBeVisible();
     await expect(page.getByText('2 to go')).toBeVisible();
 
-    await page.keyboard.press('Space');
+    await page.keyboard.press('5');
     await expect(page.getByText('Thank you')).toBeVisible();
     await page.keyboard.press('3');
 
     await expect(page.getByText('bzaf')).toBeVisible();
-    await page.keyboard.press('Space');
+    await page.keyboard.press('5');
     await expect(page.getByText('A lot')).toBeVisible();
     await page.keyboard.press('1');
 

@@ -1,4 +1,5 @@
-<h1>Review</h1>
+<!-- The page's name for screen readers; on screen the card speaks for itself -->
+<h1 class="visually-hidden">Review</h1>
 
 @switch (store.status()) {
   @case ('failed') {
@@ -14,16 +15,16 @@
         <p class="error" role="alert">Your rating was not saved: {{ error }}</p>
       }
 
-      <jost-card-face [card]="card" [revealed]="store.revealed()" (played)="dispatch.clipPlayed({ url: card.clipUrl })" />
+      <jost-card-face [card]="card" [revealed]="store.revealed()" playKeys="Space" (played)="dispatch.clipPlayed({ url: card.clipUrl })" />
 
       <div class="actions">
         @if (store.revealed()) {
           <jost-rating-buttons [nextDue]="card.nextDue" (rated)="rate(card, $event)" />
         } @else {
-          <button #showAnswer type="button" class="primary show" aria-keyshortcuts="Space" (click)="dispatch.answerShown()">Show answer</button>
+          <button #showAnswer type="button" class="primary show" aria-keyshortcuts="5" (click)="dispatch.answerShown()">Show answer</button>
         }
       </div>
-      <p class="keys">Keys: <kbd>Space</kbd> shows the answer, <kbd>1</kbd>–<kbd>4</kbd> rate it.</p>
+      <p class="keys">Keys: <kbd>Space</kbd> plays the clip again, <kbd>5</kbd> shows the answer, <kbd>1</kbd>–<kbd>4</kbd> rate it.</p>
     } @else if (store.isSaving()) {
       <p role="status">Saving…</p>
     } @else if (store.reviewedCount() > 0) {
