@@ -1,8 +1,15 @@
-<div class="chips" role="group" [attr.aria-label]="groupLabel()">
-  <button type="button" class="chip all" [attr.aria-pressed]="selected().length === 0" (click)="changed.emit([])">All</button>
-  @for (label of labels(); track label.id) {
-    <button type="button" class="chip" [attr.data-color]="label.color" [attr.aria-pressed]="selected().includes(label.id)" (click)="toggle(label.id)">
-      {{ label.name }}
-    </button>
-  }
-</div>
+<!-- Closed it takes one line, so a phone keeps the card in view -->
+<details>
+  <summary>
+    <span class="title">{{ groupLabel() }}:</span>
+    <span class="choice">{{ choice() }}</span>
+  </summary>
+  <div class="chips" role="group" [attr.aria-label]="groupLabel()">
+    <button type="button" class="chip all" [attr.aria-pressed]="selected().length === 0" (click)="changed.emit([])">All</button>
+    @for (label of labels(); track label.id) {
+      <button type="button" class="chip" [attr.data-color]="label.color" [attr.aria-pressed]="selected().includes(label.id)" (click)="toggle(label.id)">
+        {{ label.name }}
+      </button>
+    }
+  </div>
+</details>

@@ -44,6 +44,7 @@ test.describe('labels and practice', () => {
     await page.goto('/');
     await expect(page.getByText('2 to go')).toBeVisible();
 
+    await page.getByText(/^Labels to learn:/).click();
     await page.getByRole('group', { name: 'Labels to learn' }).getByRole('button', { name: 'Shopping & souk' }).click();
 
     await expect(page.getByText('bshhal')).toBeVisible();
@@ -52,7 +53,7 @@ test.describe('labels and practice', () => {
 
     await page.reload();
     await expect(page.getByText('bshhal')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Shopping & souk' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText(/^Labels to learn:\s*Shopping & souk$/)).toBeVisible();
   });
 
   test('practises cards that are not due, without touching the schedule', async ({ page, learnApi }) => {

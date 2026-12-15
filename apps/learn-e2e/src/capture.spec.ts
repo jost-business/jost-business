@@ -49,6 +49,7 @@ test.describe('capturing words', () => {
     await expect(dialog).toBeHidden();
     expect(learnApi.sources.find(known => known.id === 'cafe')?.labelIds).toEqual([4]);
 
+    await page.getByText(/^Show recordings with the labels:/).click();
     await page.getByRole('group', { name: 'Show recordings with the labels' }).getByRole('button', { name: 'Animals' }).click();
     await expect(page.getByRole('heading', { name: 'At the café' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'In the kitchen' })).toBeHidden();

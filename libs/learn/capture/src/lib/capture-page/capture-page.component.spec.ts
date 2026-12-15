@@ -158,6 +158,7 @@ describe('CapturePageComponent', () => {
     it('shows only the recordings with the labels chosen', async () => {
       await open([SOURCE, MARKET]);
 
+      await userEvent.click(page.getByText(/^Show recordings with the labels:/));
       await userEvent.click(page.getByRole('group', { name: 'Show recordings with the labels' }).getByRole('button', { name: 'Shopping & souk' }));
 
       await expect.element(page.getByRole('heading', { name: 'At the souk' })).toBeVisible();
@@ -167,6 +168,7 @@ describe('CapturePageComponent', () => {
     it('says when no recording has the labels chosen', async () => {
       await open([SOURCE]);
 
+      await userEvent.click(page.getByText(/^Show recordings with the labels:/));
       await userEvent.click(page.getByRole('button', { name: 'Shopping & souk' }));
 
       await expect.element(page.getByText('No recordings have these labels.')).toBeVisible();

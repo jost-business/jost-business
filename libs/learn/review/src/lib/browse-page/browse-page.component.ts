@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
 import { browsePageEvents, BrowseStore, LabelStore } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent } from '@jost/learn/ui';
-import { isTyping, labelIdsFrom } from '../keys';
+import { handlesSpace, isTyping, labelIdsFrom } from '../keys';
 
 /** A swipe moves on or back once the finger went this far sideways (CSS pixels). */
 const SWIPE = 50;
@@ -112,8 +112,7 @@ export class BrowsePageComponent {
       event.preventDefault();
       this.back();
     } else if (event.key === ' ' && card) {
-      // A focused button handles Space itself, as a click
-      if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) return;
+      if (handlesSpace(event.target)) return;
       event.preventDefault();
       this.dispatch.clipPlayed({ url: card.clipUrl });
     } else if (event.key === '5' && card && !this.store.revealed()) {

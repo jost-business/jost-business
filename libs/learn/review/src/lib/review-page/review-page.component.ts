@@ -4,7 +4,7 @@ import { injectDispatch } from '@ngrx/signals/events';
 import type { LearnRating } from '@jost/models';
 import { LabelStore, type LearnQueueCard, ReviewStore, reviewPageEvents } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent, RatingButtonsComponent } from '@jost/learn/ui';
-import { isTyping, labelIdsFrom } from '../keys';
+import { handlesSpace, isTyping, labelIdsFrom } from '../keys';
 
 const RATING_KEYS: Record<string, LearnRating> = { '1': 1, '2': 2, '3': 3, '4': 4 };
 
@@ -83,8 +83,7 @@ export class ReviewPageComponent {
     if (!card) return;
 
     if (event.key === ' ') {
-      // A focused button handles Space itself, as a click
-      if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) return;
+      if (handlesSpace(event.target)) return;
       event.preventDefault();
       this.dispatch.clipPlayed({ url: card.clipUrl });
       return;

@@ -87,6 +87,22 @@ describe('BrowsePageComponent', () => {
     http.expectNone(req => req.url.includes('/review'));
   });
 
+  it('leaves Space on the label filter to open it', async () => {
+    await open([SHUKRAN]);
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    const plays = play.mock.calls.length;
+
+    page
+      .getByText(/^Labels to browse:/)
+      .element()
+      .closest('summary')
+      ?.focus();
+    await userEvent.keyboard(' ');
+
+    await expect.element(page.getByRole('group', { name: 'Labels to browse' })).toBeVisible();
+    expect(play.mock.calls.length).toBe(plays);
+  });
+
   it('plays the clip again with Space after the answer, staying on the card', async () => {
     await open([SHUKRAN, BZAF]);
     const play = vi.mocked(HTMLMediaElement.prototype.play);
@@ -158,6 +174,7 @@ describe('BrowsePageComponent', () => {
     expect(request.request.params.get('labels')).toBe('3');
     await expect.element(page.getByRole('link', { name: 'Back to review' })).toHaveAttribute('href', '/?labels=3');
 
+    await userEvent.click(page.getByText(/^Labels to browse:/));
     await userEvent.click(page.getByRole('group', { name: 'Labels to browse' }).getByRole('button', { name: 'Shopping & souk' }));
     const filtered = http.expectOne(req => req.url === '/api/learn/browse');
     expect(filtered.request.params.get('labels')).toBe('2,3');
@@ -189,6 +206,7 @@ describe('BrowsePageComponent', () => {
     http.expectOne('/api/learn/browse').flush({ cards: [] });
     await expect.element(page.getByRole('heading', { name: 'No cards to browse' })).toHaveFocus();
 
+    await userEvent.click(page.getByText(/^Labels to browse:/));
     await userEvent.click(page.getByRole('button', { name: 'Food & drink' }));
     http.expectOne(req => req.url === '/api/learn/browse').flush({ cards: [SHUKRAN] });
     await expect.element(page.getByText('shukran')).toBeVisible();

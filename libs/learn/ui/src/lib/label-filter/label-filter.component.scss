@@ -1,5 +1,62 @@
 @use '../label-colors';
 
+summary {
+  display: flex;
+  gap: var(--jost-space-2);
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--jost-space-1) var(--jost-space-3);
+  border: 1px solid var(--jost-color-border);
+  border-radius: 999px;
+  background: var(--jost-color-white);
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  // A chevron drawn with borders, turned up while open
+  &::after {
+    content: '';
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-left: auto;
+    border: solid currentcolor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-0.15rem) rotate(45deg);
+    transition: transform 0.15s;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--jost-color-petrol);
+    outline-offset: 2px;
+  }
+}
+
+details[open] summary {
+  margin-bottom: var(--jost-space-3);
+
+  &::after {
+    transform: translateY(0.15rem) rotate(-135deg);
+  }
+}
+
+.title {
+  flex: none;
+  font-weight: 500;
+}
+
+// One line however many are chosen; the open panel shows them all
+.choice {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--jost-color-ink-soft);
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

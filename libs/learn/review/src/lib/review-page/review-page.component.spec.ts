@@ -137,6 +137,22 @@ describe('ReviewPageComponent', () => {
     expect(play.mock.calls.length).toBe(plays);
   });
 
+  it('leaves Space on the label filter to open it', async () => {
+    await open({ cards: [SHUKRAN] });
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    const plays = play.mock.calls.length;
+
+    page
+      .getByText(/^Labels to learn:/)
+      .element()
+      .closest('summary')
+      ?.focus();
+    await userEvent.keyboard(' ');
+
+    await expect.element(page.getByRole('group', { name: 'Labels to learn' })).toBeVisible();
+    expect(play.mock.calls.length).toBe(plays);
+  });
+
   it('leaves Space to buttons elsewhere on the site, like the update notice', async () => {
     await open({ cards: [SHUKRAN] });
     const elsewhere = document.createElement('button');
@@ -211,6 +227,8 @@ describe('ReviewPageComponent', () => {
       request.flush({ cards: [SHUKRAN] });
       await fixture.whenStable();
 
+      await expect.element(page.getByText(/^Labels to learn:\s*Food & drink$/)).toBeVisible();
+      await userEvent.click(page.getByText(/^Labels to learn:/));
       const filter = page.getByRole('group', { name: 'Labels to learn' });
       await expect.element(filter.getByRole('button', { name: 'Food & drink' })).toHaveAttribute('aria-pressed', 'true');
       await expect.element(filter.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
@@ -228,7 +246,7 @@ describe('ReviewPageComponent', () => {
 
       await expect.element(page.getByRole('heading', { name: 'Done with these labels' })).not.toBeInTheDocument();
       await expect.element(page.getByText('No cards are due with these labels.', { exact: false })).toBeVisible();
-      await expect.element(page.getByRole('button', { name: 'Food & drink' })).toHaveAttribute('aria-pressed', 'true');
+      await expect.element(page.getByText(/^Labels to learn:\s*Food & drink$/)).toBeVisible();
       await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?labels=3'));
     });
 
@@ -258,6 +276,7 @@ describe('ReviewPageComponent', () => {
     it('loads the cards of the labels chosen, the keyboard staying on the filter', async () => {
       await open({ cards: [SHUKRAN] });
 
+      await userEvent.click(page.getByText(/^Labels to learn:/));
       await userEvent.click(page.getByRole('button', { name: 'Shopping & souk' }));
       const request = http.expectOne(req => req.url === '/api/learn/review-queue');
       expect(request.request.params.get('labels')).toBe('2');

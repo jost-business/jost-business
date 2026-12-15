@@ -19,8 +19,27 @@ describe('LabelFilterComponent', () => {
     return changed;
   }
 
+  it('folds the labels away behind a line naming the choice', async () => {
+    render([2, 3]);
+
+    const summary = page.getByText(/^Show labels:\s*Food & drink, Shopping & souk$/);
+    await expect.element(summary).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'All' })).not.toBeInTheDocument();
+
+    await userEvent.click(summary);
+    await expect.element(page.getByRole('group', { name: 'Show labels' }).getByRole('button', { name: 'All' })).toBeVisible();
+  });
+
+  it('says when the labels chosen are not there any more', async () => {
+    render([99]);
+
+    await expect.element(page.getByText(/^Show labels:\s*Unknown labels$/)).toBeVisible();
+  });
+
   it('shows all when nothing is chosen', async () => {
     render([]);
+    await expect.element(page.getByText(/^Show labels:\s*All$/)).toBeVisible();
+    await userEvent.click(page.getByText('Show labels:'));
 
     const group = page.getByRole('group', { name: 'Show labels' });
     await expect.element(group.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
@@ -29,6 +48,7 @@ describe('LabelFilterComponent', () => {
 
   it('adds and takes away labels, in id order', async () => {
     const changed = render([3]);
+    await userEvent.click(page.getByText('Show labels:'));
     await expect.element(page.getByRole('button', { name: 'Food & drink' })).toHaveAttribute('aria-pressed', 'true');
     await expect.element(page.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
 
@@ -40,6 +60,7 @@ describe('LabelFilterComponent', () => {
 
   it('clears the choice with All', async () => {
     const changed = render([2, 3]);
+    await userEvent.click(page.getByText('Show labels:'));
 
     await userEvent.click(page.getByRole('button', { name: 'All' }));
 
