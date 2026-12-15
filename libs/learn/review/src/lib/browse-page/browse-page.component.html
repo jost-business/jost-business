@@ -1,0 +1,62 @@
+<h1 class="visually-hidden">Browse</h1>
+
+@if (labels.status() === 'failed') {
+  <p class="error">The labels could not be loaded: {{ labels.error() }}</p>
+} @else if (labels.labels().length > 0) {
+  <jost-label-filter
+    groupLabel="Labels to browse"
+    [labels]="labels.labels()"
+    [selected]="store.labelIds()"
+    (changed)="dispatch.labelsFiltered({ labelIds: $event })"
+  />
+}
+<p class="note">
+  Browsing without rating: your schedule stays as it is.
+  <a routerLink="/" [queryParams]="{ labels: store.labelIds().join(',') || null }">Back to review</a>
+</p>
+
+@switch (store.status()) {
+  @case ('failed') {
+    <div class="message">
+      <p role="alert">{{ store.error() }}</p>
+      <button #retryButton type="button" class="primary" (click)="retry()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (store.current(); as card) {
+      <p class="progress">{{ store.index() + 1 }} of {{ store.cards().length }}</p>
+
+      <div #cardArea class="card-area" tabindex="-1" (pointerdown)="swipeStarted($event)" (pointerup)="swipeEnded($event)" (pointercancel)="swipeCancelled()">
+        <jost-card-face [card]="card" [revealed]="store.revealed()" playKeys="Space" (played)="dispatch.clipPlayed({ url: card.clipUrl })" />
+      </div>
+
+      <div class="actions">
+        <button type="button" class="secondary" aria-keyshortcuts="ArrowLeft" [disabled]="store.isFirst()" (click)="back()">Previous</button>
+        @if (!store.revealed()) {
+          <button type="button" class="primary" aria-keyshortcuts="5" (click)="show()">Show answer</button>
+        }
+        <button type="button" aria-keyshortcuts="ArrowRight" [class]="store.revealed() ? 'primary' : 'secondary'" (click)="next()">Next</button>
+      </div>
+      <p class="keys">
+        Keys: <kbd>Space</kbd> plays the clip again, <kbd>5</kbd> shows the answer, <kbd>←</kbd> <kbd>→</kbd> move. On a phone, swipe the card.
+      </p>
+    } @else if (store.isFinished()) {
+      <div class="message">
+        <h2 #endHeading tabindex="-1">You went through all {{ store.cards().length === 1 ? '1 card' : store.cards().length + ' cards' }}</h2>
+        <div class="choices">
+          <button type="button" class="primary" (click)="reshuffle()">Shuffle and start again</button>
+          <button type="button" class="secondary" (click)="back()">Back to the last card</button>
+        </div>
+      </div>
+    } @else {
+      <div class="message">
+        <h2 #endHeading tabindex="-1">No cards to browse</h2>
+        <p>{{ store.labelIds().length > 0 ? 'No cards have these labels yet.' : 'Cards come from words you mark in a recording.' }}</p>
+        <a routerLink="/capture" class="primary">Capture words</a>
+      </div>
+    }
+  }
+  @default {
+    <p role="status">Loading…</p>
+  }
+}

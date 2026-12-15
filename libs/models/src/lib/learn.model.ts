@@ -102,6 +102,11 @@ export interface LearnReviewQueueDto {
   cards: LearnQueueCardDto[];
 }
 
+/** GET /learn/browse: every card of the chosen labels, shuffled, to go through without rating. */
+export interface LearnBrowseDto {
+  cards: LearnCardDto[];
+}
+
 /**
  * GET /learn/practice?labels=1,2: a round of cards to practise whether due or
  * not, picked at random. Rating them changes nothing on the server (ADR 0009).

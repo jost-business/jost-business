@@ -6,6 +6,9 @@
 } @else if (labels.labels().length > 0) {
   <jost-label-filter class="filter" groupLabel="Labels to learn" [labels]="labels.labels()" [selected]="store.labelIds()" (changed)="filter($event)" />
 }
+<p class="browse">
+  <a routerLink="/browse" [queryParams]="{ labels: store.labelIds().join(',') || null }">Browse the cards without rating</a>
+</p>
 @let practising = store.mode() === 'practice';
 @if (practising) {
   <p class="practice-note">Practice round: your schedule stays as it is.</p>

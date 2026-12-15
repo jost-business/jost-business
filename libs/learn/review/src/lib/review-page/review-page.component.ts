@@ -4,6 +4,7 @@ import { injectDispatch } from '@ngrx/signals/events';
 import type { LearnRating } from '@jost/models';
 import { LabelStore, type LearnQueueCard, ReviewStore, reviewPageEvents } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent, RatingButtonsComponent } from '@jost/learn/ui';
+import { isTyping, labelIdsFrom } from '../keys';
 
 const RATING_KEYS: Record<string, LearnRating> = { '1': 1, '2': 2, '3': 3, '4': 4 };
 
@@ -99,14 +100,4 @@ export class ReviewPageComponent {
       this.rate(card, rating);
     }
   }
-}
-
-/** "2,5" from the address; anything else there means no filter. */
-function labelIdsFrom(param: string | null): number[] {
-  if (!param || !/^[1-9]\d{0,9}(,[1-9]\d{0,9})*$/.test(param)) return [];
-  return [...new Set(param.split(',').map(Number))];
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 }

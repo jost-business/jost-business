@@ -1,7 +1,7 @@
 import { computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { concatMap, distinctUntilChanged, EMPTY, filter, from, ignoreElements, map, merge, of, switchMap, take, takeUntil } from 'rxjs';
+import { concatMap, distinctUntilChanged, EMPTY, filter, ignoreElements, map, merge, switchMap, takeUntil } from 'rxjs';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { mapResponse } from '@ngrx/operators';
@@ -10,6 +10,7 @@ import { API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
 import { learnApiEvents, reviewPageEvents, reviewStoreEvents } from './learn-events';
 import { LabelStore } from './label.store';
+import { knownLabels, showLabelsInUrl } from './label-filter';
 import { type LearnQueueCard, toQueueCard } from './learn-models';
 import { playClip } from './play-clip';
 
@@ -162,20 +163,13 @@ export const ReviewStore = signalStore(
         ),
       // The filter lives in the address, so a reload or a bookmark keeps it
       labelsInUrl$: events.on(reviewPageEvents.labelsFiltered, reviewStoreEvents.unknownLabelsDropped).pipe(
-        switchMap(({ payload }) =>
-          from(router.navigate([], { queryParams: { labels: payload.labelIds.join(',') || null }, queryParamsHandling: 'merge', replaceUrl: true })),
-        ),
+        switchMap(({ payload }) => showLabelsInUrl(router, payload.labelIds)),
         ignoreElements(),
       ),
-      // An old bookmark or a label deleted since: its id goes from the filter
-      // once the labels are known, so the filter shows what is filtered
+      // The filter shows only labels that exist, so it shows what is filtered
       unknownLabels$: events.on(reviewPageEvents.opened).pipe(
         switchMap(() =>
-          merge(of(null), events.on(learnApiEvents.labelsLoaded)).pipe(
-            filter(() => labels.status() === 'ready'),
-            take(1),
-            map(() => store.labelIds().filter(id => labels.labels().some(label => label.id === id))),
-            filter(known => known.length < store.labelIds().length),
+          knownLabels(events, labels, store.labelIds).pipe(
             map(labelIds => reviewStoreEvents.unknownLabelsDropped({ labelIds })),
             takeUntil(events.on(reviewPageEvents.closed)),
           ),

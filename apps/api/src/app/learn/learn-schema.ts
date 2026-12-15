@@ -88,6 +88,15 @@ export const cardRoundSchema = {
   },
 } as const;
 
+/** GET /learn/browse: cards to look at, no schedule needed. */
+export const browseSchema = {
+  type: 'object',
+  required: ['cards'],
+  properties: {
+    cards: { type: 'array', items: cardSchema },
+  },
+} as const;
+
 /**
  * The label colours, as libs/models has them (LEARN_LABEL_COLORS) and the
  * database checks them (010_learn_labels.sql). A copy: the API is not bundled

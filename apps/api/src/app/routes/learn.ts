@@ -23,6 +23,7 @@ import { FSRS_COLUMNS, type FsrsState, newCardState, nextDue, review } from '../
 import {
   audioNameSchema,
   backSchema,
+  browseSchema,
   CARD_COLUMNS,
   cardRoundSchema,
   cardSchema,
@@ -453,6 +454,22 @@ export default async function (fastify: FastifyInstance) {
       `;
       const now = new Date();
       return { cards: await Promise.all(rows.map(row => toQueueCard(row, now))) };
+    },
+  );
+
+  // Every card of the labels to go through without rating: nothing changes,
+  // like a practice round (ADR 0009), and no round limit
+  fastify.get<{ Querystring: { labels?: string } }>(
+    '/learn/browse',
+    { onRequest: fastify.requireUser, schema: { querystring: labelFilterQuerySchema, response: { 200: browseSchema } } },
+    async request => {
+      const labels = labelFilter(request.query.labels);
+      const cards = await sql<LearnCardDto[]>`
+        SELECT ${cardColumns} FROM learn_cards
+        WHERE user_id = ${userId(request)} AND ${withLabels(labels)}
+        ORDER BY random()
+      `;
+      return { cards };
     },
   );
 

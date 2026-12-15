@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { LearnCardDto, LearnLabelDto, LearnPracticeDto, LearnQueueCardDto, LearnReviewQueueDto, LearnSourceDto } from '@jost/models';
+import type { LearnBrowseDto, LearnCardDto, LearnLabelDto, LearnPracticeDto, LearnQueueCardDto, LearnReviewQueueDto, LearnSourceDto } from '@jost/models';
 import { createTestApp, makeRecording, multipart, type TestApp } from '../../test/test-app';
 
 describe('learn routes', () => {
@@ -54,6 +54,7 @@ describe('learn routes', () => {
       ['POST', `/learn/cards/${id}/review`],
       ['GET', '/learn/review-queue'],
       ['GET', '/learn/practice'],
+      ['GET', '/learn/browse'],
       ['GET', '/learn/clips/x.m4a'],
       ['GET', '/learn/labels'],
       ['POST', '/learn/labels'],
@@ -491,6 +492,24 @@ describe('learn routes', () => {
 
       expect(round.cards.map(c => c.front).sort()).toEqual(['mzyan', 'wakha']);
       expect(await test.app.sql`SELECT id, due, reps FROM learn_cards WHERE source_id = ${labelled.id} ORDER BY id`).toEqual(before);
+    });
+
+    it('brings every card of the chosen labels to browse, more than a practice round', async () => {
+      const { cookie } = await test.login();
+      const labelled = (await upload(cookie)).json<LearnSourceDto>();
+      const other = (await upload(cookie)).json<LearnSourceDto>();
+      const label = await createLabel(cookie, `Browse ${labelled.id.slice(0, 8)}`);
+      await setLabels(cookie, labelled.id, [label.id]);
+      for (let i = 0; i < 21; i++) await createCard(cookie, labelled.id, `word ${i}`);
+      await createCard(cookie, other.id, 'daba');
+
+      const response = await test.app.inject({ url: `/learn/browse?labels=${label.id}`, headers: { cookie } });
+
+      expect(response.statusCode).toBe(200);
+      const cards = response.json<LearnBrowseDto>().cards;
+      expect(cards).toHaveLength(21);
+      expect(cards.every(card => card.sourceId === labelled.id)).toBe(true);
+      expect((await test.app.inject({ url: '/learn/browse?labels=abc', headers: { cookie } })).statusCode).toBe(400);
     });
 
     it('practises at most 20 cards a round', async () => {

@@ -29,7 +29,34 @@ export const reviewPageEvents = eventGroup({
   },
 });
 
-/** What the user does while turning reels into cards. */
+/** What the user does while going through cards without rating them. */
+export const browsePageEvents = eventGroup({
+  source: 'Browse Page',
+  events: {
+    /** With the labels from the page's address; none for all cards. */
+    opened: type<{ labelIds: number[] }>(),
+    labelsFiltered: type<{ labelIds: number[] }>(),
+    /** All cards again, in a new order. */
+    reshuffled: type<void>(),
+    /** Loading the cards failed and the user tries again. */
+    retried: type<void>(),
+    closed: type<void>(),
+    clipPlayed: type<{ url: string }>(),
+    answerShown: type<void>(),
+    movedOn: type<void>(),
+    wentBack: type<void>(),
+  },
+});
+
+/** What browsing decides by itself. */
+export const browseStoreEvents = eventGroup({
+  source: 'Browse Store',
+  events: {
+    /** The filter named labels that do not exist (any more); these are the ones left. */
+    unknownLabelsDropped: type<{ labelIds: number[] }>(),
+  },
+});
+
 /** What the review session decides by itself. */
 export const reviewStoreEvents = eventGroup({
   source: 'Review Store',
@@ -39,6 +66,7 @@ export const reviewStoreEvents = eventGroup({
   },
 });
 
+/** What the user does while turning reels into cards. */
 export const capturePageEvents = eventGroup({
   source: 'Capture Page',
   events: {
@@ -120,6 +148,8 @@ export const learnApiEvents = eventGroup({
   events: {
     queueLoaded: type<{ cards: LearnQueueCard[] }>(),
     practiceLoaded: type<{ cards: LearnQueueCard[] }>(),
+    browseLoaded: type<{ cards: LearnCard[] }>(),
+    browseLoadFailed: type<{ message: string }>(),
     queueLoadFailed: type<{ message: string }>(),
     cardRated: type<{ card: LearnQueueCard; rating: LearnRating }>(),
     ratingFailed: type<{ card: LearnQueueCard; rating: LearnRating; message: string }>(),

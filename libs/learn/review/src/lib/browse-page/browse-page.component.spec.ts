@@ -1,0 +1,197 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+import { page, userEvent } from 'vitest/browser';
+import type { LearnCardDto, LearnLabelDto } from '@jost/models';
+import { BrowsePageComponent } from './browse-page.component';
+
+const at = (offset: number) => new Date(Date.now() + offset).toISOString();
+
+function card(id: string, front: string, back: string): LearnCardDto {
+  return {
+    id,
+    language: 'darija',
+    front,
+    back,
+    usage: null,
+    example: null,
+    sourceId: 's1',
+    startMs: 0,
+    endMs: 900,
+    clip: `${id}-1.m4a`,
+    due: at(0),
+    status: 'review',
+    reps: 3,
+    lapses: 0,
+    lastReviewAt: at(-1000),
+    createdAt: at(-1000),
+  };
+}
+
+const SHUKRAN = card('a', 'shukran', 'Thank you');
+const BZAF = card('b', 'bzaf', 'A lot');
+const LABELS: LearnLabelDto[] = [
+  { id: 3, name: 'Food & drink', color: 'sand' },
+  { id: 2, name: 'Shopping & souk', color: 'coral' },
+];
+
+describe('BrowsePageComponent', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    // No sound in tests
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  async function open(cards: LearnCardDto[], url = '/') {
+    await TestBed.inject(Router).navigateByUrl(url);
+    const fixture = TestBed.createComponent(BrowsePageComponent);
+    http.expectOne('/api/learn/labels').flush(LABELS);
+    const request = http.expectOne(req => req.url === '/api/learn/browse');
+    request.flush({ cards });
+    await fixture.whenStable();
+    return { fixture, request };
+  }
+
+  it('shows a card to guess first, then its answer, and goes on with the keys', async () => {
+    await open([SHUKRAN, BZAF]);
+
+    await expect.element(page.getByText('1 of 2')).toBeVisible();
+    await expect.element(page.getByText('shukran')).toBeVisible();
+    await expect.element(page.getByText('Thank you')).not.toBeInTheDocument();
+    await expect.element(page.getByText('Browsing without rating: your schedule stays as it is.', { exact: false })).toBeVisible();
+
+    await userEvent.keyboard('5');
+    await expect.element(page.getByText('Thank you')).toBeVisible();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByText('bzaf')).toBeVisible();
+    await expect.element(page.getByText('A lot')).not.toBeInTheDocument();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.element(page.getByText('shukran')).toBeVisible();
+    await expect.element(page.getByText('Thank you')).not.toBeInTheDocument();
+  });
+
+  it('has no rating: nothing is sent', async () => {
+    await open([SHUKRAN]);
+
+    await userEvent.click(page.getByRole('button', { name: 'Show answer' }));
+
+    await expect.element(page.getByRole('group', { name: 'How well did you know it?' })).not.toBeInTheDocument();
+    http.expectNone(req => req.url.includes('/review'));
+  });
+
+  it('plays the clip again with Space after the answer, staying on the card', async () => {
+    await open([SHUKRAN, BZAF]);
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+
+    await userEvent.keyboard('5');
+    await expect.element(page.getByText('Thank you')).toBeVisible();
+    const before = play.mock.calls.length;
+    await userEvent.keyboard(' ');
+
+    expect(play.mock.calls.length).toBe(before + 1);
+    await expect.element(page.getByText('1 of 2')).toBeVisible();
+  });
+
+  it('works with the buttons: Previous only once there is one', async () => {
+    await open([SHUKRAN, BZAF]);
+    await expect.element(page.getByRole('button', { name: 'Previous' })).toBeDisabled();
+
+    await userEvent.click(page.getByRole('button', { name: 'Next' }));
+    await expect.element(page.getByText('2 of 2')).toBeVisible();
+    await userEvent.click(page.getByRole('button', { name: 'Previous' }));
+
+    await expect.element(page.getByText('1 of 2')).toBeVisible();
+  });
+
+  it('moves on with a swipe to the left, back with one to the right, and not when scrolling', async () => {
+    await open([SHUKRAN, BZAF]);
+    const area = document.querySelector<HTMLElement>('.card-area');
+    if (!area) throw new Error('No card area');
+    const swipe = (dx: number, dy = 0, pointerType = 'touch') => {
+      area.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, clientY: 200, pointerType, bubbles: true }));
+      area.dispatchEvent(new PointerEvent('pointerup', { clientX: 200 + dx, clientY: 200 + dy, pointerType, bubbles: true }));
+    };
+
+    swipe(-120);
+    await expect.element(page.getByText('2 of 2')).toBeVisible();
+    swipe(-80, 120);
+    await expect.element(page.getByText('2 of 2')).toBeVisible();
+    swipe(120);
+    await expect.element(page.getByText('1 of 2')).toBeVisible();
+    // Dragging with a mouse selects text
+    swipe(-120, 0, 'mouse');
+    await expect.element(page.getByText('1 of 2')).toBeVisible();
+  });
+
+  it('ends after the last card and shuffles again on request', async () => {
+    await open([SHUKRAN]);
+
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByRole('heading', { name: 'You went through all 1 card' })).toHaveFocus();
+    await userEvent.click(page.getByRole('button', { name: 'Shuffle and start again' }));
+    http.expectOne('/api/learn/browse').flush({ cards: [BZAF, SHUKRAN] });
+
+    await expect.element(page.getByText('bzaf')).toBeVisible();
+    expect(document.activeElement?.classList.contains('card-area')).toBe(true);
+  });
+
+  it('goes back to the last card from the end, with the keyboard on it', async () => {
+    await open([SHUKRAN]);
+    await userEvent.keyboard('{ArrowRight}');
+
+    await userEvent.click(page.getByRole('button', { name: 'Back to the last card' }));
+
+    await expect.element(page.getByText('shukran')).toBeVisible();
+    expect(document.activeElement?.classList.contains('card-area')).toBe(true);
+  });
+
+  it('browses the labels from the address, and filters there', async () => {
+    const { request } = await open([SHUKRAN], '/?labels=3');
+    expect(request.request.params.get('labels')).toBe('3');
+    await expect.element(page.getByRole('link', { name: 'Back to review' })).toHaveAttribute('href', '/?labels=3');
+
+    await userEvent.click(page.getByRole('group', { name: 'Labels to browse' }).getByRole('button', { name: 'Shopping & souk' }));
+    const filtered = http.expectOne(req => req.url === '/api/learn/browse');
+    expect(filtered.request.params.get('labels')).toBe('2,3');
+    filtered.flush({ cards: [] });
+
+    await expect.element(page.getByRole('heading', { name: 'No cards to browse' })).toBeVisible();
+    await expect.element(page.getByText('No cards have these labels yet.')).toBeVisible();
+  });
+
+  it('offers to try again when the cards could not be loaded', async () => {
+    const fixture = TestBed.createComponent(BrowsePageComponent);
+    http.expectOne('/api/learn/labels').flush(LABELS);
+    http.expectOne('/api/learn/browse').flush({ message: 'Server down' }, { status: 502, statusText: 'Bad Gateway' });
+    await fixture.whenStable();
+
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Server down');
+    await userEvent.click(page.getByRole('button', { name: 'Try again' }));
+    http.expectOne('/api/learn/browse').flush({ cards: [BZAF] });
+    await expect.element(page.getByText('bzaf')).toBeVisible();
+  });
+
+  it('gives the keyboard to what shows after trying again, and leaves it on the filter later', async () => {
+    const fixture = TestBed.createComponent(BrowsePageComponent);
+    http.expectOne('/api/learn/labels').flush(LABELS);
+    http.expectOne('/api/learn/browse').flush({ message: 'Server down' }, { status: 502, statusText: 'Bad Gateway' });
+    await fixture.whenStable();
+
+    await userEvent.click(page.getByRole('button', { name: 'Try again' }));
+    http.expectOne('/api/learn/browse').flush({ cards: [] });
+    await expect.element(page.getByRole('heading', { name: 'No cards to browse' })).toHaveFocus();
+
+    await userEvent.click(page.getByRole('button', { name: 'Food & drink' }));
+    http.expectOne(req => req.url === '/api/learn/browse').flush({ cards: [SHUKRAN] });
+    await expect.element(page.getByText('shukran')).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Food & drink' })).toHaveFocus();
+  });
+});

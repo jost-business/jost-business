@@ -72,6 +72,29 @@ test.describe('labels and practice', () => {
   });
 });
 
+test.describe('browsing without rating', () => {
+  test('guesses, shows the answer and moves on, from the review page with its labels', async ({ page, learnApi }) => {
+    learnApi.sources = [source('kitchen', 'In the kitchen', [3]), source('souk', 'At the souk', [2])];
+    learnApi.notDue = [queueCard('a', 'khobz', 'Bread', 'kitchen'), queueCard('b', 'atay', 'Tea', 'kitchen'), queueCard('c', 'bshhal', 'How much', 'souk')];
+    await page.goto('/?labels=3');
+
+    await page.getByRole('link', { name: 'Browse the cards without rating' }).click();
+    await expect(page).toHaveURL(/\/browse\?labels=3$/);
+    await expect(page.getByText('1 of 2')).toBeVisible();
+    await expect(page.getByText('khobz')).toBeVisible();
+    await expect(page.getByText('Bread')).toBeHidden();
+
+    await page.keyboard.press('5');
+    await expect(page.getByText('Bread')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByText('atay')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+
+    await expect(page.getByRole('heading', { name: 'You went through all 2 cards' })).toBeVisible();
+    expect(learnApi.ratings).toEqual([]);
+  });
+});
+
 test.describe('reviewing cards on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 

@@ -104,6 +104,8 @@ Details:
   user decides how far to go in a session.
 - Bad: practice ratings are not stored; if they should count for streaks or
   statistics later, they need their own table, apart from `learn_reviews`.
+- Added later (2026-12-15): browsing at `/learn/browse` follows the same
+  rule: every card of the labels, shuffled, without rating, nothing stored.
 - Follow-up: labels on single cards, if a reel mixes topics often.
 - Follow-up: slice 2 (offline) has to cache labels and practise offline too.
 

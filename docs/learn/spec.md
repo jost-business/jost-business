@@ -54,6 +54,11 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      labels (`?labels=2,5`, OR). No daily limit of new cards any more;
      "Practice more" goes through up to 20 cards of the labels, due or not,
      without changing the schedule.
+   - Done: browsing without rating at `/learn/browse` (2026-12-15): every
+     card of the labels, shuffled (`GET /learn/browse`); guess, show the
+     answer, move on or back (keys ← →, a swipe on the phone); nothing is
+     sent or scheduled. The answer is always hidden first and there is no
+     hands-free mode: the user's choice.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

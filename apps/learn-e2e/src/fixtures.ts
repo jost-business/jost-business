@@ -96,6 +96,8 @@ export class FakeLearnApi {
 
     if (method === 'GET' && path === '/review-queue') return route.fulfill({ json: { cards: labelled(this.queue) } });
     if (method === 'GET' && path === '/practice') return route.fulfill({ json: { cards: labelled([...this.queue, ...this.notDue]).slice(0, 20) } });
+    // Shuffled by the API; here in a fixed order, so the tests know what comes
+    if (method === 'GET' && path === '/browse') return route.fulfill({ json: { cards: labelled([...this.queue, ...this.notDue]) } });
     if (method === 'GET' && path === '/labels') return route.fulfill({ json: this.labels });
     if (method === 'POST' && path === '/labels') {
       const input = request.postDataJSON() as LearnLabelInput;

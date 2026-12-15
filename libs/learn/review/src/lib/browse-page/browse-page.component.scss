@@ -1,0 +1,125 @@
+:host {
+  display: grid;
+  gap: var(--jost-space-4);
+}
+
+// Still there for screen readers
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+
+  &:focus-visible {
+    outline: 2px solid var(--jost-color-petrol);
+    outline-offset: 4px;
+  }
+}
+
+p {
+  margin: 0;
+}
+
+.progress,
+.keys {
+  color: var(--jost-color-ink-soft);
+}
+
+.error {
+  padding: var(--jost-space-3);
+  border-radius: var(--jost-radius-md);
+  background: color-mix(in srgb, var(--jost-color-coral) 20%, var(--jost-color-white));
+}
+
+.message {
+  display: grid;
+  gap: var(--jost-space-3);
+  justify-items: start;
+}
+
+.card-area {
+  // Only the script focuses it, to land on the new card; the card shows where you are
+  outline: none;
+  // Sideways swipes are the page's; scrolling up and down stays the browser's
+  touch-action: pan-y;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: var(--jost-space-2);
+}
+
+.secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.note {
+  color: var(--jost-color-ink-soft);
+
+  a {
+    color: var(--jost-color-petrol);
+  }
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-2);
+}
+
+.primary,
+.secondary {
+  display: inline-grid;
+  place-items: center;
+  min-height: 3rem;
+  padding: 0 var(--jost-space-6);
+  border: 0;
+  border-radius: var(--jost-radius-md);
+  background: var(--jost-color-petrol);
+  color: var(--jost-color-white);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--jost-color-coral);
+    outline-offset: 2px;
+  }
+}
+
+.primary:hover {
+  background: var(--jost-color-petrol-deep);
+}
+
+.secondary {
+  border: 1px solid var(--jost-color-petrol);
+  background: transparent;
+  color: var(--jost-color-petrol);
+}
+
+// Keys only help where there is a keyboard
+.keys {
+  font-size: 0.85rem;
+
+  @media (hover: none) {
+    display: none;
+  }
+}
+
+kbd {
+  padding: 0 var(--jost-space-1);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-sm);
+  background: var(--jost-color-white);
+  font: inherit;
+}
