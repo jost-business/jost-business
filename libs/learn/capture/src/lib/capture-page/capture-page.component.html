@@ -68,14 +68,47 @@
   @if (listError(); as error) {
     <p class="error" role="alert">{{ error }}</p>
   }
+
+  <details class="manage">
+    <summary>Manage labels</summary>
+    @if (labels.status() === 'failed') {
+      <p class="error" role="alert">The labels could not be loaded: {{ labels.error() }}</p>
+    } @else {
+      <jost-label-manager
+        [labels]="labels.labels()"
+        [busy]="labels.pending() > 0"
+        [error]="labels.error()"
+        (created)="dispatch.labelCreated($event)"
+        (edited)="dispatch.labelEdited($event)"
+        (deleted)="dispatch.labelDeleted($event)"
+      />
+      @if (labels.error(); as error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+    }
+  </details>
+
   @switch (library.status()) {
     @case ('ready') {
+      @if (labels.labels().length > 0 && library.sources().length > 0) {
+        <jost-label-filter
+          class="filter"
+          groupLabel="Show recordings with the labels"
+          [labels]="labels.labels()"
+          [selected]="library.labelFilter()"
+          (changed)="dispatch.labelsFiltered({ labelIds: $event })"
+        />
+      }
+      <!-- Stays when the filter leaves nothing, so the keyboard keeps its place in it -->
       <jost-source-list
-        [sources]="library.sources()"
+        [sources]="library.shownSources()"
+        [labels]="labels.labels()"
         [busy]="library.isSaving()"
         [error]="library.error()"
+        [emptyText]="library.sources().length > 0 ? 'No recordings have these labels.' : 'No recordings yet. Record a tab or choose a file above.'"
         (edited)="dispatch.sourceEdited($event)"
         (deleted)="delete($event)"
+        (labelsChanged)="dispatch.sourceLabelsChanged($event)"
       />
     }
     @case ('failed') {

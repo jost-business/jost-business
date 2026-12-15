@@ -1,6 +1,6 @@
 import { type } from '@ngrx/signals';
 import { eventGroup } from '@ngrx/signals/events';
-import type { LearnCardPatch, LearnRating, LearnSourceInput, NewLearnCard } from '@jost/models';
+import type { LearnCardPatch, LearnLabelDto, LearnLabelInput, LearnRating, LearnSourceInput, NewLearnCard } from '@jost/models';
 import type { LearnCard, LearnQueueCard, LearnRange, LearnSource, NewLearnSource } from './learn-models';
 
 // Events say what happened, from the view of where it happened, in the past
@@ -11,8 +11,15 @@ import type { LearnCard, LearnQueueCard, LearnRange, LearnSource, NewLearnSource
 export const reviewPageEvents = eventGroup({
   source: 'Review Page',
   events: {
-    opened: type<void>(),
-    /** Loading the queue failed and the user tries again. */
+    /** With the labels from the page's address; none for all cards. */
+    opened: type<{ labelIds: number[] }>(),
+    /** Only cards of recordings with any of these labels; none for all. */
+    labelsFiltered: type<{ labelIds: number[] }>(),
+    /** A round of cards whether due or not; ratings do not change the schedule (ADR 0009). */
+    practiceStarted: type<void>(),
+    /** Back from a practice round to the due cards. */
+    practiceEnded: type<void>(),
+    /** Loading the cards failed and the user tries again. */
     retried: type<void>(),
     closed: type<void>(),
     /** The card's clip asked for again; each new card plays once by itself. */
@@ -23,6 +30,15 @@ export const reviewPageEvents = eventGroup({
 });
 
 /** What the user does while turning reels into cards. */
+/** What the review session decides by itself. */
+export const reviewStoreEvents = eventGroup({
+  source: 'Review Store',
+  events: {
+    /** The filter named labels that do not exist (any more); these are the ones left. */
+    unknownLabelsDropped: type<{ labelIds: number[] }>(),
+  },
+});
+
 export const capturePageEvents = eventGroup({
   source: 'Capture Page',
   events: {
@@ -34,6 +50,13 @@ export const capturePageEvents = eventGroup({
     recordingSubmitted: type<NewLearnSource>(),
     sourceEdited: type<{ id: string; changes: LearnSourceInput }>(),
     sourceDeleted: type<{ id: string }>(),
+    /** All the labels the recording has from now on. */
+    sourceLabelsChanged: type<{ id: string; labelIds: number[] }>(),
+    /** The list shows recordings with any of these labels; none for all. */
+    labelsFiltered: type<{ labelIds: number[] }>(),
+    labelCreated: type<LearnLabelInput>(),
+    labelEdited: type<{ id: number; changes: Partial<LearnLabelInput> }>(),
+    labelDeleted: type<{ id: number }>(),
   },
 });
 
@@ -84,6 +107,7 @@ export const tabRecorderEvents = eventGroup({
 export type LearnLibraryChange = ReturnType<
   | typeof capturePageEvents.sourceEdited
   | typeof capturePageEvents.sourceDeleted
+  | typeof capturePageEvents.sourceLabelsChanged
   | typeof markingPageEvents.cardSubmitted
   | typeof markingPageEvents.cardEdited
   | typeof markingPageEvents.cardDeleted
@@ -94,7 +118,8 @@ export type LearnLibraryChange = ReturnType<
 export const learnApiEvents = eventGroup({
   source: 'Learn API',
   events: {
-    queueLoaded: type<{ cards: LearnQueueCard[]; newLeftToday: number }>(),
+    queueLoaded: type<{ cards: LearnQueueCard[] }>(),
+    practiceLoaded: type<{ cards: LearnQueueCard[] }>(),
     queueLoadFailed: type<{ message: string }>(),
     cardRated: type<{ card: LearnQueueCard; rating: LearnRating }>(),
     ratingFailed: type<{ card: LearnQueueCard; rating: LearnRating; message: string }>(),
@@ -109,6 +134,12 @@ export const learnApiEvents = eventGroup({
     cardCreated: type<LearnCard>(),
     cardUpdated: type<LearnCard>(),
     cardRemoved: type<{ id: string }>(),
+    labelsLoaded: type<{ labels: LearnLabelDto[] }>(),
+    labelsLoadFailed: type<{ message: string }>(),
+    labelCreated: type<LearnLabelDto>(),
+    labelUpdated: type<LearnLabelDto>(),
+    labelRemoved: type<{ id: number }>(),
+    labelChangeFailed: type<{ message: string }>(),
     /** A change was not saved; cause is the event that asked for it. */
     changeFailed: type<{ cause: LearnLibraryChange; message: string }>(),
   },

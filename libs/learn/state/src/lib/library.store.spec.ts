@@ -262,4 +262,44 @@ describe('LearnLibraryStore', () => {
     expect(store.cards().find(card => card.id === 'a')).toMatchObject({ reps: 1, status: 'review', due: new Date(at(4 * DAY)) });
     expect(store.cards().find(card => card.id === 'a')).not.toHaveProperty('nextDue');
   });
+
+  describe('labels', () => {
+    const labelled = () => [sourceDto('market', { labelIds: [2] }), sourceDto('kitchen', { labelIds: [3, 6] }), sourceDto('greeting', { labelIds: [] })];
+
+    it('shows only the recordings with any of the chosen labels', () => {
+      open(labelled(), []);
+      expect(store.shownSources()).toHaveLength(3);
+
+      dispatcher.dispatch(capturePageEvents.labelsFiltered({ labelIds: [2, 6] }));
+      expect(store.shownSources().map(source => source.id)).toEqual(['market', 'kitchen']);
+
+      dispatcher.dispatch(capturePageEvents.labelsFiltered({ labelIds: [] }));
+      expect(store.shownSources()).toHaveLength(3);
+    });
+
+    it("saves a recording's labels all at once and takes the answer", () => {
+      open(labelled(), []);
+      dispatcher.dispatch(capturePageEvents.sourceLabelsChanged({ id: 'greeting', labelIds: [1, 8] }));
+      expect(store.isSaving()).toBe(true);
+
+      const request = http.expectOne('/api/learn/sources/greeting/labels');
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body).toEqual({ labelIds: [1, 8] });
+      request.flush(sourceDto('greeting', { labelIds: [1, 8] }));
+
+      expect(store.isSaving()).toBe(false);
+      expect(store.sources().find(source => source.id === 'greeting')?.labelIds).toEqual([1, 8]);
+    });
+
+    it('takes a deleted label off the recordings and out of the filter', () => {
+      open(labelled(), []);
+      dispatcher.dispatch(capturePageEvents.labelsFiltered({ labelIds: [3, 2] }));
+
+      dispatcher.dispatch(learnApiEvents.labelRemoved({ id: 3 }));
+
+      expect(store.sources().find(source => source.id === 'kitchen')?.labelIds).toEqual([6]);
+      expect(store.labelFilter()).toEqual([2]);
+      expect(store.shownSources().map(source => source.id)).toEqual(['market']);
+    });
+  });
 });

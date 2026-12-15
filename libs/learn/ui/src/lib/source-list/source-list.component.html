@@ -1,5 +1,5 @@
 @if (sources().length === 0) {
-  <p class="empty">No recordings yet. Record a tab or choose a file above.</p>
+  <p class="empty">{{ emptyText() }}</p>
 } @else {
   <ul class="list">
     @for (source of sources(); track source.id) {
@@ -26,6 +26,14 @@
                 · done
               }
             </p>
+            @let labels = labelsOf()(source);
+            @if (labels.length > 0) {
+              <ul class="chips" aria-label="Labels">
+                @for (label of labels; track label.id) {
+                  <li><jost-label-chip [label]="label" /></li>
+                }
+              </ul>
+            }
             @if (source.reelUrl) {
               <a class="reel" [href]="source.reelUrl" target="_blank" rel="noopener noreferrer">Open the reel</a>
             }
@@ -38,6 +46,9 @@
                 Mark words<span class="visually-hidden"> in {{ source.title }}</span>
               }
             </a>
+            <button type="button" [attr.data-labels]="source.id" [disabled]="busy()" (click)="chooseLabels(source)">
+              Labels<span class="visually-hidden"> of {{ source.title }}</span>
+            </button>
             <button type="button" [attr.data-edit]="source.id" [disabled]="busy()" (click)="open(source.id)">
               Edit<span class="visually-hidden"> {{ source.title }}</span>
             </button>
@@ -59,4 +70,29 @@
     <!-- The safe choice has the keyboard: Enter must not delete -->
     <button type="button" autofocus (click)="deleteDialog.close()">Keep it</button>
   </div>
+</dialog>
+
+<dialog #labelDialog aria-labelledby="labels-title" (close)="labelling.set(null)">
+  @if (labelling(); as labelling) {
+    <form (submit)="saveLabels($event)">
+      <h2 id="labels-title">Labels of "{{ labelling.source.title }}"</h2>
+      @if (labels().length === 0) {
+        <p>No labels yet. Make them under "Manage labels".</p>
+      } @else {
+        <fieldset class="pick">
+          <legend class="visually-hidden">Labels</legend>
+          @for (label of labels(); track label.id) {
+            <label>
+              <input #box type="checkbox" [checked]="labelling.labelIds.includes(label.id)" (change)="tick(label.id, box.checked)" />
+              <jost-label-chip [label]="label" />
+            </label>
+          }
+        </fieldset>
+      }
+      <div class="actions">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" (click)="labelDialog.close()">Cancel</button>
+      </div>
+    </form>
+  }
 </dialog>

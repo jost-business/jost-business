@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import type { LearnSourceDto } from '@jost/models';
+import type { LearnLabelDto, LearnSourceDto } from '@jost/models';
 import { page, userEvent } from 'vitest/browser';
 import { CapturePageComponent } from './capture-page.component';
 
@@ -15,7 +15,13 @@ const SOURCE: LearnSourceDto = {
   createdAt: '2026-12-12T10:00:00.000Z',
   doneAt: null,
   cardCount: 2,
+  labelIds: [3],
 };
+const MARKET: LearnSourceDto = { ...SOURCE, id: 's2', title: 'At the souk', labelIds: [2] };
+const LABELS: LearnLabelDto[] = [
+  { id: 3, name: 'Food & drink', color: 'sand' },
+  { id: 2, name: 'Shopping & souk', color: 'coral' },
+];
 
 describe('CapturePageComponent', () => {
   let http: HttpTestingController;
@@ -31,8 +37,9 @@ describe('CapturePageComponent', () => {
   });
 
   /** Opens the page and answers the library it asks for. */
-  async function open(sources: LearnSourceDto[] = [SOURCE]): Promise<void> {
+  async function open(sources: LearnSourceDto[] = [SOURCE], labels = LABELS): Promise<void> {
     TestBed.createComponent(CapturePageComponent).detectChanges();
+    http.expectOne('/api/learn/labels').flush(labels);
     http.expectOne('/api/learn/sources').flush(sources);
     http.expectOne('/api/learn/cards').flush([]);
     await expect.element(page.getByRole('heading', { name: 'Recordings' })).toBeVisible();
@@ -145,5 +152,63 @@ describe('CapturePageComponent', () => {
 
     const panel = page.getByRole('region', { name: 'New recording' });
     await expect.element(panel.getByRole('alert')).toHaveTextContent('No audio found in this file');
+  });
+
+  describe('labels', () => {
+    it('shows only the recordings with the labels chosen', async () => {
+      await open([SOURCE, MARKET]);
+
+      await userEvent.click(page.getByRole('group', { name: 'Show recordings with the labels' }).getByRole('button', { name: 'Shopping & souk' }));
+
+      await expect.element(page.getByRole('heading', { name: 'At the souk' })).toBeVisible();
+      await expect.element(page.getByRole('heading', { name: 'Excuse me' })).not.toBeInTheDocument();
+    });
+
+    it('says when no recording has the labels chosen', async () => {
+      await open([SOURCE]);
+
+      await userEvent.click(page.getByRole('button', { name: 'Shopping & souk' }));
+
+      await expect.element(page.getByText('No recordings have these labels.')).toBeVisible();
+      await expect.element(page.getByRole('button', { name: 'Shopping & souk' })).toHaveFocus();
+    });
+
+    it("saves a recording's labels", async () => {
+      await open([SOURCE]);
+
+      await userEvent.click(page.getByRole('button', { name: 'Labels of Excuse me' }));
+      await userEvent.click(page.getByRole('checkbox', { name: 'Shopping & souk' }));
+      await userEvent.click(page.getByRole('button', { name: 'Save' }));
+
+      const request = http.expectOne('/api/learn/sources/s1/labels');
+      expect(request.request.body).toEqual({ labelIds: [2, 3] });
+      request.flush({ ...SOURCE, labelIds: [2, 3] });
+      const labels = page.getByRole('list', { name: 'Labels' });
+      await expect.element(labels.getByText('Shopping & souk')).toBeVisible();
+    });
+
+    it('makes a new label under "Manage labels"', async () => {
+      await open([SOURCE]);
+
+      await userEvent.click(page.getByText('Manage labels'));
+      await userEvent.fill(page.getByRole('textbox', { name: 'Name' }), 'Animals');
+      await userEvent.click(page.getByRole('button', { name: 'Add label' }));
+      http.expectOne('/api/learn/labels').flush({ id: 11, name: 'Animals', color: 'mint' });
+
+      await expect.element(page.getByRole('button', { name: 'Edit Animals' })).toBeVisible();
+      await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+    });
+
+    it('says why a label could not be made', async () => {
+      await open([SOURCE]);
+
+      await userEvent.click(page.getByText('Manage labels'));
+      await userEvent.fill(page.getByRole('textbox', { name: 'Name' }), 'food & drink');
+      await userEvent.click(page.getByRole('button', { name: 'Add label' }));
+      http.expectOne('/api/learn/labels').flush({ message: 'There is a label with this name already' }, { status: 409, statusText: 'Conflict' });
+
+      await expect.element(page.getByRole('alert')).toHaveTextContent('There is a label with this name already');
+      await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveValue('food & drink');
+    });
   });
 });

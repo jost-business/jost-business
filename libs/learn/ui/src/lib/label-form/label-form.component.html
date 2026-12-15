@@ -1,0 +1,37 @@
+<form [formRoot]="label" (submit)="save()">
+  @let name = label.name();
+  <div class="field">
+    <label [for]="idPrefix() + '-name'">Name</label>
+    <input
+      #nameInput
+      [id]="idPrefix() + '-name'"
+      [formField]="label.name"
+      [attr.aria-invalid]="name.touched() && name.invalid()"
+      [attr.aria-describedby]="idPrefix() + '-name-errors'"
+    />
+    <span class="errors" [id]="idPrefix() + '-name-errors'">
+      @if (name.touched()) {
+        @for (error of name.errors(); track error.kind) {
+          <span>{{ error.message }}</span>
+        }
+      }
+    </span>
+  </div>
+
+  <fieldset class="colors">
+    <legend>Colour</legend>
+    @for (color of colors; track color) {
+      <label class="swatch" [attr.data-color]="color">
+        <input type="radio" [value]="color" [formField]="label.color" />
+        <span class="visually-hidden">{{ colorName(color) }}</span>
+      </label>
+    }
+  </fieldset>
+
+  <div class="actions">
+    <button type="submit" class="primary" [disabled]="busy()">{{ submitLabel() }}</button>
+    @if (cancellable()) {
+      <button type="button" class="secondary" (click)="cancelled.emit()">Cancel</button>
+    }
+  </div>
+</form>

@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { LearnCardDto, LearnQueueCardDto, LearnReviewQueueDto, LearnSourceDto } from '@jost/models';
+import type { LearnCardDto, LearnLabelDto, LearnPracticeDto, LearnQueueCardDto, LearnReviewQueueDto, LearnSourceDto } from '@jost/models';
 import { createTestApp, makeRecording, multipart, type TestApp } from '../../test/test-app';
 
 describe('learn routes', () => {
@@ -53,7 +53,13 @@ describe('learn routes', () => {
       ['DELETE', `/learn/cards/${id}`],
       ['POST', `/learn/cards/${id}/review`],
       ['GET', '/learn/review-queue'],
+      ['GET', '/learn/practice'],
       ['GET', '/learn/clips/x.m4a'],
+      ['GET', '/learn/labels'],
+      ['POST', '/learn/labels'],
+      ['PATCH', '/learn/labels/1'],
+      ['DELETE', '/learn/labels/1'],
+      ['PUT', `/learn/sources/${id}/labels`],
     ] as const) {
       expect((await test.app.inject({ method, url })).statusCode, `${method} ${url}`).toBe(401);
     }
@@ -353,23 +359,149 @@ describe('learn routes', () => {
     expect((await rate(other.cookie, 3)).statusCode).toBe(404);
   });
 
-  it('brings at most 10 new cards a day, counting the ones already learned today', async () => {
+  it('brings all new cards, with no daily limit', async () => {
     const { cookie } = await test.login();
     const source = (await upload(cookie)).json<LearnSourceDto>();
     const cards: LearnCardDto[] = [];
     for (let i = 0; i < 12; i++) cards.push(await createCard(cookie, source.id, `word ${i}`));
 
-    const first = (await test.app.inject({ url: '/learn/review-queue', headers: { cookie } })).json<LearnReviewQueueDto>();
-    expect(first.cards).toHaveLength(10);
-    expect(first.newLeftToday).toBe(0);
+    const queue = (await test.app.inject({ url: '/learn/review-queue', headers: { cookie } })).json<LearnReviewQueueDto>();
 
-    // Learn three today; they are not due again yet, and only seven new ones are left
-    for (const card of first.cards.slice(0, 3)) {
-      await test.app.inject({ method: 'POST', url: `/learn/cards/${card.id}/review`, headers: { cookie }, payload: { rating: 4 } });
+    expect(queue.cards.map(c => c.front)).toEqual(cards.map(c => c.front));
+  });
+
+  describe('labels', () => {
+    async function createLabel(cookie: string, name: string, color = 'coral') {
+      const response = await test.app.inject({ method: 'POST', url: '/learn/labels', headers: { cookie }, payload: { name, color } });
+      expect(response.statusCode).toBe(201);
+      return response.json<LearnLabelDto>();
     }
-    const second = (await test.app.inject({ url: '/learn/review-queue', headers: { cookie } })).json<LearnReviewQueueDto>();
-    expect(second.cards).toHaveLength(7);
-    expect(second.cards.map(c => c.front)).toEqual(cards.slice(3, 10).map(c => c.front));
+
+    function setLabels(cookie: string, sourceId: string, labelIds: number[]) {
+      return test.app.inject({ method: 'PUT', url: `/learn/sources/${sourceId}/labels`, headers: { cookie }, payload: { labelIds } });
+    }
+
+    const queue = async (cookie: string, query = '') =>
+      (await test.app.inject({ url: `/learn/review-queue${query}`, headers: { cookie } })).json<LearnReviewQueueDto>().cards.map(c => c.front);
+
+    it('starts with the agreed topics, in alphabetical order', async () => {
+      const { cookie } = await test.login();
+
+      const labels = (await test.app.inject({ url: '/learn/labels', headers: { cookie } })).json<LearnLabelDto[]>();
+
+      expect(labels).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Shopping & souk', color: 'coral' })]));
+      const names = labels.map(label => label.name);
+      expect(names).toEqual([...names].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())));
+    });
+
+    it('creates, renames, recolours and deletes a label, one name only once', async () => {
+      const { cookie } = await test.login();
+      const label = await createLabel(cookie, '  Weather  ', 'sky');
+      expect(label).toMatchObject({ name: 'Weather', color: 'sky' });
+
+      const same = await test.app.inject({ method: 'POST', url: '/learn/labels', headers: { cookie }, payload: { name: 'weather', color: 'mint' } });
+      expect(same.statusCode).toBe(409);
+
+      const patch = (payload: object) => test.app.inject({ method: 'PATCH', url: `/learn/labels/${label.id}`, headers: { cookie }, payload });
+      expect((await patch({ name: 'Weather & seasons', color: 'amber' })).json<LearnLabelDto>()).toEqual({
+        id: label.id,
+        name: 'Weather & seasons',
+        color: 'amber',
+      });
+      expect((await patch({ color: 'pink' })).statusCode).toBe(400);
+      expect((await patch({ name: 'Questions' })).statusCode).toBe(409);
+
+      const remove = () => test.app.inject({ method: 'DELETE', url: `/learn/labels/${label.id}`, headers: { cookie } });
+      expect((await remove()).statusCode).toBe(204);
+      expect((await remove()).statusCode).toBe(404);
+    });
+
+    it("sets a recording's labels, all at once", async () => {
+      const { cookie } = await test.login();
+      const source = (await upload(cookie)).json<LearnSourceDto>();
+      expect(source.labelIds).toEqual([]);
+      const [a, b] = [await createLabel(cookie, `A ${source.id.slice(0, 8)}`), await createLabel(cookie, `B ${source.id.slice(0, 8)}`)];
+
+      expect((await setLabels(cookie, source.id, [b.id, a.id])).json<LearnSourceDto>().labelIds).toEqual([a.id, b.id]);
+      expect((await setLabels(cookie, source.id, [b.id])).json<LearnSourceDto>().labelIds).toEqual([b.id]);
+      const listed = (await test.app.inject({ url: '/learn/sources', headers: { cookie } })).json<LearnSourceDto[]>();
+      expect(listed.find(s => s.id === source.id)?.labelIds).toEqual([b.id]);
+
+      // A label that does not exist changes nothing
+      expect((await setLabels(cookie, source.id, [a.id, 2_000_000_000])).statusCode).toBe(400);
+      expect((await setLabels(cookie, source.id, [])).json<LearnSourceDto>().labelIds).toEqual([]);
+    });
+
+    it("does not label another user's recording", async () => {
+      const owner = await test.login();
+      const other = await test.login();
+      const source = (await upload(owner.cookie)).json<LearnSourceDto>();
+      const label = await createLabel(owner.cookie, `Mine ${source.id.slice(0, 8)}`);
+
+      expect((await setLabels(other.cookie, source.id, [label.id])).statusCode).toBe(404);
+    });
+
+    it('brings the cards of recordings with any of the chosen labels', async () => {
+      const { cookie } = await test.login();
+      const market = (await upload(cookie, { title: 'Market' })).json<LearnSourceDto>();
+      const kitchen = (await upload(cookie, { title: 'Kitchen' })).json<LearnSourceDto>();
+      const street = (await upload(cookie, { title: 'Street' })).json<LearnSourceDto>();
+      const shopping = await createLabel(cookie, `Shopping ${market.id.slice(0, 8)}`);
+      const home = await createLabel(cookie, `Home ${market.id.slice(0, 8)}`);
+      await setLabels(cookie, market.id, [shopping.id]);
+      await setLabels(cookie, kitchen.id, [home.id]);
+      await createCard(cookie, market.id, 'bshhal');
+      await createCard(cookie, kitchen.id, 'kuzina');
+      await createCard(cookie, street.id, 'taxi');
+
+      expect(await queue(cookie, `?labels=${shopping.id}`)).toEqual(['bshhal']);
+      expect(await queue(cookie, `?labels=${shopping.id},${home.id}`)).toEqual(['bshhal', 'kuzina']);
+      expect(await queue(cookie)).toEqual(['bshhal', 'kuzina', 'taxi']);
+      expect((await test.app.inject({ url: '/learn/review-queue?labels=one', headers: { cookie } })).statusCode).toBe(400);
+    });
+
+    it('keeps a recording and its cards when its label is deleted', async () => {
+      const { cookie } = await test.login();
+      const source = (await upload(cookie)).json<LearnSourceDto>();
+      const label = await createLabel(cookie, `Gone ${source.id.slice(0, 8)}`);
+      await setLabels(cookie, source.id, [label.id]);
+      await createCard(cookie, source.id, 'safi');
+
+      await test.app.inject({ method: 'DELETE', url: `/learn/labels/${label.id}`, headers: { cookie } });
+
+      const listed = (await test.app.inject({ url: '/learn/sources', headers: { cookie } })).json<LearnSourceDto[]>();
+      expect(listed.find(s => s.id === source.id)?.labelIds).toEqual([]);
+      expect(await queue(cookie)).toEqual(['safi']);
+    });
+
+    it('picks a practice round of the chosen labels, due or not, without changing anything', async () => {
+      const { cookie } = await test.login();
+      const labelled = (await upload(cookie)).json<LearnSourceDto>();
+      const other = (await upload(cookie)).json<LearnSourceDto>();
+      const label = await createLabel(cookie, `Practice ${labelled.id.slice(0, 8)}`);
+      await setLabels(cookie, labelled.id, [label.id]);
+      const learned = await createCard(cookie, labelled.id, 'wakha');
+      await createCard(cookie, labelled.id, 'mzyan');
+      await createCard(cookie, other.id, 'daba');
+      // Not due for days
+      await test.app.inject({ method: 'POST', url: `/learn/cards/${learned.id}/review`, headers: { cookie }, payload: { rating: 4 } });
+      const before = await test.app.sql`SELECT id, due, reps FROM learn_cards WHERE source_id = ${labelled.id} ORDER BY id`;
+
+      const round = (await test.app.inject({ url: `/learn/practice?labels=${label.id}`, headers: { cookie } })).json<LearnPracticeDto>();
+
+      expect(round.cards.map(c => c.front).sort()).toEqual(['mzyan', 'wakha']);
+      expect(await test.app.sql`SELECT id, due, reps FROM learn_cards WHERE source_id = ${labelled.id} ORDER BY id`).toEqual(before);
+    });
+
+    it('practises at most 20 cards a round', async () => {
+      const { cookie } = await test.login();
+      const source = (await upload(cookie)).json<LearnSourceDto>();
+      for (let i = 0; i < 21; i++) await createCard(cookie, source.id, `word ${i}`);
+
+      const round = (await test.app.inject({ url: '/learn/practice', headers: { cookie } })).json<LearnPracticeDto>();
+
+      expect(round.cards).toHaveLength(20);
+    });
   });
 
   it('deletes a card with its clip', async () => {

@@ -1,5 +1,5 @@
 import { test as base, type Page, type Route } from '@playwright/test';
-import type { LearnCardDto, LearnQueueCardDto, LearnSourceDto, NewLearnCard, SessionDto } from '@jost/models';
+import type { LearnCardDto, LearnLabelDto, LearnLabelInput, LearnQueueCardDto, LearnSourceDto, NewLearnCard, SessionDto } from '@jost/models';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -30,9 +30,13 @@ export function wav(seconds: number, sampleRate = 8000): Buffer {
   return buffer;
 }
 
-export function queueCard(id: string, front: string, back: string): LearnQueueCardDto {
+export function source(id: string, title: string, labelIds: number[] = []): LearnSourceDto {
+  return { id, title, reelUrl: null, creator: null, durationMs: 3000, createdAt: at(0), doneAt: null, cardCount: 0, labelIds };
+}
+
+export function queueCard(id: string, front: string, back: string, sourceId = 's0'): LearnQueueCardDto {
   return {
-    ...card(id, { sourceId: 's0', startMs: 0, endMs: 900, front, back }),
+    ...card(id, { sourceId, startMs: 0, endMs: 900, front, back }),
     nextDue: { again: at(MINUTE), hard: at(6 * MINUTE), good: at(10 * MINUTE), easy: at(4 * DAY) },
   };
 }
@@ -65,9 +69,14 @@ function card(id: string, input: NewLearnCard): LearnCardDto {
 export class FakeLearnApi {
   sources: LearnSourceDto[] = [];
   cards: LearnCardDto[] = [];
+  /** The cards due now. */
   queue: LearnQueueCardDto[] = [];
-  /** Fixed: the tests do not depend on the daily limit of new cards. */
-  newLeftToday = 10;
+  /** Cards not due; a practice round takes them too. */
+  notDue: LearnQueueCardDto[] = [];
+  labels: LearnLabelDto[] = [
+    { id: 3, name: 'Food & drink', color: 'sand' },
+    { id: 2, name: 'Shopping & souk', color: 'coral' },
+  ];
   readonly ratings: { id: string; rating: number }[] = [];
   readonly newCards: NewLearnCard[] = [];
 
@@ -80,7 +89,29 @@ export class FakeLearnApi {
     const path = new URL(request.url()).pathname.replace(/^\/api\/learn/, '');
     const method = request.method();
 
-    if (method === 'GET' && path === '/review-queue') return route.fulfill({ json: { cards: this.queue, newLeftToday: this.newLeftToday } });
+    // Like the API: the cards of recordings with any of the labels
+    const labels = new URL(request.url()).searchParams.get('labels')?.split(',').map(Number);
+    const labelled = (cards: LearnQueueCardDto[]) =>
+      labels ? cards.filter(card => this.sources.some(source => source.id === card.sourceId && source.labelIds.some(id => labels.includes(id)))) : cards;
+
+    if (method === 'GET' && path === '/review-queue') return route.fulfill({ json: { cards: labelled(this.queue) } });
+    if (method === 'GET' && path === '/practice') return route.fulfill({ json: { cards: labelled([...this.queue, ...this.notDue]).slice(0, 20) } });
+    if (method === 'GET' && path === '/labels') return route.fulfill({ json: this.labels });
+    if (method === 'POST' && path === '/labels') {
+      const input = request.postDataJSON() as LearnLabelInput;
+      if (this.labels.some(label => label.name.toLowerCase() === input.name.toLowerCase())) {
+        return route.fulfill({ status: 409, json: { message: 'There is a label with this name already' } });
+      }
+      const label = { id: Math.max(0, ...this.labels.map(known => known.id)) + 1, ...input };
+      this.labels = [...this.labels, label].sort((a, b) => a.name.localeCompare(b.name));
+      return route.fulfill({ status: 201, json: label });
+    }
+    const sourceLabels = /^\/sources\/([^/]+)\/labels$/.exec(path);
+    if (method === 'PUT' && sourceLabels) {
+      const { labelIds } = request.postDataJSON() as { labelIds: number[] };
+      this.sources = this.sources.map(known => (known.id === sourceLabels[1] ? { ...known, labelIds } : known));
+      return route.fulfill({ json: this.sources.find(known => known.id === sourceLabels[1]) });
+    }
     if (method === 'GET' && path === '/sources') return route.fulfill({ json: this.sources });
     if (method === 'GET' && path === '/cards') return route.fulfill({ json: this.cards });
     if (method === 'GET' && (/^\/sources\/[^/]+\/audio$/.test(path) || path.startsWith('/clips/'))) {
@@ -89,9 +120,9 @@ export class FakeLearnApi {
     if (method === 'POST' && path === '/sources') {
       // The body is multipart; the title is one of its fields
       const title = /name="title"\r\n\r\n([^\r]*)/.exec(request.postData() ?? '')?.[1] ?? 'Recording';
-      const source: LearnSourceDto = { id: 's1', title, reelUrl: null, creator: null, durationMs: 3000, createdAt: at(0), doneAt: null, cardCount: 0 };
-      this.sources = [source, ...this.sources];
-      return route.fulfill({ status: 201, json: source });
+      const created = source('s1', title);
+      this.sources = [created, ...this.sources];
+      return route.fulfill({ status: 201, json: created });
     }
     if (method === 'POST' && path === '/cards') {
       const input = request.postDataJSON() as NewLearnCard;

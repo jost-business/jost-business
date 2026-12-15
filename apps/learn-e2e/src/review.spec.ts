@@ -1,4 +1,4 @@
-import { expect, queueCard, test } from './fixtures';
+import { expect, queueCard, source, test } from './fixtures';
 
 test.describe('reviewing cards', () => {
   test('goes through the due cards with the keyboard and sums up the session', async ({ page, learnApi }) => {
@@ -20,7 +20,7 @@ test.describe('reviewing cards', () => {
     await expect(page.getByText('A lot')).toBeVisible();
     await page.keyboard.press('1');
 
-    await expect(page.getByRole('heading', { name: 'Done for today' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'All caught up' })).toBeVisible();
     await expect(page.getByText('You reviewed 2 cards: 1 Again, 0 Hard, 1 Good, 0 Easy.')).toBeVisible();
     expect(learnApi.ratings).toEqual([
       { id: 'a', rating: 3 },
@@ -37,6 +37,41 @@ test.describe('reviewing cards', () => {
   });
 });
 
+test.describe('labels and practice', () => {
+  test('learns only the cards of the labels chosen, and keeps the choice in the address', async ({ page, learnApi }) => {
+    learnApi.sources = [source('kitchen', 'In the kitchen', [3]), source('souk', 'At the souk', [2])];
+    learnApi.queue = [queueCard('a', 'khobz', 'Bread', 'kitchen'), queueCard('b', 'bshhal', 'How much', 'souk')];
+    await page.goto('/');
+    await expect(page.getByText('2 to go')).toBeVisible();
+
+    await page.getByRole('group', { name: 'Labels to learn' }).getByRole('button', { name: 'Shopping & souk' }).click();
+
+    await expect(page.getByText('bshhal')).toBeVisible();
+    await expect(page.getByText('1 to go')).toBeVisible();
+    await expect(page).toHaveURL(/\?labels=2$/);
+
+    await page.reload();
+    await expect(page.getByText('bshhal')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Shopping & souk' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('practises cards that are not due, without touching the schedule', async ({ page, learnApi }) => {
+    learnApi.notDue = [queueCard('a', 'shukran', 'Thank you')];
+    await page.goto('/');
+
+    await expect(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
+    await page.getByRole('button', { name: 'Practice more' }).click();
+
+    await expect(page.getByText('Practice round: your schedule stays as it is.')).toBeVisible();
+    await page.keyboard.press('5');
+    await expect(page.getByRole('button', { name: 'Good', exact: true })).toBeVisible();
+    await page.keyboard.press('3');
+
+    await expect(page.getByRole('heading', { name: 'Practice round done' })).toBeVisible();
+    expect(learnApi.ratings).toEqual([]);
+  });
+});
+
 test.describe('reviewing cards on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -47,7 +82,7 @@ test.describe('reviewing cards on a phone', () => {
     await page.getByRole('button', { name: 'Show answer' }).tap();
     await page.getByRole('button', { name: /^Easy/ }).tap();
 
-    await expect(page.getByRole('heading', { name: 'Done for today' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'All caught up' })).toBeVisible();
     expect(learnApi.ratings).toEqual([{ id: 'a', rating: 4 }]);
   });
 });

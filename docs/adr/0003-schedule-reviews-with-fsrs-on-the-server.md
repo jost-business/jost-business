@@ -82,5 +82,7 @@ library carries over to offline learning later.
 ## Links
 
 - `docs/learn/spec.md`
+- [ADR-0009](0009-labels-on-recordings-and-practice-outside-the-schedule.md)
+  dropped the daily limit of new cards and added practice rounds.
 - ts-fsrs: https://github.com/open-spaced-repetition/ts-fsrs
 - FSRS background: https://github.com/open-spaced-repetition/fsrs4anki/wiki

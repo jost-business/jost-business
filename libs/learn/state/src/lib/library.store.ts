@@ -27,6 +27,8 @@ interface LibraryState {
   /** Changes sent and not answered yet. */
   pending: number;
   error: string | null;
+  /** The list shows recordings with any of these labels; all when empty. */
+  labelFilter: number[];
 }
 
 /**
@@ -37,9 +39,14 @@ interface LibraryState {
 export const LearnLibraryStore = signalStore(
   { providedIn: 'root' },
 
-  withState<LibraryState>({ status: 'idle', sources: [], cards: [], upload: { status: 'idle', percent: 0 }, pending: 0, error: null }),
+  withState<LibraryState>({ status: 'idle', sources: [], cards: [], upload: { status: 'idle', percent: 0 }, pending: 0, error: null, labelFilter: [] }),
 
-  withComputed(({ cards, pending, upload }) => ({
+  withComputed(({ cards, pending, upload, sources, labelFilter }) => ({
+    /** The recordings the list shows: with any of the chosen labels, or all. */
+    shownSources: computed(() => {
+      const chosen = labelFilter();
+      return chosen.length === 0 ? sources() : sources().filter(source => source.labelIds.some(id => chosen.includes(id)));
+    }),
     /** Each source's cards in the order they appear in the recording. */
     cardsBySource: computed(() => {
       const bySource = new Map<string, LearnCard[]>();
@@ -77,6 +84,7 @@ export const LearnLibraryStore = signalStore(
     on(
       capturePageEvents.sourceEdited,
       capturePageEvents.sourceDeleted,
+      capturePageEvents.sourceLabelsChanged,
       markingPageEvents.cardSubmitted,
       markingPageEvents.cardEdited,
       markingPageEvents.cardDeleted,
@@ -113,6 +121,15 @@ export const LearnLibraryStore = signalStore(
     }),
     on(learnApiEvents.changeFailed, ({ payload }) => ({ error: payload.message })),
 
+    on(capturePageEvents.labelsFiltered, ({ payload }) => ({ labelFilter: payload.labelIds })),
+    // The API dropped the deleted label from every recording
+    on(learnApiEvents.labelRemoved, ({ payload }, state) => ({
+      sources: state.sources.map(source =>
+        source.labelIds.includes(payload.id) ? { ...source, labelIds: source.labelIds.filter(id => id !== payload.id) } : source,
+      ),
+      labelFilter: state.labelFilter.filter(id => id !== payload.id),
+    })),
+
     // A review in the learning session changes the card's schedule
     on(learnApiEvents.cardRated, ({ payload }, state) => {
       const { nextDue, ...card } = payload.card;
@@ -135,6 +152,12 @@ export const LearnLibraryStore = signalStore(
         case capturePageEvents.sourceDeleted.type: {
           const { id } = change.payload;
           return http.delete(`${api}/sources/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.sourceRemoved({ id })));
+        }
+        case capturePageEvents.sourceLabelsChanged.type: {
+          const { id, labelIds } = change.payload;
+          return http
+            .put<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}/labels`, { labelIds })
+            .pipe(map(dto => learnApiEvents.sourceUpdated(toSource(dto, apiBaseUrl))));
         }
         case markingPageEvents.cardSubmitted.type:
           return http.post<LearnCardDto>(`${api}/cards`, change.payload).pipe(map(dto => learnApiEvents.cardCreated(toCard(dto, apiBaseUrl))));
@@ -204,6 +227,7 @@ export const LearnLibraryStore = signalStore(
       changes$: merge(
         events.on(capturePageEvents.sourceEdited),
         events.on(capturePageEvents.sourceDeleted),
+        events.on(capturePageEvents.sourceLabelsChanged),
         events.on(markingPageEvents.cardSubmitted),
         events.on(markingPageEvents.cardEdited),
         events.on(markingPageEvents.cardDeleted),

@@ -17,7 +17,8 @@ const RATINGS = [
 ] as const satisfies readonly { rating: LearnRating; label: string; key: keyof NextDueDates }[];
 
 /**
- * How well the user knew a card, each choice with when the card comes back.
+ * How well the user knew a card, each choice with when the card comes back
+ * (in a review; a practice round has no dates).
  * Keys 1–4 are the page's to handle; the buttons name them.
  */
 @Component({
@@ -26,7 +27,8 @@ const RATINGS = [
   styleUrl: './rating-buttons.component.scss',
 })
 export class RatingButtonsComponent {
-  readonly nextDue = input.required<NextDueDates>();
+  /** None in a practice round: the schedule stays as it is (ADR 0009). */
+  readonly nextDue = input.required<NextDueDates | null>();
 
   readonly rated = output<LearnRating>();
 
@@ -34,7 +36,7 @@ export class RatingButtonsComponent {
     const nextDue = this.nextDue();
     // Measured from when the card is shown: the server worked the dates out moments ago
     const now = Date.now();
-    return RATINGS.map(choice => ({ ...choice, after: formatInterval(nextDue[choice.key].getTime() - now) }));
+    return RATINGS.map(choice => ({ ...choice, after: nextDue && formatInterval(nextDue[choice.key].getTime() - now) }));
   });
 }
 

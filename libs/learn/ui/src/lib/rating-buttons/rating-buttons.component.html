@@ -2,7 +2,9 @@
   @for (choice of choices(); track choice.rating) {
     <button type="button" class="rating" [class]="choice.key" [attr.aria-keyshortcuts]="choice.rating" (click)="rated.emit(choice.rating)">
       <span class="label">{{ choice.label }}</span>
-      <span class="after">{{ choice.after }}</span>
+      @if (choice.after) {
+        <span class="after">{{ choice.after }}</span>
+      }
     </button>
   }
 </div>

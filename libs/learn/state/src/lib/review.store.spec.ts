@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
 import { Dispatcher } from '@ngrx/signals/events';
 import type { LearnCardDto } from '@jost/models';
-import { reviewPageEvents } from './learn-events';
+import { capturePageEvents, reviewPageEvents } from './learn-events';
 import { ReviewStore } from './review.store';
 import { at, DAY, MINUTE, queueCardDto } from './test-data';
 
@@ -17,10 +18,13 @@ describe('ReviewStore', () => {
   let dispatcher: Dispatcher;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     store = TestBed.inject(ReviewStore);
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
+    // The labels are there already, as after the capture page
+    dispatcher.dispatch(capturePageEvents.opened());
+    http.expectOne('/api/learn/labels').flush([2, 3, 4, 5, 7].map(id => ({ id, name: `Label ${id}`, color: 'mint' })));
   });
 
   afterEach(() => http.verify());
@@ -32,8 +36,8 @@ describe('ReviewStore', () => {
   }
 
   function openWith(...ids: string[]) {
-    dispatcher.dispatch(reviewPageEvents.opened());
-    http.expectOne('/api/learn/review-queue').flush({ cards: ids.map(id => queueCardDto(id)), newLeftToday: 3 });
+    dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
+    http.expectOne('/api/learn/review-queue').flush({ cards: ids.map(id => queueCardDto(id)) });
   }
 
   function rate(rating: 1 | 2 | 3 | 4) {
@@ -43,21 +47,20 @@ describe('ReviewStore', () => {
   }
 
   it('loads the queue when the page opens and shows its first card', () => {
-    dispatcher.dispatch(reviewPageEvents.opened());
+    dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
     expect(store.status()).toBe('loading');
 
-    http.expectOne('/api/learn/review-queue').flush({ cards: [queueCardDto('a'), queueCardDto('b')], newLeftToday: 3 });
+    http.expectOne('/api/learn/review-queue').flush({ cards: [queueCardDto('a'), queueCardDto('b')] });
 
     expect(store.status()).toBe('ready');
     expect(current().id).toBe('a');
     expect(current().clipUrl).toBe('/api/learn/clips/a-abcd1234.m4a');
     expect(current().nextDue.easy).toEqual(new Date(at(4 * DAY)));
-    expect(store.newLeftToday()).toBe(3);
     expect(store.isDone()).toBe(false);
   });
 
   it('says why the queue could not be loaded', () => {
-    dispatcher.dispatch(reviewPageEvents.opened());
+    dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
     http.expectOne('/api/learn/review-queue').flush({ message: 'Login required' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(store.status()).toBe('failed');
@@ -143,12 +146,143 @@ describe('ReviewStore', () => {
     const request = rate(3);
 
     // The server answers the reload before the rating is saved, with a's old state
-    dispatcher.dispatch(reviewPageEvents.opened());
-    http.expectOne('/api/learn/review-queue').flush({ cards: [queueCardDto('a'), queueCardDto('b')], newLeftToday: 3 });
+    dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
+    http.expectOne('/api/learn/review-queue').flush({ cards: [queueCardDto('a'), queueCardDto('b')] });
     expect(store.queue().map(card => card.id)).toEqual(['b']);
 
     request.flush(reviewed('a', 4 * DAY));
     expect(store.queue().map(card => card.id)).toEqual(['b']);
+  });
+
+  describe('labels', () => {
+    it('loads only the cards of the labels from the address', () => {
+      dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [2, 5] }));
+
+      const request = http.expectOne(req => req.url === '/api/learn/review-queue');
+      expect(request.request.params.get('labels')).toBe('2,5');
+      request.flush({ cards: [queueCardDto('a')] });
+      expect(store.labelIds()).toEqual([2, 5]);
+    });
+
+    it('loads again when the filter changes, drops the older answer and keeps the filter in the address', async () => {
+      openWith('a');
+      dispatcher.dispatch(reviewPageEvents.labelsFiltered({ labelIds: [3] }));
+      dispatcher.dispatch(reviewPageEvents.labelsFiltered({ labelIds: [3, 4] }));
+
+      const [older, newer] = http.match(req => req.url === '/api/learn/review-queue');
+      expect(older.cancelled).toBe(true);
+      expect(newer.request.params.get('labels')).toBe('3,4');
+      newer.flush({ cards: [queueCardDto('b')] });
+      expect(current().id).toBe('b');
+
+      await TestBed.inject(Router).navigated;
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?labels=3,4'));
+
+      dispatcher.dispatch(reviewPageEvents.labelsFiltered({ labelIds: [] }));
+      const all = http.expectOne('/api/learn/review-queue');
+      expect(all.request.params.has('labels')).toBe(false);
+      all.flush({ cards: [] });
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
+    });
+  });
+
+  describe('changing the filter while a rating is saved', () => {
+    it('keeps the answered card out of the new round and its summary', () => {
+      openWith('a', 'b');
+      const request = rate(1);
+      dispatcher.dispatch(reviewPageEvents.labelsFiltered({ labelIds: [3] }));
+      http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [queueCardDto('c')] });
+
+      // "Again" would bring it back at the end of the round it came from
+      request.flush(reviewed('a', MINUTE));
+
+      expect(store.queue().map(card => card.id)).toEqual(['c']);
+      expect(store.reviewedCount()).toBe(0);
+      expect(store.isSaving()).toBe(false);
+    });
+
+    it('does not put a card whose rating failed into the new round', () => {
+      openWith('a');
+      const request = rate(3);
+      dispatcher.dispatch(reviewPageEvents.labelsFiltered({ labelIds: [3] }));
+      http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [queueCardDto('c')] });
+
+      request.flush({ message: 'Offline' }, { status: 503, statusText: 'Service Unavailable' });
+
+      expect(store.queue().map(card => card.id)).toEqual(['c']);
+      expect(store.error()).toBe('Offline');
+    });
+  });
+
+  describe('unknown labels', () => {
+    it('drops labels that do not exist from the filter, and loads again', async () => {
+      dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [3, 99] }));
+
+      const [first, second] = http.match(req => req.url === '/api/learn/review-queue');
+      expect(first.cancelled).toBe(true);
+      expect(second.request.params.get('labels')).toBe('3');
+      second.flush({ cards: [] });
+      expect(store.labelIds()).toEqual([3]);
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?labels=3'));
+    });
+  });
+
+  describe('practice', () => {
+    function practiseWith(...ids: string[]) {
+      dispatcher.dispatch(reviewPageEvents.practiceStarted());
+      expect(store.status()).toBe('loading');
+      http.expectOne(req => req.url === '/api/learn/practice').flush({ cards: ids.map(id => queueCardDto(id)) });
+    }
+
+    it('loads a round of the filtered cards, due or not', () => {
+      dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [7] }));
+      http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [] });
+      expect(store.isDone()).toBe(true);
+
+      dispatcher.dispatch(reviewPageEvents.practiceStarted());
+      const request = http.expectOne(req => req.url === '/api/learn/practice');
+      expect(request.request.params.get('labels')).toBe('7');
+      request.flush({ cards: [queueCardDto('a'), queueCardDto('b')] });
+
+      expect(store.mode()).toBe('practice');
+      expect(current().id).toBe('a');
+    });
+
+    it('rates in the browser only: nothing is sent, "Again" brings the card back at the end', () => {
+      practiseWith('a', 'b');
+
+      dispatcher.dispatch(reviewPageEvents.cardRated({ card: current(), rating: 1 }));
+      expect(store.queue().map(card => card.id)).toEqual(['b', 'a']);
+      dispatcher.dispatch(reviewPageEvents.cardRated({ card: current(), rating: 3 }));
+      dispatcher.dispatch(reviewPageEvents.cardRated({ card: current(), rating: 4 }));
+
+      http.expectNone(req => req.url.includes('/review'));
+      expect(store.isDone()).toBe(true);
+      expect(store.ratings()).toEqual({ 1: 1, 2: 0, 3: 1, 4: 1 });
+      expect(store.reviewedCount()).toBe(3);
+    });
+
+    it('goes back to the due cards of the same labels', () => {
+      dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [4] }));
+      http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [] });
+      practiseWith('a');
+
+      dispatcher.dispatch(reviewPageEvents.practiceEnded());
+
+      const request = http.expectOne(req => req.url === '/api/learn/review-queue');
+      expect(request.request.params.get('labels')).toBe('4');
+      request.flush({ cards: [queueCardDto('b')] });
+      expect(store.mode()).toBe('review');
+      expect(current().id).toBe('b');
+    });
+
+    it('leaves practice when the page opens again', () => {
+      practiseWith('a');
+      dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
+
+      http.expectOne('/api/learn/review-queue').flush({ cards: [queueCardDto('b')] });
+      expect(store.mode()).toBe('review');
+    });
   });
 
   describe('clips', () => {

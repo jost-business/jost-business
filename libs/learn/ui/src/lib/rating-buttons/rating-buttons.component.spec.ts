@@ -51,4 +51,13 @@ describe('formatInterval', () => {
   ])('says %i ms as %s', (ms, text) => {
     expect(formatInterval(ms)).toBe(text);
   });
+
+  it('shows no dates in a practice round', async () => {
+    const fixture = TestBed.createComponent(RatingButtonsComponent);
+    fixture.componentRef.setInput('nextDue', null);
+    fixture.detectChanges();
+
+    await expect.element(page.getByRole('button', { name: 'Again', exact: true })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Easy', exact: true })).toBeVisible();
+  });
 });

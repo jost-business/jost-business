@@ -16,6 +16,7 @@ const SOURCE: LearnSourceDto = {
   createdAt: '2026-12-12T10:00:00.000Z',
   doneAt: null,
   cardCount: 1,
+  labelIds: [],
 };
 
 function cardDto(id: string, overrides: Partial<LearnCardDto> = {}): LearnCardDto {

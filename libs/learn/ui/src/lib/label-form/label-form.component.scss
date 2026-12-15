@@ -1,0 +1,131 @@
+@use '../label-colors';
+
+form {
+  display: grid;
+  gap: var(--jost-space-3);
+}
+
+.field {
+  display: grid;
+  gap: var(--jost-space-1);
+}
+
+.field label,
+legend {
+  font-weight: 500;
+}
+
+input:not([type='radio']) {
+  padding: var(--jost-space-2) var(--jost-space-3);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-md);
+  font: inherit;
+  background: var(--jost-color-white);
+
+  &[aria-invalid='true'] {
+    border-color: #c0392b;
+  }
+}
+
+.errors {
+  font-size: 0.85rem;
+  color: #c0392b;
+}
+
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: var(--jost-space-1);
+    padding: 0;
+  }
+}
+
+// The radio itself stays for the keyboard and screen readers; the swatch shows it
+.swatch {
+  position: relative;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--label-fg);
+  border-radius: 50%;
+  background: var(--label-bg);
+  cursor: pointer;
+
+  @include label-colors.colors-from-data-attribute;
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  // A tick drawn with borders: no text a screen reader could read
+  &:has(:checked)::after {
+    content: '';
+    position: absolute;
+    top: 0.35rem;
+    left: 0.6rem;
+    width: 0.4rem;
+    height: 0.75rem;
+    border: solid var(--label-fg);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+
+  &:has(:focus-visible) {
+    outline: 3px solid var(--jost-color-petrol);
+    outline-offset: 2px;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: var(--jost-space-2);
+}
+
+button {
+  padding: var(--jost-space-2) var(--jost-space-4);
+  border-radius: var(--jost-radius-md);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--jost-color-petrol);
+    outline-offset: 2px;
+  }
+}
+
+.primary {
+  border: 1px solid var(--jost-color-petrol);
+  color: var(--jost-color-white);
+  background: var(--jost-color-petrol);
+}
+
+.secondary {
+  border: 1px solid var(--jost-color-border);
+  color: var(--jost-color-ink);
+  background: transparent;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -6,21 +6,39 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { MultipartFile } from '@fastify/multipart';
-import type { LearnCardDto, LearnCardPatch, LearnQueueCardDto, LearnReviewRequest, LearnSourceDto, LearnSourceInput, NewLearnCard } from '@jost/models';
+import type {
+  LearnCardDto,
+  LearnCardPatch,
+  LearnLabelDto,
+  LearnLabelInput,
+  LearnQueueCardDto,
+  LearnReviewRequest,
+  LearnSourceDto,
+  LearnSourceInput,
+  LearnSourceLabelsRequest,
+  NewLearnCard,
+} from '@jost/models';
 import { AudioError, CLIPS_DIR, cutClip, deleteClipFile, deleteSourceFile, MAX_CLIP_MS, MIN_CLIP_MS, SOURCES_DIR, toSourceAudio } from '../learn/audio';
 import { FSRS_COLUMNS, type FsrsState, newCardState, nextDue, review } from '../learn/fsrs';
 import {
   audioNameSchema,
   backSchema,
   CARD_COLUMNS,
+  cardRoundSchema,
   cardSchema,
   creatorSchema,
   exampleSchema,
   frontSchema,
   msSchema,
+  LABEL_COLUMNS,
+  labelColorSchema,
+  labelFilter,
+  labelFilterQuerySchema,
+  labelIdSchema,
+  labelNameSchema,
+  labelSchema,
   queueCardSchema,
   reelUrlSchema,
-  reviewQueueSchema,
   SOURCE_COLUMNS,
   sourceSchema,
   sourceTitleSchema,
@@ -30,10 +48,8 @@ import {
 
 /** A reel recording is a few MB; a 10 minute screen recording can be more. */
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
-/** New cards a day: short sessions, and reviews do not pile up (spec). */
-const NEW_CARDS_PER_DAY = 10;
-/** The day the new-card limit counts in. */
-const TIME_ZONE = 'Europe/Zurich';
+/** Cards in one practice round (ADR 0009); another round picks new ones at random. */
+const PRACTICE_ROUND = 20;
 /** Clips and sources never change under their name. Only the owner may keep them. */
 const AUDIO_CACHE = 'private, max-age=31536000, immutable';
 
@@ -51,6 +67,14 @@ const DONE_MESSAGE = 'This recording is done: its sound was deleted, so nothing 
 const RECUT_MESSAGE = "The recording's sound is deleted, so the range of this card cannot change";
 
 const idParams = { type: 'object', required: ['id'], properties: { id: uuidSchema } } as const;
+const labelIdParams = { type: 'object', required: ['id'], properties: { id: labelIdSchema } } as const;
+
+const LABEL_EXISTS_MESSAGE = 'There is a label with this name already';
+
+/** Postgres refused a row because a unique index has its key already. */
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
+}
 
 /**
  * The learning app (ADR 0002–0005): sources recorded from reels, cards cut
@@ -67,6 +91,7 @@ export default async function (fastify: FastifyInstance) {
   const sourceColumns = sql.unsafe(SOURCE_COLUMNS);
   const cardColumns = sql.unsafe(CARD_COLUMNS);
   const fsrsColumns = sql.unsafe(FSRS_COLUMNS);
+  const labelColumns = sql.unsafe(LABEL_COLUMNS);
   const userId = (request: FastifyRequest) => (request.user as NonNullable<FastifyRequest['user']>).id;
 
   /**
@@ -391,28 +416,45 @@ export default async function (fastify: FastifyInstance) {
 
   // ---- Reviews -------------------------------------------------------------
 
-  // Due cards first (longest overdue first), then new cards up to today's limit
-  fastify.get('/learn/review-queue', { onRequest: fastify.requireUser, schema: { response: { 200: reviewQueueSchema } } }, async request => {
-    const user = userId(request);
-    const [{ newToday }] = await sql<{ newToday: number }[]>`
-      SELECT count(*)::int AS "newToday"
-      FROM learn_reviews r JOIN learn_cards c ON c.id = r.card_id
-      WHERE c.user_id = ${user} AND r.was_new
-        AND r.reviewed_at >= (date_trunc('day', now() AT TIME ZONE ${TIME_ZONE}) AT TIME ZONE ${TIME_ZONE})
-    `;
-    const newAllowed = Math.max(0, NEW_CARDS_PER_DAY - newToday);
-    const rows = await sql<(LearnCardDto & FsrsState)[]>`
-      (SELECT ${cardColumns}, ${fsrsColumns} FROM learn_cards
-        WHERE user_id = ${user} AND fsrs_state <> 0 AND due <= now() ORDER BY due)
-      UNION ALL
-      (SELECT ${cardColumns}, ${fsrsColumns} FROM learn_cards
-        WHERE user_id = ${user} AND fsrs_state = 0 ORDER BY created_at LIMIT ${newAllowed})
-    `;
-    const now = new Date();
-    const cards = await Promise.all(rows.map(row => toQueueCard(row, now)));
-    const newInQueue = rows.filter(row => row.fsrsState === 0).length;
-    return { cards, newLeftToday: newAllowed - newInQueue };
-  });
+  /** Cards of recordings with any of the labels; every card without a filter. */
+  const withLabels = (labels: number[] | null) =>
+    labels ? sql`source_id IN (SELECT source_id FROM learn_source_labels WHERE label_id = ANY(${sql.array(labels)}::int[]))` : sql`TRUE`;
+
+  // Due cards first (longest overdue first), then all new cards: no daily
+  // limit, the user learns as much as they like (ADR 0009)
+  fastify.get<{ Querystring: { labels?: string } }>(
+    '/learn/review-queue',
+    { onRequest: fastify.requireUser, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
+    async request => {
+      const user = userId(request);
+      const labels = labelFilter(request.query.labels);
+      const rows = await sql<(LearnCardDto & FsrsState)[]>`
+        (SELECT ${cardColumns}, ${fsrsColumns} FROM learn_cards
+          WHERE user_id = ${user} AND fsrs_state <> 0 AND due <= now() AND ${withLabels(labels)} ORDER BY due)
+        UNION ALL
+        (SELECT ${cardColumns}, ${fsrsColumns} FROM learn_cards
+          WHERE user_id = ${user} AND fsrs_state = 0 AND ${withLabels(labels)} ORDER BY created_at)
+      `;
+      const now = new Date();
+      return { cards: await Promise.all(rows.map(row => toQueueCard(row, now))) };
+    },
+  );
+
+  // Practice whether due or not; the app does not send these ratings (ADR 0009)
+  fastify.get<{ Querystring: { labels?: string } }>(
+    '/learn/practice',
+    { onRequest: fastify.requireUser, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
+    async request => {
+      const labels = labelFilter(request.query.labels);
+      const rows = await sql<(LearnCardDto & FsrsState)[]>`
+        SELECT ${cardColumns}, ${fsrsColumns} FROM learn_cards
+        WHERE user_id = ${userId(request)} AND ${withLabels(labels)}
+        ORDER BY random() LIMIT ${PRACTICE_ROUND}
+      `;
+      const now = new Date();
+      return { cards: await Promise.all(rows.map(row => toQueueCard(row, now))) };
+    },
+  );
 
   // The new state and the review log are written together or not at all
   fastify.post<{ Params: { id: string }; Body: LearnReviewRequest }>(
@@ -453,6 +495,116 @@ export default async function (fastify: FastifyInstance) {
       });
       if (!saved) return reply.notFound('No such card');
       return toQueueCard(saved, now);
+    },
+  );
+
+  // Labels (ADR 0009). The app has one user: labels are everyone's who may log in
+  fastify.get('/learn/labels', { onRequest: fastify.requireUser, schema: { response: { 200: { type: 'array', items: labelSchema } } } }, async () => {
+    return sql<LearnLabelDto[]>`SELECT ${labelColumns} FROM learn_labels ORDER BY lower(name)`;
+  });
+
+  fastify.post<{ Body: LearnLabelInput }>(
+    '/learn/labels',
+    {
+      onRequest: fastify.requireUser,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['name', 'color'],
+          additionalProperties: false,
+          properties: { name: labelNameSchema, color: labelColorSchema },
+        },
+        response: { 201: labelSchema },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const [label] = await sql<LearnLabelDto[]>`
+          INSERT INTO learn_labels (name, color) VALUES (${request.body.name.trim()}, ${request.body.color})
+          RETURNING ${labelColumns}
+        `;
+        return reply.code(201).send(label);
+      } catch (error) {
+        if (isUniqueViolation(error)) return reply.conflict(LABEL_EXISTS_MESSAGE);
+        throw error;
+      }
+    },
+  );
+
+  fastify.patch<{ Params: { id: number }; Body: Partial<LearnLabelInput> }>(
+    '/learn/labels/:id',
+    {
+      onRequest: fastify.requireUser,
+      schema: {
+        params: labelIdParams,
+        body: {
+          type: 'object',
+          minProperties: 1,
+          additionalProperties: false,
+          properties: { name: labelNameSchema, color: labelColorSchema },
+        },
+        response: { 200: labelSchema },
+      },
+    },
+    async (request, reply) => {
+      const { name, color } = request.body;
+      const changes = { ...(name === undefined ? {} : { name: name.trim() }), ...(color === undefined ? {} : { color }) };
+      try {
+        const [label] = await sql<LearnLabelDto[]>`
+          UPDATE learn_labels SET ${sql(changes)} WHERE id = ${request.params.id} RETURNING ${labelColumns}
+        `;
+        return label ?? reply.notFound('No such label');
+      } catch (error) {
+        if (isUniqueViolation(error)) return reply.conflict(LABEL_EXISTS_MESSAGE);
+        throw error;
+      }
+    },
+  );
+
+  // The recordings lose the label; they and their cards stay
+  fastify.delete<{ Params: { id: number } }>(
+    '/learn/labels/:id',
+    { onRequest: fastify.requireUser, schema: { params: labelIdParams } },
+    async (request, reply) => {
+      const deleted = await sql`DELETE FROM learn_labels WHERE id = ${request.params.id}`;
+      return deleted.count === 0 ? reply.notFound('No such label') : reply.code(204).send();
+    },
+  );
+
+  // All of a recording's labels at once: sending the same list twice changes nothing
+  fastify.put<{ Params: { id: string }; Body: LearnSourceLabelsRequest }>(
+    '/learn/sources/:id/labels',
+    {
+      onRequest: fastify.requireUser,
+      schema: {
+        params: idParams,
+        body: {
+          type: 'object',
+          required: ['labelIds'],
+          additionalProperties: false,
+          properties: { labelIds: { type: 'array', maxItems: 50, uniqueItems: true, items: labelIdSchema } },
+        },
+        response: { 200: sourceSchema },
+      },
+    },
+    async (request, reply) => {
+      const { labelIds } = request.body;
+      const result = await sql.begin(async tx => {
+        const [source] = await tx`SELECT id FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)} FOR UPDATE`;
+        if (!source) return 'no-source' as const;
+        // FOR SHARE: a label cannot be deleted between this check and the insert
+        const found = labelIds.length === 0 ? [] : await tx`SELECT id FROM learn_labels WHERE id = ANY(${tx.array(labelIds)}::int[]) FOR SHARE`;
+        if (found.length !== labelIds.length) return 'no-label' as const;
+        await tx`DELETE FROM learn_source_labels WHERE source_id = ${request.params.id}`;
+        if (labelIds.length > 0) {
+          await tx`INSERT INTO learn_source_labels ${tx(labelIds.map(labelId => ({ source_id: request.params.id, label_id: labelId })))}`;
+        }
+        const [updated] = await tx<LearnSourceDto[]>`SELECT ${sourceColumns} FROM learn_sources WHERE id = ${request.params.id}`;
+        return updated;
+      });
+      if (result === 'no-source') return reply.notFound('No such recording');
+      if (result === 'no-label') return reply.badRequest('No such label');
+      return result;
     },
   );
 }

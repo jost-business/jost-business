@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
-import type { LearnCardDto, LearnQueueCardDto, LearnReviewQueueDto } from '@jost/models';
+import type { LearnCardDto, LearnLabelDto, LearnQueueCardDto, LearnReviewQueueDto } from '@jost/models';
 import { ReviewPageComponent } from './review-page.component';
 
 const MINUTE = 60_000;
@@ -35,6 +35,10 @@ function queueCard(id: string, front: string, back: string, overrides: Partial<L
 
 const SHUKRAN = queueCard('a', 'shukran', 'Thank you');
 const BZAF = queueCard('b', 'bzaf', 'A lot');
+const LABELS: LearnLabelDto[] = [
+  { id: 3, name: 'Food & drink', color: 'sand' },
+  { id: 2, name: 'Shopping & souk', color: 'coral' },
+];
 
 describe('ReviewPageComponent', () => {
   let http: HttpTestingController;
@@ -51,6 +55,7 @@ describe('ReviewPageComponent', () => {
 
   async function open(queue: LearnReviewQueueDto) {
     const fixture = TestBed.createComponent(ReviewPageComponent);
+    http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/review-queue').flush(queue);
     await fixture.whenStable();
     return fixture;
@@ -64,7 +69,7 @@ describe('ReviewPageComponent', () => {
   }
 
   it('goes through the cards with the keyboard: 5 shows the answer, a digit rates it', async () => {
-    await open({ cards: [SHUKRAN, BZAF], newLeftToday: 8 });
+    await open({ cards: [SHUKRAN, BZAF] });
 
     await expect.element(page.getByText('shukran')).toBeVisible();
     await expect.element(page.getByText('2 to go')).toBeVisible();
@@ -90,7 +95,7 @@ describe('ReviewPageComponent', () => {
   });
 
   it('works by tapping too, and sums up the session at the end', async () => {
-    await open({ cards: [SHUKRAN], newLeftToday: 9 });
+    await open({ cards: [SHUKRAN] });
 
     await userEvent.click(page.getByRole('button', { name: 'Show answer' }));
     // The button is gone: the keyboard moves on to the answer it revealed
@@ -100,12 +105,12 @@ describe('ReviewPageComponent', () => {
     await userEvent.click(page.getByRole('button', { name: /^Easy/ }));
     answerRating('a', 4, SHUKRAN);
 
-    await expect.element(page.getByRole('heading', { name: 'Done for today' })).toHaveFocus();
+    await expect.element(page.getByRole('heading', { name: 'All caught up' })).toHaveFocus();
     await expect.element(page.getByText('You reviewed 1 card: 0 Again, 0 Hard, 0 Good, 1 Easy.')).toBeVisible();
   });
 
   it('plays the clip again with Space, before and after the answer', async () => {
-    await open({ cards: [SHUKRAN], newLeftToday: 9 });
+    await open({ cards: [SHUKRAN] });
     const play = vi.mocked(HTMLMediaElement.prototype.play);
     const plays = play.mock.calls.length;
 
@@ -121,7 +126,7 @@ describe('ReviewPageComponent', () => {
   });
 
   it('leaves Space on a focused button to that button', async () => {
-    await open({ cards: [SHUKRAN], newLeftToday: 9 });
+    await open({ cards: [SHUKRAN] });
     const play = vi.mocked(HTMLMediaElement.prototype.play);
     const plays = play.mock.calls.length;
 
@@ -133,7 +138,7 @@ describe('ReviewPageComponent', () => {
   });
 
   it('leaves Space to buttons elsewhere on the site, like the update notice', async () => {
-    await open({ cards: [SHUKRAN], newLeftToday: 9 });
+    await open({ cards: [SHUKRAN] });
     const elsewhere = document.createElement('button');
     elsewhere.textContent = 'Reload';
     document.body.append(elsewhere);
@@ -148,7 +153,7 @@ describe('ReviewPageComponent', () => {
   });
 
   it('ignores rating keys before the answer is shown', async () => {
-    await open({ cards: [SHUKRAN], newLeftToday: 9 });
+    await open({ cards: [SHUKRAN] });
 
     await userEvent.keyboard('3');
 
@@ -157,7 +162,7 @@ describe('ReviewPageComponent', () => {
   });
 
   it('brings a card back and says so when its rating was not saved', async () => {
-    await open({ cards: [SHUKRAN], newLeftToday: 9 });
+    await open({ cards: [SHUKRAN] });
 
     await userEvent.keyboard('5');
     await userEvent.keyboard('1');
@@ -168,7 +173,7 @@ describe('ReviewPageComponent', () => {
   });
 
   it('says when there is nothing to review and where new cards come from', async () => {
-    await open({ cards: [], newLeftToday: 10 });
+    await open({ cards: [] });
 
     await expect.element(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
     await expect.element(page.getByRole('link', { name: 'Capture words' })).toHaveAttribute('href', '/capture');
@@ -176,22 +181,139 @@ describe('ReviewPageComponent', () => {
 
   it('offers to try again when the cards could not be loaded', async () => {
     const fixture = TestBed.createComponent(ReviewPageComponent);
+    http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/review-queue').flush({ message: 'Server down' }, { status: 502, statusText: 'Bad Gateway' });
     await fixture.whenStable();
 
     await userEvent.click(page.getByRole('button', { name: 'Try again' }));
-    http.expectOne('/api/learn/review-queue').flush({ cards: [BZAF], newLeftToday: 9 });
+    http.expectOne('/api/learn/review-queue').flush({ cards: [BZAF] });
 
     await expect.element(page.getByText('bzaf')).toBeVisible();
   });
 
   it('plays the clip again with the play button', async () => {
-    await open({ cards: [SHUKRAN], newLeftToday: 9 });
+    await open({ cards: [SHUKRAN] });
     const play = vi.mocked(HTMLMediaElement.prototype.play);
     const before = play.mock.calls.length;
 
     await userEvent.click(page.getByRole('button', { name: 'Play' }));
 
     expect(play.mock.calls.length).toBe(before + 1);
+  });
+
+  describe('labels', () => {
+    it('learns the labels from the address', async () => {
+      await TestBed.inject(Router).navigateByUrl('/?labels=3');
+      const fixture = TestBed.createComponent(ReviewPageComponent);
+      http.expectOne('/api/learn/labels').flush(LABELS);
+      const request = http.expectOne(req => req.url === '/api/learn/review-queue');
+      expect(request.request.params.get('labels')).toBe('3');
+      request.flush({ cards: [SHUKRAN] });
+      await fixture.whenStable();
+
+      const filter = page.getByRole('group', { name: 'Labels to learn' });
+      await expect.element(filter.getByRole('button', { name: 'Food & drink' })).toHaveAttribute('aria-pressed', 'true');
+      await expect.element(filter.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('drops a label from the address that does not exist any more', async () => {
+      await TestBed.inject(Router).navigateByUrl('/?labels=3,99');
+      const fixture = TestBed.createComponent(ReviewPageComponent);
+      http.expectOne('/api/learn/labels').flush(LABELS);
+      const [first, second] = http.match(req => req.url === '/api/learn/review-queue');
+      expect(first.cancelled).toBe(true);
+      expect(second.request.params.get('labels')).toBe('3');
+      second.flush({ cards: [] });
+      await fixture.whenStable();
+
+      await expect.element(page.getByRole('heading', { name: 'Done with these labels' })).not.toBeInTheDocument();
+      await expect.element(page.getByText('No cards are due with these labels.', { exact: false })).toBeVisible();
+      await expect.element(page.getByRole('button', { name: 'Food & drink' })).toHaveAttribute('aria-pressed', 'true');
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?labels=3'));
+    });
+
+    it('says when the labels could not be loaded, and still shows the cards', async () => {
+      const fixture = TestBed.createComponent(ReviewPageComponent);
+      http.expectOne('/api/learn/labels').flush({ message: 'Database down' }, { status: 500, statusText: 'Server Error' });
+      http.expectOne('/api/learn/review-queue').flush({ cards: [SHUKRAN] });
+      await fixture.whenStable();
+
+      await expect.element(page.getByText('The labels could not be loaded: Database down')).toBeVisible();
+      await expect.element(page.getByText('shukran')).toBeVisible();
+    });
+
+    it('ends a filtered session with what it was about', async () => {
+      await TestBed.inject(Router).navigateByUrl('/?labels=3');
+      const fixture = TestBed.createComponent(ReviewPageComponent);
+      http.expectOne('/api/learn/labels').flush(LABELS);
+      http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [SHUKRAN] });
+      await fixture.whenStable();
+      await userEvent.keyboard('5');
+      await userEvent.keyboard('4');
+      answerRating('a', 4, SHUKRAN);
+
+      await expect.element(page.getByRole('heading', { name: 'Done with these labels' })).toHaveFocus();
+    });
+
+    it('loads the cards of the labels chosen, the keyboard staying on the filter', async () => {
+      await open({ cards: [SHUKRAN] });
+
+      await userEvent.click(page.getByRole('button', { name: 'Shopping & souk' }));
+      const request = http.expectOne(req => req.url === '/api/learn/review-queue');
+      expect(request.request.params.get('labels')).toBe('2');
+      request.flush({ cards: [BZAF] });
+
+      await expect.element(page.getByText('bzaf')).toBeVisible();
+      await expect.element(page.getByRole('button', { name: 'Shopping & souk' })).toHaveFocus();
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?labels=2'));
+    });
+  });
+
+  describe('practice', () => {
+    it('practises when nothing is due: no dates, nothing saved, Again comes back', async () => {
+      await open({ cards: [] });
+      await expect.element(page.getByText('No cards are due. Practise anyway, or mark new words in a recording.')).toBeVisible();
+
+      await userEvent.click(page.getByRole('button', { name: 'Practice more' }));
+      http.expectOne('/api/learn/practice').flush({ cards: [SHUKRAN] });
+
+      await expect.element(page.getByText('Practice round: your schedule stays as it is.')).toBeVisible();
+      await userEvent.keyboard('5');
+      await expect.element(page.getByRole('button', { name: 'Again', exact: true })).toBeVisible();
+      await userEvent.keyboard('1');
+      await expect.element(page.getByText('shukran')).toBeVisible();
+      await userEvent.keyboard('5');
+      await userEvent.keyboard('3');
+
+      await expect.element(page.getByRole('heading', { name: 'Practice round done' })).toHaveFocus();
+      await expect.element(page.getByText('You practised 2 cards: 1 Again, 0 Hard, 1 Good, 0 Easy.')).toBeVisible();
+    });
+
+    it('offers another round, and the way back to the due cards', async () => {
+      await open({ cards: [] });
+      await userEvent.click(page.getByRole('button', { name: 'Practice more' }));
+      http.expectOne('/api/learn/practice').flush({ cards: [SHUKRAN] });
+      await userEvent.keyboard('5');
+      await userEvent.keyboard('4');
+
+      await userEvent.click(page.getByRole('button', { name: 'Another round' }));
+      http.expectOne('/api/learn/practice').flush({ cards: [] });
+      await expect.element(page.getByRole('heading', { name: 'No cards to practise' })).toBeVisible();
+
+      await userEvent.click(page.getByRole('button', { name: 'Back to due cards' }));
+      http.expectOne('/api/learn/review-queue').flush({ cards: [BZAF] });
+      await expect.element(page.getByText('bzaf')).toBeVisible();
+      await expect.element(page.getByText('Practice round: your schedule stays as it is.')).not.toBeInTheDocument();
+    });
+
+    it('offers practice after a review too', async () => {
+      await open({ cards: [SHUKRAN] });
+      await userEvent.keyboard('5');
+      await userEvent.keyboard('3');
+      answerRating('a', 3, SHUKRAN);
+
+      await expect.element(page.getByRole('heading', { name: 'All caught up' })).toBeVisible();
+      await expect.element(page.getByRole('button', { name: 'Practice more' })).toBeVisible();
+    });
   });
 });

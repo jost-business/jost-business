@@ -1,0 +1,41 @@
+@if (labels().length > 0) {
+  <ul class="labels">
+    @for (label of labels(); track label.id) {
+      <li>
+        @if (editing() === label.id) {
+          <jost-label-form
+            [initial]="label"
+            [idPrefix]="'label-' + label.id"
+            [busy]="busy()"
+            [focusName]="true"
+            (submitted)="save(label.id, $event)"
+            (cancelled)="close(label.id)"
+          />
+        } @else {
+          <jost-label-chip [label]="label" />
+          <span class="actions">
+            <button type="button" [attr.data-edit]="label.id" [disabled]="busy()" (click)="editing.set(label.id)">
+              Edit<span class="visually-hidden"> {{ label.name }}</span>
+            </button>
+            <button type="button" class="danger" [disabled]="busy()" (click)="askToDelete(label)">
+              Delete<span class="visually-hidden"> {{ label.name }}</span>
+            </button>
+          </span>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<h3 #newHeading tabindex="-1">New label</h3>
+<jost-label-form [initial]="newLabel()" idPrefix="new-label" submitLabel="Add label" [cancellable]="false" [busy]="busy()" (submitted)="create($event)" />
+
+<dialog #deleteDialog aria-labelledby="delete-label-title" (close)="deleting.set(null)">
+  <h2 id="delete-label-title">Delete the label "{{ deleting()?.name }}"?</h2>
+  <p>The recordings stay; they only lose this label.</p>
+  <div class="dialog-actions">
+    <button type="button" class="danger" (click)="confirmDelete()">Delete</button>
+    <!-- The safe choice has the keyboard: Enter must not delete -->
+    <button type="button" autofocus (click)="deleteDialog.close()">Keep it</button>
+  </div>
+</dialog>

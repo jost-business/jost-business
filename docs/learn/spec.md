@@ -46,8 +46,15 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      `apps/learn-e2e` runs review and capture against an in-memory fake API.
    - The app shows the site header (`<jost-header>`), with Learn → Review /
      Capture as a menu like Travel.
-   - Next: slice 2, offline learning; before that, a "new version" notice
-     for the service worker (`SwUpdate`).
+   - Done: a "new version" notice for the service worker (`SwUpdate`).
+   - Done: labels on recordings (ADR 0009, decided 2026-12-15): migration
+     `010`, ten seeded labels with a colour palette, label routes and
+     `PUT /learn/sources/:id/labels`; the capture page manages labels, gives
+     them to recordings and filters the list; the review page filters by
+     labels (`?labels=2,5`, OR). No daily limit of new cards any more;
+     "Practice more" goes through up to 20 cards of the labels, due or not,
+     without changing the schedule.
+   - Next: slice 2, offline learning.
 
 Notes from building step 1:
 
@@ -135,6 +142,7 @@ Notes from building step 4:
 | Audio per card | **Exactly one AAC/M4A clip per card**, whatever the source; the server converts and cuts with ffmpeg; the source audio is kept so a range can be re-cut, until the recording is marked done (ADR 0008) |
 | Privacy        | Reel audio belongs to its creators: clips are served only behind the login (by the API, not by nginx like the photos); the source link and creator are stored                                          |
 | Scheduling     | Spaced repetition with **FSRS** (`ts-fsrs`) on the server; ratings Again/Hard/Good/Easy; review log kept                                                                                               |
+| Topics         | Labels on recordings, cards inherit them; filter with OR; practice rounds outside the FSRS schedule (ADR 0009)                                                                                         |
 | Gamification   | Light: later a daily goal and streak, short sessions                                                                                                                                                   |
 
 ## Slice 1 (draft)
@@ -150,7 +158,7 @@ Notes from building step 4:
 **API** (`/learn/...`, all behind `requireUser`, JSON schemas): upload a
 source (multipart, up to 100 MB; ffmpeg → `sources/<id>.m4a`), list/patch/
 delete sources, create/update/delete cards (cutting the clip), list cards,
-review queue (due cards + up to 10 new per day), rate a card (ts-fsrs, one
+review queue (due cards + all new cards, optionally of some labels; ADR 0009), rate a card (ts-fsrs, one
 transaction), stream audio after an ownership check
 (`Cache-Control: private, immutable`, new file name on every re-cut). Files
 under `LEARN_DIR=/data/learn` on a new volume `learn_data`; ffmpeg via

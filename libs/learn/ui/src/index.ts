@@ -6,3 +6,7 @@ export * from './lib/card-list/card-list.component';
 export * from './lib/card-face/card-face.component';
 export * from './lib/rating-buttons/rating-buttons.component';
 export * from './lib/update-notice/update-notice.component';
+export * from './lib/label-chip/label-chip.component';
+export * from './lib/label-filter/label-filter.component';
+export * from './lib/label-form/label-form.component';
+export * from './lib/label-manager/label-manager.component';

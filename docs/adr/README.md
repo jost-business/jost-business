@@ -2,13 +2,14 @@
 
 Why the repo is built the way it is. How to write one: `.claude/skills/adr/`.
 
-| ADR                                                          | Decision                                                     | Status   |
-| ------------------------------------------------------------ | ------------------------------------------------------------ | -------- |
-| [0001](0001-record-architecture-decisions.md)                | Record architecture decisions                                | Accepted |
-| [0002](0002-learning-app-as-own-pwa-at-learn.md)             | Learning app as its own PWA at `/learn`                      | Accepted |
-| [0003](0003-schedule-reviews-with-fsrs-on-the-server.md)     | Schedule reviews with FSRS on the server                     | Accepted |
-| [0004](0004-one-private-aac-clip-per-card.md)                | One private AAC clip per card, cut by the server with ffmpeg | Accepted |
-| [0005](0005-darija-in-arabizi-only.md)                       | Darija in Arabizi only                                       | Accepted |
-| [0006](0006-learn-app-state-through-signalstore-events.md)   | Learn app state through SignalStore events                   | Accepted |
-| [0007](0007-one-login-page-served-by-the-api.md)             | One login page for the whole site, served by the API         | Accepted |
-| [0008](0008-let-go-of-a-recordings-sound-once-it-is-done.md) | Let go of a recording's sound once it is done                | Accepted |
+| ADR                                                                    | Decision                                                            | Status   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------- | -------- |
+| [0001](0001-record-architecture-decisions.md)                          | Record architecture decisions                                       | Accepted |
+| [0002](0002-learning-app-as-own-pwa-at-learn.md)                       | Learning app as its own PWA at `/learn`                             | Accepted |
+| [0003](0003-schedule-reviews-with-fsrs-on-the-server.md)               | Schedule reviews with FSRS on the server                            | Accepted |
+| [0004](0004-one-private-aac-clip-per-card.md)                          | One private AAC clip per card, cut by the server with ffmpeg        | Accepted |
+| [0005](0005-darija-in-arabizi-only.md)                                 | Darija in Arabizi only                                              | Accepted |
+| [0006](0006-learn-app-state-through-signalstore-events.md)             | Learn app state through SignalStore events                          | Accepted |
+| [0007](0007-one-login-page-served-by-the-api.md)                       | One login page for the whole site, served by the API                | Accepted |
+| [0008](0008-let-go-of-a-recordings-sound-once-it-is-done.md)           | Let go of a recording's sound once it is done                       | Accepted |
+| [0009](0009-labels-on-recordings-and-practice-outside-the-schedule.md) | Labels on recordings, no daily limit, practice outside the schedule | Accepted |

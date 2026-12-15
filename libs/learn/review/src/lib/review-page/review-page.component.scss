@@ -53,7 +53,21 @@ p {
   display: grid;
 }
 
-.primary {
+.practice-note {
+  padding: var(--jost-space-2) var(--jost-space-3);
+  border-left: 4px solid var(--jost-color-mint);
+  border-radius: var(--jost-radius-sm);
+  background: var(--jost-color-white);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-2);
+}
+
+.primary,
+.secondary {
   display: inline-grid;
   place-items: center;
   min-height: 3rem;
@@ -67,14 +81,20 @@ p {
   text-decoration: none;
   cursor: pointer;
 
-  &:hover {
-    background: var(--jost-color-petrol-deep);
-  }
-
   &:focus-visible {
     outline: 2px solid var(--jost-color-coral);
     outline-offset: 2px;
   }
+}
+
+.primary:hover {
+  background: var(--jost-color-petrol-deep);
+}
+
+.secondary {
+  border: 1px solid var(--jost-color-petrol);
+  background: transparent;
+  color: var(--jost-color-petrol);
 }
 
 .show {

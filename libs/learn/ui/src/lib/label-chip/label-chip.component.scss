@@ -1,0 +1,14 @@
+@use '../label-colors';
+
+:host {
+  display: inline-block;
+  padding: 0.1rem var(--jost-space-2);
+  border-radius: 999px;
+  color: var(--label-fg);
+  background: var(--label-bg);
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@include label-colors.colors-from-data-attribute($host: true);

@@ -26,6 +26,8 @@ export interface LearnSourceDto {
   doneAt: string | null;
   /** Cards cut from this source. */
   cardCount: number;
+  /** Its labels' ids; its cards have these labels too. */
+  labelIds: number[];
 }
 
 /** PATCH /learn/sources/:id. Also the text fields sent along with an upload. */
@@ -92,14 +94,45 @@ export interface LearnQueueCardDto extends LearnCardDto {
   nextDue: LearnNextDue;
 }
 
-/** GET /learn/review-queue: due cards first, then today's new ones. */
+/**
+ * GET /learn/review-queue?labels=1,2: the due cards first, then all new
+ * ones, of recordings with any of the labels (all cards without the filter).
+ */
 export interface LearnReviewQueueDto {
   cards: LearnQueueCardDto[];
-  /** New cards still allowed today after the ones in this queue. */
-  newLeftToday: number;
+}
+
+/**
+ * GET /learn/practice?labels=1,2: a round of cards to practise whether due or
+ * not, picked at random. Rating them changes nothing on the server (ADR 0009).
+ */
+export interface LearnPracticeDto {
+  cards: LearnQueueCardDto[];
 }
 
 /** POST /learn/cards/:id/review. */
 export interface LearnReviewRequest {
   rating: LearnRating;
+}
+
+/** The colours a label can have, by name; the app decides how each looks. */
+export const LEARN_LABEL_COLORS = ['mint', 'coral', 'sand', 'sky', 'petrol', 'olive', 'rose', 'plum', 'slate', 'amber'] as const;
+export type LearnLabelColor = (typeof LEARN_LABEL_COLORS)[number];
+
+/** A topic recordings are grouped by, like a label in Gmail (ADR 0009). */
+export interface LearnLabelDto {
+  id: number;
+  name: string;
+  color: LearnLabelColor;
+}
+
+/** POST /learn/labels, and PATCH with any of the fields. */
+export interface LearnLabelInput {
+  name: string;
+  color: LearnLabelColor;
+}
+
+/** PUT /learn/sources/:id/labels: all the labels the recording has from now on. */
+export interface LearnSourceLabelsRequest {
+  labelIds: number[];
 }

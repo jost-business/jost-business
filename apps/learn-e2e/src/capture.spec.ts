@@ -1,4 +1,4 @@
-import { expect, test, wav } from './fixtures';
+import { expect, source, test, wav } from './fixtures';
 
 test.describe('capturing words', () => {
   test('uploads a file, marks a word with the keyboard and saves it as a card', async ({ page, learnApi }) => {
@@ -30,5 +30,27 @@ test.describe('capturing words', () => {
 
     await expect(page.getByRole('region', { name: 'Cards from this recording' }).getByRole('button', { name: 'Play shukran' })).toBeVisible();
     expect(learnApi.newCards).toEqual([{ sourceId: 's1', startMs: 1000, endMs: 2000, front: 'shukran', back: 'Thank you', usage: null, example: null }]);
+  });
+
+  test('makes a label, gives it to a recording and shows only the recordings with it', async ({ page, learnApi }) => {
+    learnApi.sources = [source('kitchen', 'In the kitchen', [3]), source('cafe', 'At the café')];
+    await page.goto('/capture');
+
+    await page.getByText('Manage labels').click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('Animals');
+    await page.getByRole('radio', { name: 'Olive' }).check();
+    await page.getByRole('button', { name: 'Add label' }).click();
+    await expect(page.getByRole('button', { name: 'Edit Animals' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Labels of At the café' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Labels of "At the café"' });
+    await dialog.getByRole('checkbox', { name: 'Animals' }).check();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    expect(learnApi.sources.find(known => known.id === 'cafe')?.labelIds).toEqual([4]);
+
+    await page.getByRole('group', { name: 'Show recordings with the labels' }).getByRole('button', { name: 'Animals' }).click();
+    await expect(page.getByRole('heading', { name: 'At the café' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'In the kitchen' })).toBeHidden();
   });
 });

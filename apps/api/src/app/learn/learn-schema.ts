@@ -23,7 +23,7 @@ export const msSchema = { type: 'integer', minimum: 0, maximum: MAX_SOURCE_MS } 
 
 export const sourceSchema = {
   type: 'object',
-  required: ['id', 'title', 'reelUrl', 'creator', 'durationMs', 'createdAt', 'doneAt', 'cardCount'],
+  required: ['id', 'title', 'reelUrl', 'creator', 'durationMs', 'createdAt', 'doneAt', 'cardCount', 'labelIds'],
   properties: {
     id: { type: 'string' },
     title: { type: 'string' },
@@ -33,6 +33,7 @@ export const sourceSchema = {
     createdAt: { type: 'string', format: 'date-time' },
     doneAt: { type: ['string', 'null'], format: 'date-time' },
     cardCount: { type: 'integer' },
+    labelIds: { type: 'array', items: { type: 'integer' } },
   },
 } as const;
 
@@ -78,18 +79,54 @@ export const queueCardSchema = {
   properties: { ...cardProperties, nextDue: nextDueSchema },
 } as const;
 
-export const reviewQueueSchema = {
+/** GET /learn/review-queue and GET /learn/practice: cards to go through. */
+export const cardRoundSchema = {
   type: 'object',
-  required: ['cards', 'newLeftToday'],
+  required: ['cards'],
   properties: {
     cards: { type: 'array', items: queueCardSchema },
-    newLeftToday: { type: 'integer' },
   },
 } as const;
 
+/**
+ * The label colours, as libs/models has them (LEARN_LABEL_COLORS) and the
+ * database checks them (010_learn_labels.sql). A copy: the API is not bundled
+ * and cannot import values from the app's libraries.
+ */
+export const LABEL_COLORS = ['mint', 'coral', 'sand', 'sky', 'petrol', 'olive', 'rose', 'plum', 'slate', 'amber'] as const;
+
+export const labelIdSchema = { type: 'integer', minimum: 1, maximum: 2_147_483_647 } as const;
+export const labelNameSchema = line(40);
+export const labelColorSchema = { type: 'string', enum: LABEL_COLORS } as const;
+
+export const labelSchema = {
+  type: 'object',
+  required: ['id', 'name', 'color'],
+  properties: {
+    id: { type: 'integer' },
+    name: { type: 'string' },
+    color: { type: 'string' },
+  },
+} as const;
+
+/** ?labels=1,2: cards of recordings with any of these labels. */
+export const labelFilterQuerySchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: { labels: { type: 'string', maxLength: 200, pattern: '^[1-9][0-9]{0,9}(,[1-9][0-9]{0,9})*$' } },
+} as const;
+
+/** The label ids in ?labels=1,2, or null without the parameter. */
+export function labelFilter(labels: string | undefined): number[] | null {
+  return labels ? [...new Set(labels.split(',').map(Number))] : null;
+}
+
+export const LABEL_COLUMNS = 'id, name, color';
+
 /** The columns of a LearnSourceDto, for SELECT and RETURNING on learn_sources (through sql.unsafe). */
 export const SOURCE_COLUMNS = `id, title, reel_url AS "reelUrl", creator, duration_ms AS "durationMs", created_at AS "createdAt", done_at AS "doneAt",
-  (SELECT count(*)::int FROM learn_cards c WHERE c.source_id = learn_sources.id) AS "cardCount"`;
+  (SELECT count(*)::int FROM learn_cards c WHERE c.source_id = learn_sources.id) AS "cardCount",
+  ARRAY(SELECT sl.label_id FROM learn_source_labels sl WHERE sl.source_id = learn_sources.id ORDER BY sl.label_id) AS "labelIds"`;
 
 /** The columns of a LearnCardDto, for SELECT and RETURNING on learn_cards (through sql.unsafe). */
 export const CARD_COLUMNS = `id, language, front, back, usage, example, source_id AS "sourceId", start_ms AS "startMs", end_ms AS "endMs",

@@ -12,7 +12,7 @@ import { App } from './app';
 import { LEARN_ROUTES } from './app.routes';
 
 const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
-const EMPTY_QUEUE: LearnReviewQueueDto = { cards: [], newLeftToday: 7 };
+const EMPTY_QUEUE: LearnReviewQueueDto = { cards: [] };
 
 describe('learn app', () => {
   let http: HttpTestingController;
@@ -63,6 +63,7 @@ describe('learn app', () => {
 
   it('opens on what is due today', async () => {
     await start('/', LOGGED_IN);
+    await answer('/api/learn/labels', []);
     await answer('/api/learn/review-queue', EMPTY_QUEUE);
 
     await expect.element(page.getByRole('heading', { name: 'Review' })).toBeVisible();
@@ -71,6 +72,7 @@ describe('learn app', () => {
 
   it('loads the recordings on the capture page', async () => {
     await start('/capture', LOGGED_IN);
+    await answer('/api/learn/labels', []);
     await answer('/api/learn/sources', []);
     await answer('/api/learn/cards', []);
 
@@ -89,6 +91,7 @@ describe('learn app', () => {
 
   it('sends unknown paths to the start page', async () => {
     await start('/nothing-here', LOGGED_IN);
+    await answer('/api/learn/labels', []);
     await answer('/api/learn/review-queue', EMPTY_QUEUE);
 
     expect(TestBed.inject(Router).url).toBe('/');
@@ -96,6 +99,7 @@ describe('learn app', () => {
 
   it('offers a new version when the service worker has it ready, and reloads on request', async () => {
     await start('/', LOGGED_IN);
+    await answer('/api/learn/labels', []);
     await answer('/api/learn/review-queue', EMPTY_QUEUE);
 
     versions.next({ type: 'VERSION_READY', currentVersion: { hash: 'old' }, latestVersion: { hash: 'new' } });

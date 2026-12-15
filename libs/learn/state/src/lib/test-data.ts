@@ -44,6 +44,7 @@ export function sourceDto(id: string, overrides: Partial<LearnSourceDto> = {}): 
     createdAt: at(-DAY),
     doneAt: null,
     cardCount: 0,
+    labelIds: [],
     ...overrides,
   };
 }

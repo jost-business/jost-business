@@ -2,23 +2,25 @@ import { afterNextRender, Component, computed, effect, ElementRef, inject, Injec
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { interval, map, of, startWith, switchMap } from 'rxjs';
 import { injectDispatch } from '@ngrx/signals/events';
-import { capturePageEvents, LearnLibraryStore, NewSourceStore } from '@jost/learn/state';
-import { type SourceDetails, SourceDetailsFormComponent, SourceListComponent } from '@jost/learn/ui';
+import { capturePageEvents, LabelStore, LearnLibraryStore, NewSourceStore } from '@jost/learn/state';
+import { LabelFilterComponent, LabelManagerComponent, type SourceDetails, SourceDetailsFormComponent, SourceListComponent } from '@jost/learn/ui';
 
 /**
  * Turning reels into recordings (ADR 0006: everything the user does is an
  * event): record the sound of a browser tab or choose a file, name it,
- * upload it; then the list of recordings to edit or delete.
+ * upload it; then the list of recordings to label, edit or delete, and the
+ * labels themselves (ADR 0009).
  */
 @Component({
   selector: 'jost-capture-page',
-  imports: [SourceDetailsFormComponent, SourceListComponent],
+  imports: [LabelFilterComponent, LabelManagerComponent, SourceDetailsFormComponent, SourceListComponent],
   templateUrl: './capture-page.component.html',
   styleUrl: './capture-page.component.scss',
 })
 export class CapturePageComponent {
   protected readonly library = inject(LearnLibraryStore);
   protected readonly newSource = inject(NewSourceStore);
+  protected readonly labels = inject(LabelStore);
   protected readonly dispatch = injectDispatch(capturePageEvents);
 
   /** What the form starts with: the file name without its extension. */

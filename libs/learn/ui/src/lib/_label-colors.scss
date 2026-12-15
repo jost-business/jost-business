@@ -1,0 +1,68 @@
+@use 'sass:list';
+
+// The label palette (ADR 0009): background and text of each colour reach
+// at least 4.5:1, so a name stays readable on its own colour. Names match
+// LEARN_LABEL_COLORS in @jost/models.
+$label-colors: (
+  'mint': (
+    #c9f2df,
+    #0f3d2e,
+  ),
+  'coral': (
+    #ffd6cc,
+    #6b1d0f,
+  ),
+  'sand': (
+    #f1e2c4,
+    #4a3510,
+  ),
+  'sky': (
+    #cfe6fb,
+    #0d3657,
+  ),
+  'petrol': (
+    #17464a,
+    #fff,
+  ),
+  'olive': (
+    #dfe5c3,
+    #3a4214,
+  ),
+  'rose': (
+    #f8d3df,
+    #5c1630,
+  ),
+  'plum': (
+    #e3d3ef,
+    #3d1a52,
+  ),
+  'slate': (
+    #d9dee3,
+    #24313d,
+  ),
+  'amber': (
+    #ffe3a3,
+    #5a3a00,
+  ),
+);
+
+/**
+ * Sets --label-bg and --label-fg from the element's data-color. Include it
+ * in the element's rule, or with $host: true at the top of a component's
+ * styles for its host element.
+ */
+@mixin colors-from-data-attribute($host: false) {
+  @each $name, $pair in $label-colors {
+    @if $host {
+      :host([data-color='#{$name}']) {
+        --label-bg: #{list.nth($pair, 1)};
+        --label-fg: #{list.nth($pair, 2)};
+      }
+    } @else {
+      &[data-color='#{$name}'] {
+        --label-bg: #{list.nth($pair, 1)};
+        --label-fg: #{list.nth($pair, 2)};
+      }
+    }
+  }
+}
