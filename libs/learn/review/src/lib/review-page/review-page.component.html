@@ -15,13 +15,15 @@
         <p class="error" role="alert">Your rating was not saved: {{ error }}</p>
       }
 
-      <jost-card-face [card]="card" [revealed]="store.revealed()" playKeys="Space" (played)="dispatch.clipPlayed({ url: card.clipUrl })" />
+      <div #cardArea class="card-area" tabindex="-1">
+        <jost-card-face [card]="card" [revealed]="store.revealed()" playKeys="Space" (played)="dispatch.clipPlayed({ url: card.clipUrl })" />
+      </div>
 
       <div class="actions">
         @if (store.revealed()) {
           <jost-rating-buttons [nextDue]="card.nextDue" (rated)="rate(card, $event)" />
         } @else {
-          <button #showAnswer type="button" class="primary show" aria-keyshortcuts="5" (click)="dispatch.answerShown()">Show answer</button>
+          <button type="button" class="primary show" aria-keyshortcuts="5" (click)="dispatch.answerShown()">Show answer</button>
         }
       </div>
       <p class="keys">Keys: <kbd>Space</kbd> plays the clip again, <kbd>5</kbd> shows the answer, <kbd>1</kbd>–<kbd>4</kbd> rate it.</p>

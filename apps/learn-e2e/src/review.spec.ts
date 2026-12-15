@@ -13,6 +13,9 @@ test.describe('reviewing cards', () => {
     await page.keyboard.press('3');
 
     await expect(page.getByText('bzaf')).toBeVisible();
+    // Space after a rating plays the new card again, it does not reveal it
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible();
     await page.keyboard.press('5');
     await expect(page.getByText('A lot')).toBeVisible();
     await page.keyboard.press('1');

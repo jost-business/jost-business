@@ -44,6 +44,11 @@ p {
   justify-items: start;
 }
 
+.card-area {
+  // Only the script focuses it, to land on the new card; the card shows where you are
+  outline: none;
+}
+
 .actions {
   display: grid;
 }

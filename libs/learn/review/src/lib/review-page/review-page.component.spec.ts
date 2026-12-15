@@ -80,8 +80,13 @@ describe('ReviewPageComponent', () => {
 
     await expect.element(page.getByText('bzaf')).toBeVisible();
     await expect.element(page.getByText('1 to go')).toBeVisible();
-    // The new card starts at "Show answer" again
-    await expect.element(page.getByRole('button', { name: 'Show answer' })).toHaveFocus();
+    // The keyboard is on the new card, not on "Show answer": Space plays it again
+    expect(document.activeElement?.contains(page.getByText('bzaf').element())).toBe(true);
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    const plays = play.mock.calls.length;
+    await userEvent.keyboard(' ');
+    expect(play.mock.calls.length).toBe(plays + 1);
+    await expect.element(page.getByRole('button', { name: 'Show answer' })).toBeVisible();
   });
 
   it('works by tapping too, and sums up the session at the end', async () => {

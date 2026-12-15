@@ -24,7 +24,7 @@ export class ReviewPageComponent {
   protected readonly dispatch = injectDispatch(reviewPageEvents);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly showAnswer = viewChild<ElementRef<HTMLButtonElement>>('showAnswer');
+  private readonly cardArea = viewChild<ElementRef<HTMLElement>>('cardArea');
   private readonly endHeading = viewChild<ElementRef<HTMLElement>>('endHeading');
   /** Set once the user moved the session on; the page does not grab the focus when it opens. */
   private movedOn = false;
@@ -34,10 +34,12 @@ export class ReviewPageComponent {
     inject(DestroyRef).onDestroy(() => this.dispatch.closed());
 
     // What the user acted on goes away (the rating buttons, "Try again"):
-    // the keyboard moves to what took its place, the next card's "Show
-    // answer" or the end of the session, instead of falling to the page top
+    // the keyboard moves to the next card (not to its "Show answer", where
+    // Space would reveal instead of playing the clip again) or to the end of
+    // the session, instead of falling to the page top
     afterRenderEffect(() => {
-      const target = this.showAnswer() ?? this.endHeading();
+      this.store.current();
+      const target = this.cardArea() ?? this.endHeading();
       if (target && this.movedOn) target.nativeElement.focus();
     });
   }
