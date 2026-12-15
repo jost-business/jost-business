@@ -1,9 +1,9 @@
 import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
-import { browsePageEvents, BrowseStore, LabelStore } from '@jost/learn/state';
+import { browsePageEvents, BrowseStore, labelIdsFrom, LabelStore } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent } from '@jost/learn/ui';
-import { handlesSpace, isTyping, labelIdsFrom } from '../keys';
+import { handlesSpace, isTyping } from '../keys';
 
 /** A swipe moves on or back once the finger went this far sideways (CSS pixels). */
 const SWIPE = 50;

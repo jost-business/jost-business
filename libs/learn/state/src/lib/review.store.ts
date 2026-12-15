@@ -1,7 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
-import { concatMap, distinctUntilChanged, EMPTY, filter, ignoreElements, map, merge, switchMap, takeUntil } from 'rxjs';
+import { concatMap, distinctUntilChanged, EMPTY, filter, map, merge, switchMap, takeUntil } from 'rxjs';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { mapResponse } from '@ngrx/operators';
@@ -9,8 +8,7 @@ import type { LearnPracticeDto, LearnQueueCardDto, LearnRating, LearnReviewQueue
 import { API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
 import { learnApiEvents, reviewPageEvents, reviewStoreEvents } from './learn-events';
-import { LabelStore } from './label.store';
-import { knownLabels, showLabelsInUrl } from './label-filter';
+import { withLabelFilter } from './label-filter';
 import { type LearnQueueCard, toQueueCard } from './learn-models';
 import { playClip } from './play-clip';
 
@@ -31,8 +29,6 @@ type RatingCounts = Record<LearnRating, number>;
 interface ReviewState {
   status: ReviewStatus;
   mode: ReviewMode;
-  /** Only cards of recordings with any of these labels; empty for all. */
-  labelIds: number[];
   /** The session's cards; the first one is shown. */
   queue: LearnQueueCard[];
   /** The cards the current round was loaded with: a rating answered after another filter or round does not belong to it. */
@@ -61,7 +57,6 @@ export const ReviewStore = signalStore(
   withState<ReviewState>({
     status: 'idle',
     mode: 'review',
-    labelIds: [],
     queue: [],
     round: [],
     revealed: false,
@@ -69,6 +64,8 @@ export const ReviewStore = signalStore(
     ratings: noRatings,
     error: null,
   }),
+
+  withLabelFilter({ ...reviewPageEvents, unknownLabelsDropped: reviewStoreEvents.unknownLabelsDropped }),
 
   withComputed(({ status, queue, saving, ratings }) => ({
     current: computed<LearnQueueCard | undefined>(() => queue()[0]),
@@ -79,12 +76,8 @@ export const ReviewStore = signalStore(
   })),
 
   withReducer(
-    on(reviewPageEvents.opened, ({ payload }) => ({ status: 'loading' as const, mode: 'review' as const, labelIds: payload.labelIds, error: null })),
-    on(reviewPageEvents.labelsFiltered, reviewStoreEvents.unknownLabelsDropped, ({ payload }) => ({
-      status: 'loading' as const,
-      labelIds: payload.labelIds,
-      error: null,
-    })),
+    on(reviewPageEvents.opened, () => ({ status: 'loading' as const, mode: 'review' as const, error: null })),
+    on(reviewPageEvents.labelsFiltered, reviewStoreEvents.unknownLabelsDropped, () => ({ status: 'loading' as const, error: null })),
     on(reviewPageEvents.practiceStarted, () => ({ status: 'loading' as const, mode: 'practice' as const, error: null })),
     on(reviewPageEvents.practiceEnded, () => ({ status: 'loading' as const, mode: 'review' as const, error: null })),
     on(reviewPageEvents.retried, () => ({ status: 'loading' as const, error: null })),
@@ -134,84 +127,68 @@ export const ReviewStore = signalStore(
     })),
   ),
 
-  withEventHandlers(
-    (store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL), router = inject(Router), labels = inject(LabelStore)) => ({
-      // A newer request (another filter, a practice round) drops the older answer.
-      // The reducers have already set mode and labels
-      loadQueue$: events
-        .on(
-          reviewPageEvents.opened,
-          reviewPageEvents.labelsFiltered,
-          reviewPageEvents.practiceStarted,
-          reviewPageEvents.practiceEnded,
-          reviewPageEvents.retried,
-          reviewStoreEvents.unknownLabelsDropped,
-        )
-        .pipe(
-          switchMap(() => {
-            const params = store.labelIds().length > 0 ? { labels: store.labelIds().join(',') } : undefined;
-            const toCards = (dto: LearnReviewQueueDto | LearnPracticeDto) => dto.cards.map(card => toQueueCard(card, apiBaseUrl));
-            const error = (error: unknown) => learnApiEvents.queueLoadFailed({ message: apiErrorMessage(error) });
-            return store.mode() === 'practice'
-              ? http
-                  .get<LearnPracticeDto>(`${apiBaseUrl}/learn/practice`, { params })
-                  .pipe(mapResponse({ next: dto => learnApiEvents.practiceLoaded({ cards: toCards(dto) }), error }))
-              : http
-                  .get<LearnReviewQueueDto>(`${apiBaseUrl}/learn/review-queue`, { params })
-                  .pipe(mapResponse({ next: dto => learnApiEvents.queueLoaded({ cards: toCards(dto) }), error }));
+  withEventHandlers((store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL)) => ({
+    // A newer request (another filter, a practice round) drops the older answer.
+    // The reducers and the filter have already set mode and labels
+    loadQueue$: events
+      .on(
+        reviewPageEvents.opened,
+        reviewPageEvents.labelsFiltered,
+        reviewPageEvents.practiceStarted,
+        reviewPageEvents.practiceEnded,
+        reviewPageEvents.retried,
+        reviewStoreEvents.unknownLabelsDropped,
+      )
+      .pipe(
+        switchMap(() => {
+          const params = store.labelIds().length > 0 ? { labels: store.labelIds().join(',') } : undefined;
+          const toCards = (dto: LearnReviewQueueDto | LearnPracticeDto) => dto.cards.map(card => toQueueCard(card, apiBaseUrl));
+          const error = (error: unknown) => learnApiEvents.queueLoadFailed({ message: apiErrorMessage(error) });
+          return store.mode() === 'practice'
+            ? http
+                .get<LearnPracticeDto>(`${apiBaseUrl}/learn/practice`, { params })
+                .pipe(mapResponse({ next: dto => learnApiEvents.practiceLoaded({ cards: toCards(dto) }), error }))
+            : http
+                .get<LearnReviewQueueDto>(`${apiBaseUrl}/learn/review-queue`, { params })
+                .pipe(mapResponse({ next: dto => learnApiEvents.queueLoaded({ cards: toCards(dto) }), error }));
+        }),
+      ),
+    // One clip at a time, and only while the page is open: the store lives
+    // on, and a rating answered after leaving must not play on another page.
+    // A card plays once when it comes up (reducers have run before handlers,
+    // so current() is already the new card); the same card staying in front
+    // does not play again by itself
+    player$: events.on(reviewPageEvents.opened).pipe(
+      switchMap(() =>
+        merge(
+          events.on(reviewPageEvents.clipPlayed).pipe(map(({ payload }) => payload.url)),
+          events
+            .on(learnApiEvents.queueLoaded, learnApiEvents.practiceLoaded, reviewPageEvents.cardRated, learnApiEvents.cardRated, learnApiEvents.ratingFailed)
+            .pipe(
+              filter(() => store.status() === 'ready'),
+              map(() => store.current()),
+              distinctUntilChanged(),
+              map(card => card?.clipUrl ?? null),
+            ),
+        ).pipe(
+          switchMap(url => (url ? playClip(url) : EMPTY)),
+          takeUntil(events.on(reviewPageEvents.closed)),
+        ),
+      ),
+    ),
+    // One after the other, in the order rated: FSRS state depends on the previous review
+    rate$: events.on(reviewPageEvents.cardRated).pipe(
+      filter(() => store.mode() === 'review'),
+      concatMap(({ payload }) =>
+        http.post<LearnQueueCardDto>(`${apiBaseUrl}/learn/cards/${encodeURIComponent(payload.card.id)}/review`, { rating: payload.rating }).pipe(
+          mapResponse({
+            next: dto => learnApiEvents.cardRated({ card: toQueueCard(dto, apiBaseUrl), rating: payload.rating }),
+            error: error => learnApiEvents.ratingFailed({ card: payload.card, rating: payload.rating, message: apiErrorMessage(error) }),
           }),
         ),
-      // The filter lives in the address, so a reload or a bookmark keeps it
-      labelsInUrl$: events.on(reviewPageEvents.labelsFiltered, reviewStoreEvents.unknownLabelsDropped).pipe(
-        switchMap(({ payload }) => showLabelsInUrl(router, payload.labelIds)),
-        ignoreElements(),
       ),
-      // The filter shows only labels that exist, so it shows what is filtered
-      unknownLabels$: events.on(reviewPageEvents.opened).pipe(
-        switchMap(() =>
-          knownLabels(events, labels, store.labelIds).pipe(
-            map(labelIds => reviewStoreEvents.unknownLabelsDropped({ labelIds })),
-            takeUntil(events.on(reviewPageEvents.closed)),
-          ),
-        ),
-      ),
-      // One clip at a time, and only while the page is open: the store lives
-      // on, and a rating answered after leaving must not play on another page.
-      // A card plays once when it comes up (reducers have run before handlers,
-      // so current() is already the new card); the same card staying in front
-      // does not play again by itself
-      player$: events.on(reviewPageEvents.opened).pipe(
-        switchMap(() =>
-          merge(
-            events.on(reviewPageEvents.clipPlayed).pipe(map(({ payload }) => payload.url)),
-            events
-              .on(learnApiEvents.queueLoaded, learnApiEvents.practiceLoaded, reviewPageEvents.cardRated, learnApiEvents.cardRated, learnApiEvents.ratingFailed)
-              .pipe(
-                filter(() => store.status() === 'ready'),
-                map(() => store.current()),
-                distinctUntilChanged(),
-                map(card => card?.clipUrl ?? null),
-              ),
-          ).pipe(
-            switchMap(url => (url ? playClip(url) : EMPTY)),
-            takeUntil(events.on(reviewPageEvents.closed)),
-          ),
-        ),
-      ),
-      // One after the other, in the order rated: FSRS state depends on the previous review
-      rate$: events.on(reviewPageEvents.cardRated).pipe(
-        filter(() => store.mode() === 'review'),
-        concatMap(({ payload }) =>
-          http.post<LearnQueueCardDto>(`${apiBaseUrl}/learn/cards/${encodeURIComponent(payload.card.id)}/review`, { rating: payload.rating }).pipe(
-            mapResponse({
-              next: dto => learnApiEvents.cardRated({ card: toQueueCard(dto, apiBaseUrl), rating: payload.rating }),
-              error: error => learnApiEvents.ratingFailed({ card: payload.card, rating: payload.rating, message: apiErrorMessage(error) }),
-            }),
-          ),
-        ),
-      ),
-    }),
-  ),
+    ),
+  })),
 );
 
 function inRound(state: ReviewState, id: string): boolean {

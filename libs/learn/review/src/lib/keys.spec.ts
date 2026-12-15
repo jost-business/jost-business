@@ -1,16 +1,4 @@
-import { handlesSpace, labelIdsFrom } from './keys';
-
-describe('labelIdsFrom', () => {
-  it('reads ids and drops repeats', () => {
-    expect(labelIdsFrom('2,5,2')).toEqual([2, 5]);
-  });
-
-  it('ignores anything else', () => {
-    expect(labelIdsFrom(null)).toEqual([]);
-    expect(labelIdsFrom('0,2')).toEqual([]);
-    expect(labelIdsFrom('2;5')).toEqual([]);
-  });
-});
+import { handlesSpace } from './keys';
 
 describe('handlesSpace', () => {
   it('leaves Space to buttons, links and summaries', () => {

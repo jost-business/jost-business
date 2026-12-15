@@ -2,9 +2,9 @@ import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, viewChild
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
 import type { LearnRating } from '@jost/models';
-import { LabelStore, type LearnQueueCard, ReviewStore, reviewPageEvents } from '@jost/learn/state';
+import { labelIdsFrom, LabelStore, reviewPageEvents, ReviewStore, type LearnQueueCard } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent, RatingButtonsComponent } from '@jost/learn/ui';
-import { handlesSpace, isTyping, labelIdsFrom } from '../keys';
+import { handlesSpace, isTyping } from '../keys';
 
 const RATING_KEYS: Record<string, LearnRating> = { '1': 1, '2': 2, '3': 3, '4': 4 };
 
