@@ -4,7 +4,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import type { LearnReviewQueueDto, SessionDto } from '@jost/models';
 import { LEAVE_APP } from '@jost/shared';
-import { page } from 'vitest/browser';
+import { RELOAD_APP } from '@jost/learn/state';
+import { SwUpdate, type VersionEvent } from '@angular/service-worker';
+import { Subject } from 'rxjs';
+import { page, userEvent } from 'vitest/browser';
 import { App } from './app';
 import { LEARN_ROUTES } from './app.routes';
 
@@ -14,15 +17,24 @@ const EMPTY_QUEUE: LearnReviewQueueDto = { cards: [], newLeftToday: 7 };
 describe('learn app', () => {
   let http: HttpTestingController;
   let leaveApp: ReturnType<typeof vi.fn<(href: string) => void>>;
+  let reload: ReturnType<typeof vi.fn<() => void>>;
+  let versions: Subject<VersionEvent>;
 
   beforeEach(() => {
     leaveApp = vi.fn<(href: string) => void>();
+    reload = vi.fn<() => void>();
+    versions = new Subject<VersionEvent>();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(LEARN_ROUTES, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: LEAVE_APP, useValue: leaveApp },
+        { provide: RELOAD_APP, useValue: reload },
+        {
+          provide: SwUpdate,
+          useValue: { isEnabled: true, versionUpdates: versions, unrecoverable: new Subject(), checkForUpdate: () => Promise.resolve(false) },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -80,5 +92,16 @@ describe('learn app', () => {
     await answer('/api/learn/review-queue', EMPTY_QUEUE);
 
     expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('offers a new version when the service worker has it ready, and reloads on request', async () => {
+    await start('/', LOGGED_IN);
+    await answer('/api/learn/review-queue', EMPTY_QUEUE);
+
+    versions.next({ type: 'VERSION_READY', currentVersion: { hash: 'old' }, latestVersion: { hash: 'new' } });
+
+    await expect.element(page.getByRole('status').filter({ hasText: 'A new version is ready.' })).toBeVisible();
+    await userEvent.click(page.getByRole('button', { name: 'Reload' }));
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

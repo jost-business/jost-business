@@ -113,3 +113,23 @@ export const learnApiEvents = eventGroup({
     changeFailed: type<{ cause: LearnLibraryChange; message: string }>(),
   },
 });
+
+/** What the service worker tells the app about its versions. */
+export const serviceWorkerEvents = eventGroup({
+  source: 'Service Worker',
+  events: {
+    /** A new version is downloaded; a reload starts it. */
+    versionReady: type<void>(),
+    /** The version this tab runs cannot load its files anymore; only a reload helps. */
+    versionBroken: type<{ reason: string }>(),
+  },
+});
+
+/** What the user does with the notice about a new version. */
+export const updateNoticeEvents = eventGroup({
+  source: 'Update Notice',
+  events: {
+    reloadChosen: type<void>(),
+    dismissed: type<void>(),
+  },
+});

@@ -4,3 +4,10 @@
 <main class="content">
   <router-outlet />
 </main>
+
+<!-- Always there, so screen readers announce the notice when it appears -->
+<div class="update" role="status">
+  @if (notice(); as kind) {
+  <jost-update-notice [kind]="kind" (reloaded)="dispatch.reloadChosen()" (dismissed)="dispatch.dismissed()" />
+  }
+</div>

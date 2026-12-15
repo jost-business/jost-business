@@ -13,3 +13,13 @@
   margin: 0 auto;
   padding: var(--jost-space-6) var(--jost-space-4) calc(var(--jost-space-6) + env(safe-area-inset-bottom));
 }
+
+.update {
+  position: fixed;
+  right: var(--jost-space-4);
+  bottom: calc(var(--jost-space-4) + env(safe-area-inset-bottom));
+  left: var(--jost-space-4);
+  z-index: 10;
+  max-width: 40rem;
+  margin: 0 auto;
+}

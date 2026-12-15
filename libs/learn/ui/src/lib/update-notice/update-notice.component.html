@@ -1,0 +1,15 @@
+<div class="notice" [class.broken]="kind() === 'broken'">
+  <p>
+    @if (kind() === 'broken') {
+      This version of the app stopped working. Reload to get the new one.
+    } @else {
+      A new version is ready.
+    }
+  </p>
+  <div class="actions">
+    <button type="button" class="primary" (click)="reloaded.emit()">Reload</button>
+    @if (kind() === 'ready') {
+      <button type="button" class="secondary" (click)="dismissed.emit()">Later</button>
+    }
+  </div>
+</div>
