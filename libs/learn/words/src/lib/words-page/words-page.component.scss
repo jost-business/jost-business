@@ -1,5 +1,8 @@
 :host {
   display: grid;
+  // Never wider than the screen: a long line that cannot wrap (the chosen
+  // labels) would otherwise widen the column and cut off the right edge
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--jost-space-4);
 }
 
@@ -10,6 +13,8 @@ p {
 
 .tools {
   display: grid;
+  // The label filter's one line, as on the page
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--jost-space-3);
 }
 

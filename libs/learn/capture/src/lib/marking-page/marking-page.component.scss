@@ -1,5 +1,8 @@
 :host {
   display: grid;
+  // Never wider than the screen: a long line that cannot wrap (the chosen
+  // labels) would otherwise widen the column and cut off the right edge
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--jost-space-6);
 }
 
