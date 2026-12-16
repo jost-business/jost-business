@@ -38,7 +38,8 @@ describe('HeaderDesktopComponent', () => {
 
     await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
 
-    await expect.element(page.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/learn/');
+    await expect.element(page.getByRole('link', { name: 'Cards' })).toHaveAttribute('href', '/learn/');
+    await expect.element(page.getByRole('link', { name: 'Learn SRS' })).toHaveAttribute('href', '/learn/srs');
     await expect.element(page.getByRole('link', { name: 'Capture' })).toHaveAttribute('href', '/learn/capture');
     await expect.element(page.getByRole('link', { name: 'Words' })).toHaveAttribute('href', '/learn/words');
   });

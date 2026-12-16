@@ -32,7 +32,9 @@ describe('HeaderMobileComponent', () => {
 
     await expect.element(page.getByRole('link', { name: /Learn$/ })).toHaveAttribute('href', '/learn/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
-    expect(items.slice(-5).map(item => item.textContent?.trim())).toEqual(['Learn', 'Review', 'Capture', 'Words', 'Logout Me']);
+    expect(items.slice(-6).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Learn SRS', 'Capture', 'Words', 'Logout Me']);
+    await expect.element(page.getByRole('link', { name: /Cards$/ })).toHaveAttribute('href', '/learn/');
+    await expect.element(page.getByRole('link', { name: /Learn SRS$/ })).toHaveAttribute('href', '/learn/srs');
     await expect.element(page.getByRole('link', { name: /Capture$/ })).toHaveAttribute('href', '/learn/capture');
     await expect.element(page.getByRole('link', { name: /Words$/ })).toHaveAttribute('href', '/learn/words');
   });

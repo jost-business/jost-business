@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
-import type { LearnReviewQueueDto, SessionDto } from '@jost/models';
+import type { LearnBrowseDto, LearnReviewQueueDto, SessionDto } from '@jost/models';
 import { LEAVE_APP } from '@jost/shared';
 import { RELOAD_APP } from '@jost/learn/state';
 import { SwUpdate, type VersionEvent } from '@angular/service-worker';
@@ -13,6 +13,7 @@ import { LEARN_ROUTES } from './app.routes';
 
 const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
 const EMPTY_QUEUE: LearnReviewQueueDto = { cards: [] };
+const NO_CARDS: LearnBrowseDto = { cards: [] };
 
 describe('learn app', () => {
   let http: HttpTestingController;
@@ -61,13 +62,30 @@ describe('learn app', () => {
     await fixture.whenStable();
   }
 
-  it('opens on what is due today', async () => {
+  it('opens on the cards, without rating', async () => {
     await start('/', LOGGED_IN);
+    await answer('/api/learn/labels', []);
+    await answer('/api/learn/browse', NO_CARDS);
+
+    await expect.element(page.getByRole('heading', { name: 'Cards' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { name: 'No cards to browse' })).toBeVisible();
+  });
+
+  it('rates what is due today on its own page', async () => {
+    await start('/srs', LOGGED_IN);
     await answer('/api/learn/labels', []);
     await answer('/api/learn/review-queue', EMPTY_QUEUE);
 
-    await expect.element(page.getByRole('heading', { name: 'Review' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { name: 'Learn SRS' })).toBeVisible();
     await expect.element(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
+  });
+
+  it('sends the old browsing address to the start page, with its labels', async () => {
+    await start('/browse?labels=3', LOGGED_IN);
+    await answer('/api/learn/labels', [{ id: 3, name: 'Food', color: 'mint' }]);
+    await answer('/api/learn/browse?labels=3', NO_CARDS);
+
+    expect(TestBed.inject(Router).url).toBe('/?labels=3');
   });
 
   it('loads the recordings on the capture page', async () => {
@@ -92,7 +110,7 @@ describe('learn app', () => {
   it('sends unknown paths to the start page', async () => {
     await start('/nothing-here', LOGGED_IN);
     await answer('/api/learn/labels', []);
-    await answer('/api/learn/review-queue', EMPTY_QUEUE);
+    await answer('/api/learn/browse', NO_CARDS);
 
     expect(TestBed.inject(Router).url).toBe('/');
   });
@@ -100,7 +118,7 @@ describe('learn app', () => {
   it('offers a new version when the service worker has it ready, and reloads on request', async () => {
     await start('/', LOGGED_IN);
     await answer('/api/learn/labels', []);
-    await answer('/api/learn/review-queue', EMPTY_QUEUE);
+    await answer('/api/learn/browse', NO_CARDS);
 
     versions.next({ type: 'VERSION_READY', currentVersion: { hash: 'old' }, latestVersion: { hash: 'new' } });
 

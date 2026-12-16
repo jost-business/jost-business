@@ -288,16 +288,6 @@ describe('ReviewPageComponent', () => {
     });
   });
 
-  it('links to browsing the same labels', async () => {
-    await TestBed.inject(Router).navigateByUrl('/?labels=3');
-    const fixture = TestBed.createComponent(ReviewPageComponent);
-    http.expectOne('/api/learn/labels').flush(LABELS);
-    http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [] });
-    await fixture.whenStable();
-
-    await expect.element(page.getByRole('link', { name: 'Browse the cards without rating' })).toHaveAttribute('href', '/browse?labels=3');
-  });
-
   describe('practice', () => {
     it('practises when nothing is due: no dates, nothing saved, Again comes back', async () => {
       await open({ cards: [] });

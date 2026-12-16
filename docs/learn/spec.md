@@ -39,13 +39,13 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      - Done: a recording can be marked done (ADR 0008): its sound is
        deleted to save space, title, reel link, creator and cards stay
        (migration `009`, `POST /learn/sources/:id/done`, 410 for its sound).
-   - Done: step 5, `libs/learn/review` at `/learn/`: the card with its clip
+   - Done: step 5, `libs/learn/review` at `/learn/` (since 2026-12-16 at `/learn/srs`, see below): the card with its clip
      (plays once when it comes up, again with ▶ or Space), "Show answer" (key 5),
      Again / Hard / Good / Easy with when the card comes back (keys 1–4),
      a summary when done; `card-face` and `rating-buttons` in `learn/ui`.
      `apps/learn-e2e` runs review and capture against an in-memory fake API.
    - The app shows the site header (`<jost-header>`), with Learn → Review /
-     Capture as a menu like Travel.
+     Capture as a menu like Travel (now Cards / Learn SRS / Capture / Words).
    - Done: a "new version" notice for the service worker (`SwUpdate`).
    - Done: labels on recordings (ADR 0009, decided 2026-12-15): migration
      `010`, ten seeded labels with a colour palette, label routes and
@@ -67,6 +67,12 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      already. Search (word, meaning, notes, recording; case and accents
      ignored) and the label filter run in the browser. The user decided
      against an automatic duplicate check: looking at the list is enough.
+   - Done: learning with and without rating apart (2026-12-16): the start
+     page `/learn/` (and the installed app's start) is the shuffled cards
+     of the chosen labels, without rating; rating with FSRS moved to
+     `/learn/srs`, reached only through its own menu item "Learn SRS". The
+     two pages no longer link to each other (the user's choice);
+     `/learn/browse` redirects to the start page.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

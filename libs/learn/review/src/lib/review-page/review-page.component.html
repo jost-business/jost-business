@@ -1,14 +1,11 @@
 <!-- The page's name for screen readers; on screen the card speaks for itself -->
-<h1 class="visually-hidden">Review</h1>
+<h1 class="visually-hidden">Learn SRS</h1>
 
 @if (labels.status() === 'failed') {
   <p class="error">The labels could not be loaded: {{ labels.error() }}</p>
 } @else if (labels.labels().length > 0) {
   <jost-label-filter class="filter" groupLabel="Labels to learn" [labels]="labels.labels()" [selected]="store.labelIds()" (changed)="filter($event)" />
 }
-<p class="browse">
-  <a routerLink="/browse" [queryParams]="{ labels: store.labelIds().join(',') || null }">Browse the cards without rating</a>
-</p>
 @let practising = store.mode() === 'practice';
 @if (practising) {
   <p class="practice-note">Practice round: your schedule stays as it is.</p>

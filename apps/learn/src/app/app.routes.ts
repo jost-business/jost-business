@@ -7,18 +7,22 @@ import { authGuard } from '@jost/shared';
  */
 export const LEARN_ROUTES: Route[] = [
   {
+    // The start page (and the installed app's start): the cards of some
+    // labels, shuffled, without rating. Rating has its own page, Learn SRS.
     path: '',
     pathMatch: 'full',
     canMatch: [authGuard],
     title: 'Learn',
-    loadComponent: () => import('@jost/learn/review').then(m => m.ReviewPageComponent),
-  },
-  {
-    path: 'browse',
-    canMatch: [authGuard],
-    title: 'Browse · Learn',
     loadComponent: () => import('@jost/learn/review').then(m => m.BrowsePageComponent),
   },
+  {
+    path: 'srs',
+    canMatch: [authGuard],
+    title: 'Learn SRS · Learn',
+    loadComponent: () => import('@jost/learn/review').then(m => m.ReviewPageComponent),
+  },
+  // Browsing had its own address before it became the start page
+  { path: 'browse', redirectTo: '' },
   {
     path: 'words',
     canMatch: [authGuard],

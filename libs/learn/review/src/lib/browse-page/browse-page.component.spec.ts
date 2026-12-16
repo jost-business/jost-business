@@ -65,7 +65,8 @@ describe('BrowsePageComponent', () => {
     await expect.element(page.getByText('1 of 2')).toBeVisible();
     await expect.element(page.getByText('shukran')).toBeVisible();
     await expect.element(page.getByText('Thank you')).not.toBeInTheDocument();
-    await expect.element(page.getByText('Browsing without rating: your schedule stays as it is.', { exact: false })).toBeVisible();
+    // Rating has its own page, reached from the menu only
+    expect(page.getByRole('link').elements()).toHaveLength(0);
 
     await userEvent.keyboard('5');
     await expect.element(page.getByText('Thank you')).toBeVisible();
@@ -172,7 +173,6 @@ describe('BrowsePageComponent', () => {
   it('browses the labels from the address, and filters there', async () => {
     const { request } = await open([SHUKRAN], '/?labels=3');
     expect(request.request.params.get('labels')).toBe('3');
-    await expect.element(page.getByRole('link', { name: 'Back to review' })).toHaveAttribute('href', '/?labels=3');
 
     await userEvent.click(page.getByText(/^Labels to browse:/));
     await userEvent.click(page.getByRole('group', { name: 'Labels to browse' }).getByRole('button', { name: 'Shopping & souk' }));

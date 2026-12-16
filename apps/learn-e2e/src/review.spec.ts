@@ -3,7 +3,7 @@ import { expect, queueCard, source, test } from './fixtures';
 test.describe('reviewing cards', () => {
   test('goes through the due cards with the keyboard and sums up the session', async ({ page, learnApi }) => {
     learnApi.queue = [queueCard('a', 'shukran', 'Thank you'), queueCard('b', 'bzaf', 'A lot')];
-    await page.goto('/');
+    await page.goto('/srs');
 
     await expect(page.getByText('shukran')).toBeVisible();
     await expect(page.getByText('2 to go')).toBeVisible();
@@ -29,7 +29,7 @@ test.describe('reviewing cards', () => {
   });
 
   test('points to capturing words when nothing is due', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/srs');
 
     await expect(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
     await page.getByRole('link', { name: 'Capture words' }).click();
@@ -41,7 +41,7 @@ test.describe('labels and practice', () => {
   test('learns only the cards of the labels chosen, and keeps the choice in the address', async ({ page, learnApi }) => {
     learnApi.sources = [source('kitchen', 'In the kitchen', [3]), source('souk', 'At the souk', [2])];
     learnApi.queue = [queueCard('a', 'khobz', 'Bread', 'kitchen'), queueCard('b', 'bshhal', 'How much', 'souk')];
-    await page.goto('/');
+    await page.goto('/srs');
     await expect(page.getByText('2 to go')).toBeVisible();
 
     await page.getByText(/^Labels to learn:/).click();
@@ -49,7 +49,7 @@ test.describe('labels and practice', () => {
 
     await expect(page.getByText('bshhal')).toBeVisible();
     await expect(page.getByText('1 to go')).toBeVisible();
-    await expect(page).toHaveURL(/\?labels=2$/);
+    await expect(page).toHaveURL(/\/srs\?labels=2$/);
 
     await page.reload();
     await expect(page.getByText('bshhal')).toBeVisible();
@@ -58,7 +58,7 @@ test.describe('labels and practice', () => {
 
   test('practises cards that are not due, without touching the schedule', async ({ page, learnApi }) => {
     learnApi.notDue = [queueCard('a', 'shukran', 'Thank you')];
-    await page.goto('/');
+    await page.goto('/srs');
 
     await expect(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
     await page.getByRole('button', { name: 'Practice more' }).click();
@@ -74,13 +74,11 @@ test.describe('labels and practice', () => {
 });
 
 test.describe('browsing without rating', () => {
-  test('guesses, shows the answer and moves on, from the review page with its labels', async ({ page, learnApi }) => {
+  test('guesses, shows the answer and moves on, on the start page with its labels', async ({ page, learnApi }) => {
     learnApi.sources = [source('kitchen', 'In the kitchen', [3]), source('souk', 'At the souk', [2])];
     learnApi.notDue = [queueCard('a', 'khobz', 'Bread', 'kitchen'), queueCard('b', 'atay', 'Tea', 'kitchen'), queueCard('c', 'bshhal', 'How much', 'souk')];
     await page.goto('/?labels=3');
 
-    await page.getByRole('link', { name: 'Browse the cards without rating' }).click();
-    await expect(page).toHaveURL(/\/browse\?labels=3$/);
     await expect(page.getByText('1 of 2')).toBeVisible();
     await expect(page.getByText('khobz')).toBeVisible();
     await expect(page.getByText('Bread')).toBeHidden();
@@ -101,7 +99,7 @@ test.describe('reviewing cards on a phone', () => {
 
   test('works by tapping', async ({ page, learnApi }) => {
     learnApi.queue = [queueCard('a', 'shukran', 'Thank you')];
-    await page.goto('/');
+    await page.goto('/srs');
 
     await page.getByRole('button', { name: 'Show answer' }).tap();
     await page.getByRole('button', { name: /^Easy/ }).tap();
