@@ -101,6 +101,38 @@ describe('WordsPageComponent', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?labels=2,3'));
   });
 
+  it('labels one word, which then shows under its label', async () => {
+    await open(WORDS, '/?labels=3');
+    expect(fronts()).toEqual(['shukran']);
+
+    await userEvent.click(page.getByText(/^Labels to show:/));
+    await userEvent.click(page.getByRole('button', { name: 'Food & drink' }));
+    await userEvent.click(page.getByRole('button', { name: 'Labels of 3afak' }));
+    await userEvent.click(page.getByRole('checkbox', { name: 'Food & drink' }));
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+    const request = http.expectOne('/api/learn/cards/a');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ labelIds: [3] });
+    const { sourceTitle, ...card } = word('a', '3afak', 'please', [3]);
+    request.flush(card);
+
+    await userEvent.click(page.getByRole('button', { name: 'Food & drink' }));
+    await expect.element(page.getByRole('status')).toHaveTextContent('2 of 3 words');
+    expect(fronts()).toEqual(['3afak', 'shukran']);
+    await expect.element(page.getByRole('link', { name: 'At the café' }).first()).toBeVisible();
+  });
+
+  it('says when the labels of a word were not saved', async () => {
+    await open(WORDS);
+
+    await userEvent.click(page.getByRole('button', { name: 'Labels of 3afak' }));
+    await userEvent.click(page.getByRole('checkbox', { name: 'Food & drink' }));
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+    http.expectOne('/api/learn/cards/a').flush({ message: 'Label not found' }, { status: 400, statusText: 'Bad Request' });
+
+    await expect.element(page.getByRole('alert')).toHaveTextContent('The labels were not saved: Label not found');
+  });
+
   it('points to capturing when there are no words yet', async () => {
     await open([]);
 

@@ -28,6 +28,7 @@ function queueCard(id: string, front: string, back: string, overrides: Partial<L
     lapses: 0,
     lastReviewAt: null,
     createdAt: at(-DAY),
+    labelIds: [],
     nextDue: { again: at(MINUTE), hard: at(6 * MINUTE), good: at(10 * MINUTE), easy: at(4 * DAY) },
     ...overrides,
   };

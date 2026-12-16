@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import type { LearnLabelDto, LearnSourceDto } from '@jost/models';
+import type { LearnCardDto, LearnLabelDto, LearnSourceDto } from '@jost/models';
 import { page, userEvent } from 'vitest/browser';
 import { CapturePageComponent } from './capture-page.component';
 
@@ -17,11 +17,35 @@ const SOURCE: LearnSourceDto = {
   cardCount: 2,
   labelIds: [3],
 };
-const MARKET: LearnSourceDto = { ...SOURCE, id: 's2', title: 'At the souk', labelIds: [2] };
+const MARKET: LearnSourceDto = { ...SOURCE, id: 's2', title: 'At the souk', cardCount: 1, labelIds: [2] };
 const LABELS: LearnLabelDto[] = [
   { id: 3, name: 'Food & drink', color: 'sand' },
   { id: 2, name: 'Shopping & souk', color: 'coral' },
 ];
+
+/** Labels sit on cards (ADR 0010): a recording shows those of its cards. */
+function cardDto(id: string, sourceId: string, labelIds: number[]): LearnCardDto {
+  return {
+    id,
+    language: 'darija',
+    front: `word ${id}`,
+    back: 'meaning',
+    usage: null,
+    example: null,
+    sourceId,
+    startMs: 0,
+    endMs: 800,
+    clip: `${id}-1.m4a`,
+    due: '2026-12-13T10:00:00.000Z',
+    status: 'new',
+    reps: 0,
+    lapses: 0,
+    lastReviewAt: null,
+    createdAt: '2026-12-12T10:00:00.000Z',
+    labelIds,
+  };
+}
+const CARDS = [cardDto('a', 's1', [3]), cardDto('b', 's1', [3]), cardDto('c', 's2', [2])];
 
 describe('CapturePageComponent', () => {
   let http: HttpTestingController;
@@ -37,11 +61,11 @@ describe('CapturePageComponent', () => {
   });
 
   /** Opens the page and answers the library it asks for. */
-  async function open(sources: LearnSourceDto[] = [SOURCE], labels = LABELS): Promise<void> {
+  async function open(sources: LearnSourceDto[] = [SOURCE], labels = LABELS, cards = CARDS): Promise<void> {
     TestBed.createComponent(CapturePageComponent).detectChanges();
     http.expectOne('/api/learn/labels').flush(labels);
     http.expectOne('/api/learn/sources').flush(sources);
-    http.expectOne('/api/learn/cards').flush([]);
+    http.expectOne('/api/learn/cards').flush(cards.filter(card => sources.some(source => source.id === card.sourceId)));
     await expect.element(page.getByRole('heading', { name: 'Recordings' })).toBeVisible();
   }
 
@@ -175,15 +199,16 @@ describe('CapturePageComponent', () => {
       await expect.element(page.getByRole('button', { name: 'Shopping & souk' })).toHaveFocus();
     });
 
-    it("saves a recording's labels", async () => {
+    it('puts a label on every card of a recording', async () => {
       await open([SOURCE]);
 
-      await userEvent.click(page.getByRole('button', { name: 'Labels of Excuse me' }));
+      await userEvent.click(page.getByRole('button', { name: 'Labels of the cards of Excuse me' }));
       await userEvent.click(page.getByRole('checkbox', { name: 'Shopping & souk' }));
       await userEvent.click(page.getByRole('button', { name: 'Save' }));
 
-      const request = http.expectOne('/api/learn/sources/s1/labels');
-      expect(request.request.body).toEqual({ labelIds: [2, 3] });
+      const request = http.expectOne('/api/learn/sources/s1/card-labels');
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({ add: [2], remove: [] });
       request.flush({ ...SOURCE, labelIds: [2, 3] });
       const labels = page.getByRole('list', { name: 'Labels' });
       await expect.element(labels.getByText('Shopping & souk')).toBeVisible();

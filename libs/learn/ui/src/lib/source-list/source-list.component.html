@@ -46,9 +46,12 @@
                 Mark words<span class="visually-hidden"> in {{ source.title }}</span>
               }
             </a>
-            <button type="button" [attr.data-labels]="source.id" [disabled]="busy()" (click)="chooseLabels(source)">
-              Labels<span class="visually-hidden"> of {{ source.title }}</span>
-            </button>
+            <!-- Labels sit on cards (ADR 0010): without cards there is nothing to label -->
+            @if (source.cardCount > 0) {
+              <button type="button" [attr.data-labels]="source.id" [disabled]="busy()" (click)="chooseLabels(source)">
+                Labels<span class="visually-hidden"> of the cards of {{ source.title }}</span>
+              </button>
+            }
             <button type="button" [attr.data-edit]="source.id" [disabled]="busy()" (click)="open(source.id)">
               Edit<span class="visually-hidden"> {{ source.title }}</span>
             </button>
@@ -75,20 +78,9 @@
 <dialog #labelDialog aria-labelledby="labels-title" (close)="labelling.set(null)">
   @if (labelling(); as labelling) {
     <form (submit)="saveLabels($event)">
-      <h2 id="labels-title">Labels of "{{ labelling.source.title }}"</h2>
-      @if (labels().length === 0) {
-        <p>No labels yet. Make them under "Manage labels".</p>
-      } @else {
-        <fieldset class="pick">
-          <legend class="visually-hidden">Labels</legend>
-          @for (label of labels(); track label.id) {
-            <label>
-              <input #box type="checkbox" [checked]="labelling.labelIds.includes(label.id)" (change)="tick(label.id, box.checked)" />
-              <jost-label-chip [label]="label" />
-            </label>
-          }
-        </fieldset>
-      }
+      <h2 id="labels-title">Labels of the cards of "{{ labelling.source.title }}"</h2>
+      <p class="hint">Ticked: all its cards have the label. Half ticked: some do, and keep it as it is unless you change it.</p>
+      <jost-label-picker [labels]="labels()" [selected]="labelling.selected" [partly]="labelling.partly" [legendHidden]="true" (changed)="pick($event)" />
       <div class="actions">
         <button type="submit" class="primary">Save</button>
         <button type="button" (click)="labelDialog.close()">Cancel</button>

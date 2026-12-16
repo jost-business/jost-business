@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Dispatcher } from '@ngrx/signals/events';
 import { capturePageEvents, learnApiEvents, markingPageEvents } from './learn-events';
 import { LearnLibraryStore } from './library.store';
-import { toQueueCard } from './learn-models';
+import { toCard, toQueueCard } from './learn-models';
 import { at, cardDto, DAY, queueCardDto, sourceDto } from './test-data';
 
 describe('LearnLibraryStore', () => {
@@ -264,42 +264,72 @@ describe('LearnLibraryStore', () => {
   });
 
   describe('labels', () => {
-    const labelled = () => [sourceDto('market', { labelIds: [2] }), sourceDto('kitchen', { labelIds: [3, 6] }), sourceDto('greeting', { labelIds: [] })];
+    // Labels sit on cards (ADR 0010); a recording has those of its cards
+    const sources = () => [sourceDto('market'), sourceDto('kitchen'), sourceDto('greeting')];
+    const cards = () => [
+      cardDto('m1', { sourceId: 'market', labelIds: [2] }),
+      cardDto('k1', { sourceId: 'kitchen', labelIds: [3, 6] }),
+      cardDto('k2', { sourceId: 'kitchen', labelIds: [6] }),
+    ];
+    const source = (id: string) => store.shownSources().find(shown => shown.id === id);
 
-    it('shows only the recordings with any of the chosen labels', () => {
-      open(labelled(), []);
+    it('gives each recording the labels of its cards, and those all of them have', () => {
+      open(sources(), cards());
+
+      expect(source('kitchen')).toMatchObject({ labelIds: [3, 6], sharedLabelIds: [6] });
+      expect(source('market')).toMatchObject({ labelIds: [2], sharedLabelIds: [2] });
+      expect(source('greeting')).toMatchObject({ labelIds: [], sharedLabelIds: [] });
+    });
+
+    it('shows only the recordings with a card of any of the chosen labels', () => {
+      open(sources(), cards());
       expect(store.shownSources()).toHaveLength(3);
 
-      dispatcher.dispatch(capturePageEvents.labelsFiltered({ labelIds: [2, 6] }));
-      expect(store.shownSources().map(source => source.id)).toEqual(['market', 'kitchen']);
+      dispatcher.dispatch(capturePageEvents.labelsFiltered({ labelIds: [2, 3] }));
+      expect(store.shownSources().map(shown => shown.id)).toEqual(['market', 'kitchen']);
 
       dispatcher.dispatch(capturePageEvents.labelsFiltered({ labelIds: [] }));
       expect(store.shownSources()).toHaveLength(3);
     });
 
-    it("saves a recording's labels all at once and takes the answer", () => {
-      open(labelled(), []);
-      dispatcher.dispatch(capturePageEvents.sourceLabelsChanged({ id: 'greeting', labelIds: [1, 8] }));
+    it('puts labels on and takes them off every card of a recording, leaving the others', () => {
+      open(sources(), cards());
+      dispatcher.dispatch(capturePageEvents.sourceCardLabelsChanged({ id: 'kitchen', add: [8], remove: [6] }));
       expect(store.isSaving()).toBe(true);
 
-      const request = http.expectOne('/api/learn/sources/greeting/labels');
-      expect(request.request.method).toBe('PUT');
-      expect(request.request.body).toEqual({ labelIds: [1, 8] });
-      request.flush(sourceDto('greeting', { labelIds: [1, 8] }));
+      const request = http.expectOne('/api/learn/sources/kitchen/card-labels');
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({ add: [8], remove: [6] });
+      request.flush(sourceDto('kitchen', { cardCount: 2, labelIds: [3, 8] }));
 
       expect(store.isSaving()).toBe(false);
-      expect(store.sources().find(source => source.id === 'greeting')?.labelIds).toEqual([1, 8]);
+      expect(store.cards().map(card => [card.id, card.labelIds])).toEqual([
+        ['m1', [2]],
+        ['k1', [3, 8]],
+        ['k2', [8]],
+      ]);
+      expect(source('kitchen')).toMatchObject({ labelIds: [3, 8], sharedLabelIds: [8] });
     });
 
-    it('takes a deleted label off the recordings and out of the filter', () => {
-      open(labelled(), []);
+    it('takes the labels of a word saved on the words page', () => {
+      open(sources(), cards());
+
+      dispatcher.dispatch(learnApiEvents.wordLabelsSaved(toCard(cardDto('m1', { sourceId: 'market', labelIds: [2, 3] }), '/api')));
+      dispatcher.dispatch(learnApiEvents.wordLabelsSaved(toCard(cardDto('elsewhere', { labelIds: [3] }), '/api')));
+
+      expect(source('market')?.labelIds).toEqual([2, 3]);
+      expect(store.cards().map(card => card.id)).toEqual(['m1', 'k1', 'k2']);
+    });
+
+    it('takes a deleted label off the cards and out of the filter', () => {
+      open(sources(), cards());
       dispatcher.dispatch(capturePageEvents.labelsFiltered({ labelIds: [3, 2] }));
 
       dispatcher.dispatch(learnApiEvents.labelRemoved({ id: 3 }));
 
-      expect(store.sources().find(source => source.id === 'kitchen')?.labelIds).toEqual([6]);
+      expect(store.cards().find(card => card.id === 'k1')?.labelIds).toEqual([6]);
       expect(store.labelFilter()).toEqual([2]);
-      expect(store.shownSources().map(source => source.id)).toEqual(['market']);
+      expect(store.shownSources().map(shown => shown.id)).toEqual(['market']);
     });
   });
 });

@@ -79,6 +79,13 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      Until the first swipe on a device the card nudges once and a line says
      it can be swiped (`localStorage`, through the store). Less motion
      asked for: no nudge, no flying. `jost-swipe-card` in `learn/ui`.
+   - Done: labels on cards instead of recordings (ADR 0010, decided
+     2026-12-16), as one reel often mixes topics. Migration `011` drops the
+     recordings' labels without copying them (the user sets them again). Labels are set when capturing
+     a card (the form starts with those of the card made last), per word on
+     `/learn/words`, and for all cards of a recording with its Labels button
+     (`PATCH /learn/sources/:id/card-labels`, a label only some cards have
+     shows half ticked and stays as it is unless changed).
    - Next: slice 2, offline learning.
 
 Notes from building step 1:
@@ -167,7 +174,7 @@ Notes from building step 4:
 | Audio per card | **Exactly one AAC/M4A clip per card**, whatever the source; the server converts and cuts with ffmpeg; the source audio is kept so a range can be re-cut, until the recording is marked done (ADR 0008) |
 | Privacy        | Reel audio belongs to its creators: clips are served only behind the login (by the API, not by nginx like the photos); the source link and creator are stored                                          |
 | Scheduling     | Spaced repetition with **FSRS** (`ts-fsrs`) on the server; ratings Again/Hard/Good/Easy; review log kept                                                                                               |
-| Topics         | Labels on recordings, cards inherit them; filter with OR; practice rounds outside the FSRS schedule (ADR 0009)                                                                                         |
+| Topics         | Labels on cards, set per word or for all cards of a recording (ADR 0010); filter with OR; practice rounds outside the FSRS schedule (ADR 0009)                                                         |
 | Gamification   | Light: later a daily goal and streak, short sessions                                                                                                                                                   |
 
 ## Slice 1 (draft)

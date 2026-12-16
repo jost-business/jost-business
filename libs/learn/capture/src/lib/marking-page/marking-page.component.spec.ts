@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { LearnCardDto, LearnSourceDto } from '@jost/models';
+import type { LearnCardDto, LearnLabelDto, LearnSourceDto } from '@jost/models';
 import { page, userEvent } from 'vitest/browser';
 import { MarkingPageComponent } from './marking-page.component';
 
@@ -18,6 +18,11 @@ const SOURCE: LearnSourceDto = {
   cardCount: 1,
   labelIds: [],
 };
+
+const LABELS: LearnLabelDto[] = [
+  { id: 2, name: 'Greetings', color: 'mint' },
+  { id: 5, name: 'Market', color: 'amber' },
+];
 
 function cardDto(id: string, overrides: Partial<LearnCardDto> = {}): LearnCardDto {
   return {
@@ -37,6 +42,7 @@ function cardDto(id: string, overrides: Partial<LearnCardDto> = {}): LearnCardDt
     lapses: 0,
     lastReviewAt: null,
     createdAt: '2026-12-12T10:00:00.000Z',
+    labelIds: [],
     ...overrides,
   };
 }
@@ -85,6 +91,7 @@ describe('MarkingPageComponent', () => {
     fixture.detectChanges();
     http.expectOne('/api/learn/sources').flush([SOURCE]);
     http.expectOne('/api/learn/cards').flush(cards);
+    http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/sources/s1/audio').flush(silentWav(4));
     await expect.element(page.getByRole('slider', { name: 'Start' })).toBeVisible();
     return fixture;
@@ -95,6 +102,7 @@ describe('MarkingPageComponent', () => {
     await harness.navigateByUrl('/capture/s1');
     http.expectOne('/api/learn/sources').flush([SOURCE]);
     http.expectOne('/api/learn/cards').flush([]);
+    http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/sources/s1/audio').flush(silentWav(1));
 
     await expect.element(page.getByRole('link', { name: '← Recordings' })).toHaveAttribute('href', '/capture');
@@ -121,7 +129,7 @@ describe('MarkingPageComponent', () => {
 
     const create = http.expectOne('/api/learn/cards');
     expect(create.request.method).toBe('POST');
-    expect(create.request.body).toEqual({ sourceId: 's1', startMs: 200, endMs: 1500, front: 'salam', back: 'hello', usage: null, example: null });
+    expect(create.request.body).toEqual({ sourceId: 's1', startMs: 200, endMs: 1500, front: 'salam', back: 'hello', usage: null, example: null, labelIds: [] });
     create.flush(cardDto('b', { front: 'salam', back: 'hello', startMs: 200, endMs: 1500 }));
 
     await expect.element(page.getByRole('button', { name: 'Play salam' })).toBeVisible();
@@ -142,7 +150,7 @@ describe('MarkingPageComponent', () => {
     await userEvent.fill(page.getByLabelText('English'), 'sorry');
     await userEvent.click(page.getByRole('button', { name: 'Save', exact: true }));
     const textOnly = http.expectOne('/api/learn/cards/a');
-    expect(textOnly.request.body).toEqual({ front: 'smahli', back: 'sorry', usage: null, example: null });
+    expect(textOnly.request.body).toEqual({ front: 'smahli', back: 'sorry', usage: null, example: null, labelIds: [] });
     textOnly.flush(cardDto('a', { back: 'sorry' }));
     await expect.element(page.getByRole('heading', { name: 'New card' })).toBeVisible();
 
@@ -151,6 +159,28 @@ describe('MarkingPageComponent', () => {
     await userEvent.keyboard('{ArrowRight}');
     await userEvent.click(page.getByRole('button', { name: 'Save', exact: true }));
     expect(http.expectOne('/api/learn/cards/a').request.body).toMatchObject({ startMs: 2000, endMs: 2810 });
+  });
+
+  it('labels a new card like the one made last, and keeps the labels of a card changed', async () => {
+    await open([
+      cardDto('old', { front: 'labas', labelIds: [2], createdAt: '2026-12-12T09:00:00.000Z' }),
+      cardDto('new', { front: 'b-shhal', startMs: 3000, endMs: 3500, labelIds: [5], createdAt: '2026-12-12T11:00:00.000Z' }),
+    ]);
+
+    await expect.element(page.getByRole('checkbox', { name: 'Market' })).toBeChecked();
+    await expect.element(page.getByRole('checkbox', { name: 'Greetings' })).not.toBeChecked();
+    await userEvent.click(page.getByRole('checkbox', { name: 'Greetings' }));
+    await userEvent.fill(page.getByLabelText('Darija (Arabizi)'), 'khobz');
+    await userEvent.fill(page.getByLabelText('English'), 'bread');
+    await userEvent.click(page.getByRole('button', { name: 'Save & next' }));
+    const create = http.expectOne('/api/learn/cards');
+    expect(create.request.body).toMatchObject({ front: 'khobz', labelIds: [2, 5] });
+    create.flush(cardDto('khobz', { front: 'khobz', back: 'bread', startMs: 3500, endMs: 4000, labelIds: [2, 5], createdAt: '2026-12-12T12:00:00.000Z' }));
+    await expect.element(page.getByRole('checkbox', { name: 'Greetings' })).toBeChecked();
+
+    await userEvent.click(page.getByRole('button', { name: 'Edit labas' }));
+    await expect.element(page.getByRole('checkbox', { name: 'Greetings' })).toBeChecked();
+    await expect.element(page.getByRole('checkbox', { name: 'Market' })).not.toBeChecked();
   });
 
   it('locks the range and the card while it is saved', async () => {
@@ -185,6 +215,7 @@ describe('MarkingPageComponent', () => {
     const fixture = TestBed.createComponent(MarkingPageComponent);
     fixture.componentRef.setInput('sourceId', 's1');
     fixture.detectChanges();
+    http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/sources').flush({ message: 'Bad gateway' }, { status: 502, statusText: 'Bad Gateway' });
     expect(http.expectOne('/api/learn/cards').cancelled).toBe(true);
     http.expectOne('/api/learn/sources/s1/audio').flush(silentWav(1));
@@ -230,6 +261,7 @@ describe('MarkingPageComponent', () => {
     const fixture = TestBed.createComponent(MarkingPageComponent);
     fixture.componentRef.setInput('sourceId', 's1');
     fixture.detectChanges();
+    http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/sources').flush([{ ...SOURCE, doneAt: '2026-12-13T12:00:00.000Z' }]);
     http.expectOne('/api/learn/cards').flush([cardDto('a')]);
     http.expectOne('/api/learn/sources/s1/audio').flush(new ArrayBuffer(0), { status: 410, statusText: 'Gone' });
@@ -238,7 +270,7 @@ describe('MarkingPageComponent', () => {
     await userEvent.fill(page.getByLabelText('English'), 'sorry');
     await userEvent.click(page.getByRole('button', { name: 'Save', exact: true }));
     const change = http.expectOne('/api/learn/cards/a');
-    expect(change.request.body).toEqual({ front: 'smahli', back: 'sorry', usage: null, example: null });
+    expect(change.request.body).toEqual({ front: 'smahli', back: 'sorry', usage: null, example: null, labelIds: [] });
     change.flush(cardDto('a', { back: 'sorry' }));
 
     // The form goes; the keyboard goes back to the card
@@ -261,6 +293,7 @@ describe('MarkingPageComponent', () => {
     const fixture = TestBed.createComponent(MarkingPageComponent);
     fixture.componentRef.setInput('sourceId', 's1');
     fixture.detectChanges();
+    http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/sources').flush([SOURCE]);
     http.expectOne('/api/learn/cards').flush([]);
     // Asked for as bytes, the error answer comes as bytes too

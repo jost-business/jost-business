@@ -10,5 +10,6 @@ export * from './lib/label-chip/label-chip.component';
 export * from './lib/label-filter/label-filter.component';
 export * from './lib/label-form/label-form.component';
 export * from './lib/label-manager/label-manager.component';
+export * from './lib/label-picker/label-picker.component';
 export * from './lib/word-list/word-list.component';
 export * from './lib/swipe-card/swipe-card.component';

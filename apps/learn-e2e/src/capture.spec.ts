@@ -1,4 +1,4 @@
-import { expect, source, test, wav } from './fixtures';
+import { expect, queueCard, source, test, wav } from './fixtures';
 
 test.describe('capturing words', () => {
   test('uploads a file, marks a word with the keyboard and saves it as a card', async ({ page, learnApi }) => {
@@ -29,11 +29,14 @@ test.describe('capturing words', () => {
     await page.getByRole('button', { name: 'Save & next' }).click();
 
     await expect(page.getByRole('region', { name: 'Cards from this recording' }).getByRole('button', { name: 'Play shukran' })).toBeVisible();
-    expect(learnApi.newCards).toEqual([{ sourceId: 's1', startMs: 1000, endMs: 2000, front: 'shukran', back: 'Thank you', usage: null, example: null }]);
+    expect(learnApi.newCards).toEqual([
+      { sourceId: 's1', startMs: 1000, endMs: 2000, front: 'shukran', back: 'Thank you', usage: null, example: null, labelIds: [] },
+    ]);
   });
 
-  test('makes a label, gives it to a recording and shows only the recordings with it', async ({ page, learnApi }) => {
-    learnApi.sources = [source('kitchen', 'In the kitchen', [3]), source('cafe', 'At the café')];
+  test('makes a label, gives it to the cards of a recording and shows only the recordings with it', async ({ page, learnApi }) => {
+    learnApi.sources = [source('kitchen', 'In the kitchen'), source('cafe', 'At the café')];
+    learnApi.cards = [queueCard('k', 'khobz', 'Bread', 'kitchen', [3]), queueCard('a', 'atay', 'Tea', 'cafe'), queueCard('q', 'qahwa', 'Coffee', 'cafe')];
     await page.goto('/capture');
 
     await page.getByText('Manage labels').click();
@@ -42,12 +45,16 @@ test.describe('capturing words', () => {
     await page.getByRole('button', { name: 'Add label' }).click();
     await expect(page.getByRole('button', { name: 'Edit Animals' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Labels of At the café' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Labels of "At the café"' });
+    await page.getByRole('button', { name: 'Labels of the cards of At the café' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Labels of the cards of "At the café"' });
     await dialog.getByRole('checkbox', { name: 'Animals' }).check();
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toBeHidden();
-    expect(learnApi.sources.find(known => known.id === 'cafe')?.labelIds).toEqual([4]);
+    expect(learnApi.cards.map(card => [card.id, card.labelIds])).toEqual([
+      ['k', [3]],
+      ['a', [4]],
+      ['q', [4]],
+    ]);
 
     await page.getByText(/^Show recordings with the labels:/).click();
     await page.getByRole('group', { name: 'Show recordings with the labels' }).getByRole('button', { name: 'Animals' }).click();

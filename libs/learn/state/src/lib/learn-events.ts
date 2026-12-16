@@ -13,7 +13,7 @@ export const reviewPageEvents = eventGroup({
   events: {
     /** With the labels from the page's address; none for all cards. */
     opened: type<{ labelIds: number[] }>(),
-    /** Only cards of recordings with any of these labels; none for all. */
+    /** Only cards with any of these labels; none for all. */
     labelsFiltered: type<{ labelIds: number[] }>(),
     /** A round of cards whether due or not; ratings do not change the schedule (ADR 0009). */
     practiceStarted: type<void>(),
@@ -79,8 +79,8 @@ export const capturePageEvents = eventGroup({
     recordingSubmitted: type<NewLearnSource>(),
     sourceEdited: type<{ id: string; changes: LearnSourceInput }>(),
     sourceDeleted: type<{ id: string }>(),
-    /** All the labels the recording has from now on. */
-    sourceLabelsChanged: type<{ id: string; labelIds: number[] }>(),
+    /** Labels for every card of the recording, and labels to take from each (ADR 0010). */
+    sourceCardLabelsChanged: type<{ id: string; add: number[]; remove: number[] }>(),
     /** The list shows recordings with any of these labels; none for all. */
     labelsFiltered: type<{ labelIds: number[] }>(),
     labelCreated: type<LearnLabelInput>(),
@@ -135,6 +135,8 @@ export const wordsPageEvents = eventGroup({
     retried: type<void>(),
     closed: type<void>(),
     clipPlayed: type<{ url: string }>(),
+    /** All the labels the word's card has from now on (ADR 0010). */
+    cardLabelsChanged: type<{ id: string; labelIds: number[] }>(),
   },
 });
 
@@ -161,7 +163,7 @@ export const tabRecorderEvents = eventGroup({
 export type LearnLibraryChange = ReturnType<
   | typeof capturePageEvents.sourceEdited
   | typeof capturePageEvents.sourceDeleted
-  | typeof capturePageEvents.sourceLabelsChanged
+  | typeof capturePageEvents.sourceCardLabelsChanged
   | typeof markingPageEvents.cardSubmitted
   | typeof markingPageEvents.cardEdited
   | typeof markingPageEvents.cardDeleted
@@ -192,6 +194,11 @@ export const learnApiEvents = eventGroup({
     cardCreated: type<LearnCard>(),
     cardUpdated: type<LearnCard>(),
     cardRemoved: type<{ id: string }>(),
+    /** The labels went on or came off every card of the recording. */
+    sourceCardsLabelled: type<{ source: LearnSource; add: number[]; remove: number[] }>(),
+    /** A word's labels, changed on the words page. */
+    wordLabelsSaved: type<LearnCard>(),
+    wordLabelsSaveFailed: type<{ id: string; message: string }>(),
     labelsLoaded: type<{ labels: LearnLabelDto[] }>(),
     labelsLoadFailed: type<{ message: string }>(),
     labelCreated: type<LearnLabelDto>(),

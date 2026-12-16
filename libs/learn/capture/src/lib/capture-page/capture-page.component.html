@@ -108,7 +108,7 @@
         [emptyText]="library.sources().length > 0 ? 'No recordings have these labels.' : 'No recordings yet. Record a tab or choose a file above.'"
         (edited)="dispatch.sourceEdited($event)"
         (deleted)="delete($event)"
-        (labelsChanged)="dispatch.sourceLabelsChanged($event)"
+        (cardLabelsChanged)="dispatch.sourceCardLabelsChanged($event)"
       />
     }
     @case ('failed') {

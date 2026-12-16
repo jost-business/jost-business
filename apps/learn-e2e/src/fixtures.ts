@@ -1,5 +1,15 @@
 import { test as base, type Page, type Route } from '@playwright/test';
-import type { LearnCardDto, LearnLabelDto, LearnLabelInput, LearnQueueCardDto, LearnSourceDto, NewLearnCard, SessionDto } from '@jost/models';
+import type {
+  LearnCardDto,
+  LearnCardPatch,
+  LearnLabelDto,
+  LearnLabelInput,
+  LearnQueueCardDto,
+  LearnSourceCardLabelsRequest,
+  LearnSourceDto,
+  NewLearnCard,
+  SessionDto,
+} from '@jost/models';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -30,13 +40,14 @@ export function wav(seconds: number, sampleRate = 8000): Buffer {
   return buffer;
 }
 
-export function source(id: string, title: string, labelIds: number[] = []): LearnSourceDto {
-  return { id, title, reelUrl: null, creator: null, durationMs: 3000, createdAt: at(0), doneAt: null, cardCount: 0, labelIds };
+/** Its card count and labels come from its cards, as in the API (ADR 0010). */
+export function source(id: string, title: string): LearnSourceDto {
+  return { id, title, reelUrl: null, creator: null, durationMs: 3000, createdAt: at(0), doneAt: null, cardCount: 0, labelIds: [] };
 }
 
-export function queueCard(id: string, front: string, back: string, sourceId = 's0'): LearnQueueCardDto {
+export function queueCard(id: string, front: string, back: string, sourceId = 's0', labelIds: number[] = []): LearnQueueCardDto {
   return {
-    ...card(id, { sourceId, startMs: 0, endMs: 900, front, back }),
+    ...card(id, { sourceId, startMs: 0, endMs: 900, front, back, labelIds }),
     nextDue: { again: at(MINUTE), hard: at(6 * MINUTE), good: at(10 * MINUTE), easy: at(4 * DAY) },
   };
 }
@@ -59,6 +70,7 @@ function card(id: string, input: NewLearnCard): LearnCardDto {
     lapses: 0,
     lastReviewAt: null,
     createdAt: at(0),
+    labelIds: input.labelIds ?? [],
   };
 }
 
@@ -80,14 +92,29 @@ export class FakeLearnApi {
   readonly ratings: { id: string; rating: number }[] = [];
   readonly newCards: NewLearnCard[] = [];
 
-  /** Every card with its recording and labels, in the order of its word, like GET /words. */
+  /** Every card wherever the test put it. */
+  allCards(): LearnCardDto[] {
+    return [...this.cards, ...this.queue, ...this.notDue];
+  }
+
+  /** Every card with the title of its recording, in the order of its word, like GET /words. */
   private words() {
-    return [...this.cards, ...this.queue, ...this.notDue]
-      .map(card => {
-        const from = this.sources.find(known => known.id === card.sourceId);
-        return { ...card, sourceTitle: from?.title ?? null, labelIds: from?.labelIds ?? [] };
-      })
+    return this.allCards()
+      .map(card => ({ ...card, sourceTitle: this.sources.find(known => known.id === card.sourceId)?.title ?? null }))
       .sort((a, b) => a.front.toLowerCase().localeCompare(b.front.toLowerCase()));
+  }
+
+  /** A recording as the API sends it: counting its cards and with the labels any of them has. */
+  private sourceDto(known: LearnSourceDto): LearnSourceDto {
+    const cards = this.allCards().filter(card => card.sourceId === known.id);
+    return { ...known, cardCount: cards.length, labelIds: [...new Set(cards.flatMap(card => card.labelIds))].sort((a, b) => a - b) };
+  }
+
+  /** Changes a card wherever it is kept. */
+  private changeCard(id: string, change: (card: LearnCardDto) => LearnCardDto): void {
+    this.cards = this.cards.map(known => (known.id === id ? change(known) : known));
+    this.queue = this.queue.map(known => (known.id === id ? { ...known, ...change(known) } : known));
+    this.notDue = this.notDue.map(known => (known.id === id ? { ...known, ...change(known) } : known));
   }
 
   async attach(page: Page): Promise<void> {
@@ -99,10 +126,9 @@ export class FakeLearnApi {
     const path = new URL(request.url()).pathname.replace(/^\/api\/learn/, '');
     const method = request.method();
 
-    // Like the API: the cards of recordings with any of the labels
+    // Like the API: the cards with any of the labels
     const labels = new URL(request.url()).searchParams.get('labels')?.split(',').map(Number);
-    const labelled = (cards: LearnQueueCardDto[]) =>
-      labels ? cards.filter(card => this.sources.some(source => source.id === card.sourceId && source.labelIds.some(id => labels.includes(id)))) : cards;
+    const labelled = (cards: LearnQueueCardDto[]) => (labels ? cards.filter(card => card.labelIds.some(id => labels.includes(id))) : cards);
 
     if (method === 'GET' && path === '/review-queue') return route.fulfill({ json: { cards: labelled(this.queue) } });
     if (method === 'GET' && path === '/practice') return route.fulfill({ json: { cards: labelled([...this.queue, ...this.notDue]).slice(0, 20) } });
@@ -119,13 +145,26 @@ export class FakeLearnApi {
       this.labels = [...this.labels, label].sort((a, b) => a.name.localeCompare(b.name));
       return route.fulfill({ status: 201, json: label });
     }
-    const sourceLabels = /^\/sources\/([^/]+)\/labels$/.exec(path);
-    if (method === 'PUT' && sourceLabels) {
-      const { labelIds } = request.postDataJSON() as { labelIds: number[] };
-      this.sources = this.sources.map(known => (known.id === sourceLabels[1] ? { ...known, labelIds } : known));
-      return route.fulfill({ json: this.sources.find(known => known.id === sourceLabels[1]) });
+    const cardLabels = /^\/sources\/([^/]+)\/card-labels$/.exec(path);
+    const labelledSource = cardLabels && this.sources.find(known => known.id === cardLabels[1]);
+    if (method === 'PATCH' && labelledSource) {
+      const { add, remove } = request.postDataJSON() as LearnSourceCardLabelsRequest;
+      for (const known of this.allCards().filter(card => card.sourceId === labelledSource.id)) {
+        this.changeCard(known.id, card => ({
+          ...card,
+          labelIds: [...new Set([...card.labelIds, ...add])].filter(id => !remove.includes(id)).sort((a, b) => a - b),
+        }));
+      }
+      return route.fulfill({ json: this.sourceDto(labelledSource) });
     }
-    if (method === 'GET' && path === '/sources') return route.fulfill({ json: this.sources });
+    const cardPath = /^\/cards\/([^/]+)$/.exec(path);
+    const changed = cardPath && this.allCards().find(known => known.id === cardPath[1]);
+    if (method === 'PATCH' && changed) {
+      const patch = request.postDataJSON() as LearnCardPatch;
+      this.changeCard(changed.id, card => ({ ...card, ...patch }));
+      return route.fulfill({ json: this.allCards().find(known => known.id === changed.id) });
+    }
+    if (method === 'GET' && path === '/sources') return route.fulfill({ json: this.sources.map(known => this.sourceDto(known)) });
     if (method === 'GET' && path === '/cards') return route.fulfill({ json: this.cards });
     if (method === 'GET' && (/^\/sources\/[^/]+\/audio$/.test(path) || path.startsWith('/clips/'))) {
       return route.fulfill({ contentType: 'audio/wav', body: wav(3) });

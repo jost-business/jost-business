@@ -34,9 +34,17 @@
       </div>
       <!-- Read out as the search narrows the list, without moving the keyboard -->
       <p class="count" role="status">{{ count(store.shown().length, store.words().length) }}</p>
-      @if (store.shown().length > 0) {
-        <jost-word-list [words]="store.shown()" [labels]="labels.labels()" (played)="dispatch.clipPlayed($event)" />
-      } @else {
+      @if (store.labelError(); as error) {
+        <p class="error" role="alert">The labels were not saved: {{ error }}</p>
+      }
+      <!-- Stays when empty: the keyboard can go there when the last word leaves it -->
+      <jost-word-list
+        [words]="store.shown()"
+        [labels]="labels.labels()"
+        (played)="dispatch.clipPlayed($event)"
+        (labelsChanged)="dispatch.cardLabelsChanged($event)"
+      />
+      @if (store.shown().length === 0) {
         <p class="empty">No words match. A word may be spelled another way: try a part of it.</p>
       }
     }

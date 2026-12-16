@@ -4,7 +4,7 @@ import { concatMap, exhaustMap, filter, forkJoin, map, merge, type Observable, s
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { mapResponse } from '@ngrx/operators';
-import type { LearnCardDto, LearnSourceDto } from '@jost/models';
+import type { LearnCardDto, LearnSourceCardLabelsRequest, LearnSourceDto } from '@jost/models';
 import { API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
 import { capturePageEvents, learnApiEvents, type LearnLibraryChange, markingPageEvents } from './learn-events';
@@ -17,6 +17,14 @@ export type LibraryStatus = 'idle' | 'loading' | 'ready' | 'failed';
  * converts it, which can take a while for a long recording.
  */
 export type UploadStatus = 'idle' | 'uploading' | 'processing' | 'failed';
+
+/** A recording with the labels of its cards (ADR 0010). */
+export interface LabelledSource extends LearnSource {
+  /** Labels any of its cards has. */
+  labelIds: number[];
+  /** Labels all of its cards have; none without cards. */
+  sharedLabelIds: number[];
+}
 
 interface LibraryState {
   status: LibraryStatus;
@@ -41,12 +49,7 @@ export const LearnLibraryStore = signalStore(
 
   withState<LibraryState>({ status: 'idle', sources: [], cards: [], upload: { status: 'idle', percent: 0 }, pending: 0, error: null, labelFilter: [] }),
 
-  withComputed(({ cards, pending, upload, sources, labelFilter }) => ({
-    /** The recordings the list shows: with any of the chosen labels, or all. */
-    shownSources: computed(() => {
-      const chosen = labelFilter();
-      return chosen.length === 0 ? sources() : sources().filter(source => source.labelIds.some(id => chosen.includes(id)));
-    }),
+  withComputed(({ cards }) => ({
     /** Each source's cards in the order they appear in the recording. */
     cardsBySource: computed(() => {
       const bySource = new Map<string, LearnCard[]>();
@@ -56,6 +59,25 @@ export const LearnLibraryStore = signalStore(
       for (const list of bySource.values()) list.sort((a, b) => a.startMs - b.startMs);
       return bySource;
     }),
+  })),
+
+  withComputed(({ sources, cardsBySource, labelFilter }) => {
+    /**
+     * Labels sit on cards (ADR 0010): a recording has those of its cards,
+     * worked out here, so they are right after every change to a card.
+     */
+    const labelledSources = computed<LabelledSource[]>(() => sources().map(source => ({ ...source, ...labelsOfCards(cardsBySource().get(source.id) ?? []) })));
+    return {
+      labelledSources,
+      /** The recordings the list shows: those with a card of any of the chosen labels, or all. */
+      shownSources: computed(() => {
+        const chosen = labelFilter();
+        return chosen.length === 0 ? labelledSources() : labelledSources().filter(source => source.labelIds.some(id => chosen.includes(id)));
+      }),
+    };
+  }),
+
+  withComputed(({ pending, upload }) => ({
     isSaving: computed(() => pending() > 0),
     isUploading: computed(() => isBusy(upload().status)),
   })),
@@ -84,7 +106,7 @@ export const LearnLibraryStore = signalStore(
     on(
       capturePageEvents.sourceEdited,
       capturePageEvents.sourceDeleted,
-      capturePageEvents.sourceLabelsChanged,
+      capturePageEvents.sourceCardLabelsChanged,
       markingPageEvents.cardSubmitted,
       markingPageEvents.cardEdited,
       markingPageEvents.cardDeleted,
@@ -97,6 +119,7 @@ export const LearnLibraryStore = signalStore(
       learnApiEvents.cardCreated,
       learnApiEvents.cardUpdated,
       learnApiEvents.cardRemoved,
+      learnApiEvents.sourceCardsLabelled,
       learnApiEvents.changeFailed,
       (_event, state) => ({ pending: state.pending - 1 }),
     ),
@@ -119,14 +142,20 @@ export const LearnLibraryStore = signalStore(
         sources: removed ? countCards(state.sources, removed.sourceId, -1) : state.sources,
       };
     }),
+    on(learnApiEvents.sourceCardsLabelled, ({ payload }, state) => ({
+      sources: upsert(state.sources, payload.source),
+      cards: state.cards.map(card => (card.sourceId === payload.source.id ? { ...card, labelIds: relabel(card.labelIds, payload.add, payload.remove) } : card)),
+    })),
+    // Only a card already here: the library may not be loaded on the words page
+    on(learnApiEvents.wordLabelsSaved, ({ payload }, state) => ({
+      cards: state.cards.map(card => (card.id === payload.id ? payload : card)),
+    })),
     on(learnApiEvents.changeFailed, ({ payload }) => ({ error: payload.message })),
 
     on(capturePageEvents.labelsFiltered, ({ payload }) => ({ labelFilter: payload.labelIds })),
-    // The API dropped the deleted label from every recording
+    // The API dropped the deleted label from every card
     on(learnApiEvents.labelRemoved, ({ payload }, state) => ({
-      sources: state.sources.map(source =>
-        source.labelIds.includes(payload.id) ? { ...source, labelIds: source.labelIds.filter(id => id !== payload.id) } : source,
-      ),
+      cards: state.cards.map(card => (card.labelIds.includes(payload.id) ? { ...card, labelIds: card.labelIds.filter(id => id !== payload.id) } : card)),
       labelFilter: state.labelFilter.filter(id => id !== payload.id),
     })),
 
@@ -153,11 +182,12 @@ export const LearnLibraryStore = signalStore(
           const { id } = change.payload;
           return http.delete(`${api}/sources/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.sourceRemoved({ id })));
         }
-        case capturePageEvents.sourceLabelsChanged.type: {
-          const { id, labelIds } = change.payload;
+        case capturePageEvents.sourceCardLabelsChanged.type: {
+          const { id, add, remove } = change.payload;
+          const body: LearnSourceCardLabelsRequest = { add, remove };
           return http
-            .put<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}/labels`, { labelIds })
-            .pipe(map(dto => learnApiEvents.sourceUpdated(toSource(dto, apiBaseUrl))));
+            .patch<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}/card-labels`, body)
+            .pipe(map(dto => learnApiEvents.sourceCardsLabelled({ source: toSource(dto, apiBaseUrl), add, remove })));
         }
         case markingPageEvents.cardSubmitted.type:
           return http.post<LearnCardDto>(`${api}/cards`, change.payload).pipe(map(dto => learnApiEvents.cardCreated(toCard(dto, apiBaseUrl))));
@@ -227,7 +257,7 @@ export const LearnLibraryStore = signalStore(
       changes$: merge(
         events.on(capturePageEvents.sourceEdited),
         events.on(capturePageEvents.sourceDeleted),
-        events.on(capturePageEvents.sourceLabelsChanged),
+        events.on(capturePageEvents.sourceCardLabelsChanged),
         events.on(markingPageEvents.cardSubmitted),
         events.on(markingPageEvents.cardEdited),
         events.on(markingPageEvents.cardDeleted),
@@ -258,6 +288,17 @@ function upsert<T extends { id: string }>(items: T[], item: T, where: 'start' | 
 
 function countCards(sources: LearnSource[], sourceId: string | null, change: number): LearnSource[] {
   return sources.map(source => (source.id === sourceId ? { ...source, cardCount: source.cardCount + change } : source));
+}
+
+/** Labels any of the cards has, and those all of them have; sorted. */
+function labelsOfCards(cards: LearnCard[]): { labelIds: number[]; sharedLabelIds: number[] } {
+  const any = [...new Set(cards.flatMap(card => card.labelIds))].sort((a, b) => a - b);
+  const shared = cards.length === 0 ? [] : any.filter(id => cards.every(card => card.labelIds.includes(id)));
+  return { labelIds: any, sharedLabelIds: shared };
+}
+
+function relabel(labelIds: number[], add: number[], remove: number[]): number[] {
+  return [...new Set([...labelIds, ...add])].filter(id => !remove.includes(id)).sort((a, b) => a - b);
 }
 
 function isProgressOrResponse<T>(event: HttpEvent<T>): event is HttpProgressEvent | HttpResponse<T> {

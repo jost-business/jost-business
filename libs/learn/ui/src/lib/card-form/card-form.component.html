@@ -80,6 +80,8 @@
         }
       </span>
     </div>
+
+    <jost-label-picker [labels]="labels()" [selected]="model().labelIds" (changed)="pick($event)" />
   </fieldset>
 
   <div class="actions">

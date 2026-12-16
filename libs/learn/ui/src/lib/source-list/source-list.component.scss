@@ -50,27 +50,6 @@ h3 {
   list-style: none;
 }
 
-.pick {
-  display: grid;
-  gap: var(--jost-space-2);
-  margin: var(--jost-space-3) 0;
-  padding: 0;
-  border: 0;
-
-  label {
-    display: flex;
-    gap: var(--jost-space-2);
-    align-items: center;
-    cursor: pointer;
-  }
-
-  input {
-    width: 1.1rem;
-    height: 1.1rem;
-    accent-color: var(--jost-color-petrol);
-  }
-}
-
 .primary {
   border-color: var(--jost-color-petrol);
   color: var(--jost-color-white);
@@ -140,6 +119,17 @@ dialog {
   h2 {
     margin: 0 0 var(--jost-space-2);
     font-size: 1.15rem;
+  }
+
+  .hint {
+    margin: 0 0 var(--jost-space-3);
+    color: var(--jost-color-ink-soft);
+    font-size: 0.9rem;
+  }
+
+  jost-label-picker {
+    display: block;
+    margin-bottom: var(--jost-space-4);
   }
 }
 

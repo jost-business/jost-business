@@ -22,8 +22,8 @@ test.describe('the pages on a narrow phone', () => {
       { id: 4, name: 'Greetings and small talk', color: 'mint' },
       { id: 5, name: 'Family and friends', color: 'sky' },
     ];
-    learnApi.sources = [source('souk', 'At the souk', [2, 3, 4, 5])];
-    learnApi.queue = [queueCard('a', 'bshhal', 'How much', 'souk')];
+    learnApi.sources = [source('souk', 'At the souk')];
+    learnApi.queue = [queueCard('a', 'bshhal', 'How much', 'souk', [2, 3, 4, 5])];
     learnApi.notDue = [queueCard('b', 'shukran', 'Thank you', 'souk')];
   });
 

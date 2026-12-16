@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Dispatcher } from '@ngrx/signals/events';
 import type { LearnLabelDto } from '@jost/models';
-import { capturePageEvents, reviewPageEvents } from './learn-events';
+import { capturePageEvents, markingPageEvents, reviewPageEvents } from './learn-events';
 import { LabelStore } from './label.store';
 
 const FOOD: LearnLabelDto = { id: 3, name: 'Food & drink', color: 'sand' };
@@ -37,6 +37,12 @@ describe('LabelStore', () => {
     dispatcher.dispatch(capturePageEvents.opened());
     http.expectNone('/api/learn/labels');
     expect(store.status()).toBe('ready');
+  });
+
+  it('loads them for a recording opened by its address, to label its cards', () => {
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 's1' }));
+    http.expectOne('/api/learn/labels').flush([FOOD]);
+    expect(store.labels()).toEqual([FOOD]);
   });
 
   it('tries again on the next opening when loading failed', () => {

@@ -3,8 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Dispatcher } from '@ngrx/signals/events';
-import { capturePageEvents, wordsPageEvents } from './learn-events';
-import { wordDto } from './test-data';
+import { capturePageEvents, learnApiEvents, wordsPageEvents } from './learn-events';
+import { cardDto, wordDto } from './test-data';
 import { WordsStore } from './words.store';
 
 describe('WordsStore', () => {
@@ -152,6 +152,43 @@ describe('WordsStore', () => {
       dispatcher.dispatch(wordsPageEvents.closed());
 
       expect(paused).toBe(1);
+    });
+  });
+  describe('labels of a word', () => {
+    it("saves the card's labels and shows them once the API has", () => {
+      open();
+      dispatcher.dispatch(wordsPageEvents.cardLabelsChanged({ id: 'd', labelIds: [3] }));
+
+      const request = http.expectOne('/api/learn/cards/d');
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({ labelIds: [3] });
+      expect(store.shown().find(word => word.id === 'd')?.labelIds).toEqual([]);
+      request.flush(cardDto('d', { front: 'daba', back: 'now', labelIds: [3] }));
+
+      expect(store.shown().find(word => word.id === 'd')).toMatchObject({ labelIds: [3], sourceTitle: null });
+      dispatcher.dispatch(wordsPageEvents.labelsFiltered({ labelIds: [3] }));
+      expect(shown()).toEqual(['b', 'c', 'd']);
+    });
+
+    it('keeps the labels and says why when saving fails, until the next change', () => {
+      open();
+      dispatcher.dispatch(wordsPageEvents.cardLabelsChanged({ id: 'a', labelIds: [] }));
+      http.expectOne('/api/learn/cards/a').flush({ message: 'Label not found' }, { status: 400, statusText: 'Bad Request' });
+
+      expect(store.labelError()).toBe('Label not found');
+      expect(store.shown()[0].labelIds).toEqual([2]);
+
+      dispatcher.dispatch(wordsPageEvents.cardLabelsChanged({ id: 'a', labelIds: [3] }));
+      expect(store.labelError()).toBeNull();
+      http.expectOne('/api/learn/cards/a').flush(cardDto('a', { labelIds: [3] }));
+    });
+
+    it('takes a deleted label off the words', () => {
+      open();
+
+      dispatcher.dispatch(learnApiEvents.labelRemoved({ id: 2 }));
+
+      expect(store.shown().map(word => word.labelIds)).toEqual([[], [3], [3], []]);
     });
   });
 });

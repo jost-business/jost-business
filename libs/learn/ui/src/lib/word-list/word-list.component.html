@@ -26,6 +26,22 @@
           }
         </span>
       </div>
+      <button type="button" class="labels" [attr.data-labels]="word.id" (click)="chooseLabels(word)">
+        Labels<span class="visually-hidden"> of {{ word.front }}</span>
+      </button>
     </li>
   }
 </ul>
+
+<dialog #labelDialog aria-labelledby="word-labels-title" (close)="returnFocus()">
+  @if (labelling(); as labelling) {
+    <form (submit)="saveLabels($event)">
+      <h2 id="word-labels-title">Labels of "{{ labelling.word.front }}"</h2>
+      <jost-label-picker [labels]="labels()" [selected]="labelling.labelIds" [legendHidden]="true" (changed)="pick($event)" />
+      <div class="actions">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" (click)="labelDialog.close()">Cancel</button>
+      </div>
+    </form>
+  }
+</dialog>

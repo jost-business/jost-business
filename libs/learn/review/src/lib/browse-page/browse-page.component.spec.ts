@@ -27,6 +27,7 @@ function card(id: string, front: string, back: string): LearnCardDto {
     lapses: 0,
     lastReviewAt: at(-1000),
     createdAt: at(-1000),
+    labelIds: [],
   };
 }
 

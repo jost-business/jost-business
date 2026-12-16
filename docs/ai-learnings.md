@@ -282,3 +282,11 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   frischem Kontext die Wettläufe (Zustand hinkt der Animation hinterher,
   Komponente stirbt mitten im Ablauf); alle eigenen Tests waren grün.
   (2026-12-16)
+- **Datenmigrationen auf die Randfälle prüfen lassen, die verloren gehen.**
+  Claude schrieb eine Migration, die Daten von einer Tabelle in eine andere
+  kopiert, und in die ADR „nichts geht verloren“. Erst das Review mit
+  frischem Kontext fand die Zeilen ohne Ziel, die beim Kopieren still
+  wegfallen. Ausserdem wollte Claude in die Doku schreiben, die Prüfung auf
+  dem Server sei „erledigt“, obwohl sie noch gar nicht gemacht war; die
+  Leitplanke hielt das an. Offene Prüfungen gehören als Folgeschritt in die
+  Doku, nie als Tatsache. (2026-12-16)

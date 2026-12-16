@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { MultipartFile } from '@fastify/multipart';
+import type { TransactionSql } from 'postgres';
 import type {
   LearnCardDto,
   LearnCardPatch,
@@ -14,8 +15,8 @@ import type {
   LearnQueueCardDto,
   LearnReviewRequest,
   LearnSourceDto,
+  LearnSourceCardLabelsRequest,
   LearnSourceInput,
-  LearnSourceLabelsRequest,
   LearnWordDto,
   NewLearnCard,
 } from '@jost/models';
@@ -38,6 +39,7 @@ import {
   labelFilter,
   labelFilterQuerySchema,
   labelIdSchema,
+  labelIdsSchema,
   labelNameSchema,
   labelSchema,
   queueCardSchema,
@@ -73,6 +75,27 @@ const idParams = { type: 'object', required: ['id'], properties: { id: uuidSchem
 const labelIdParams = { type: 'object', required: ['id'], properties: { id: labelIdSchema } } as const;
 
 const LABEL_EXISTS_MESSAGE = 'There is a label with this name already';
+
+const NO_LABEL_MESSAGE = 'No such label';
+
+/**
+ * Whether every label exists. FOR SHARE: none of them can be deleted until
+ * the transaction ends, so links written in it point at labels that are there.
+ */
+async function labelsExist(tx: TransactionSql, labelIds: number[]): Promise<boolean> {
+  if (labelIds.length === 0) return true;
+  const found = await tx`SELECT id FROM learn_labels WHERE id = ANY(${tx.array(labelIds)}::int[]) FOR SHARE`;
+  return found.length === labelIds.length;
+}
+
+/** Gives a card exactly these labels (ADR 0010). */
+async function replaceCardLabels(tx: TransactionSql, cardId: string, labelIds: number[]): Promise<void> {
+  await tx`DELETE FROM learn_card_labels WHERE card_id = ${cardId}`;
+  if (labelIds.length > 0) {
+    // A recording's labels may land on the card meanwhile (card-labels runs in its own transaction)
+    await tx`INSERT INTO learn_card_labels ${tx(labelIds.map(labelId => ({ card_id: cardId, label_id: labelId })))} ON CONFLICT DO NOTHING`;
+  }
+}
 
 /** Postgres refused a row because a unique index has its key already. */
 function isUniqueViolation(error: unknown): boolean {
@@ -251,6 +274,7 @@ export default async function (fastify: FastifyInstance) {
             back: backSchema,
             usage: usageSchema,
             example: exampleSchema,
+            labelIds: labelIdsSchema,
           },
         },
         response: { 201: cardSchema },
@@ -279,7 +303,9 @@ export default async function (fastify: FastifyInstance) {
           `;
           if (!open) return 'gone' as const;
           if (open.done) return 'done' as const;
-          const [inserted] = await tx<LearnCardDto[]>`
+          const labelIds = request.body.labelIds ?? [];
+          if (!(await labelsExist(tx, labelIds))) return 'no-label' as const;
+          await tx`
           INSERT INTO learn_cards ${tx({
             id,
             user_id: userId(request),
@@ -293,12 +319,15 @@ export default async function (fastify: FastifyInstance) {
             clip_file: clip,
             ...stateColumns(state),
           })}
-          RETURNING ${cardColumns}
         `;
+          await replaceCardLabels(tx, id, labelIds);
+          // Read back with its labels
+          const [inserted] = await tx<LearnCardDto[]>`SELECT ${cardColumns} FROM learn_cards WHERE id = ${id}`;
           return inserted;
         });
         if (typeof card === 'string') {
           await deleteClipFile(clip);
+          if (card === 'no-label') return reply.badRequest(NO_LABEL_MESSAGE);
           return card === 'done' ? reply.conflict(DONE_MESSAGE) : reply.notFound('No such source');
         }
         return reply.code(201).send(card);
@@ -330,13 +359,14 @@ export default async function (fastify: FastifyInstance) {
             example: exampleSchema,
             startMs: msSchema,
             endMs: msSchema,
+            labelIds: labelIdsSchema,
           },
         },
         response: { 200: cardSchema },
       },
     },
     async (request, reply) => {
-      const { front, back, usage, example, startMs, endMs } = request.body;
+      const { front, back, usage, example, startMs, endMs, labelIds } = request.body;
       const changes: Record<string, unknown> = {
         ...(front !== undefined && { front: front.trim() }),
         ...(back !== undefined && { back: back.trim() }),
@@ -372,16 +402,23 @@ export default async function (fastify: FastifyInstance) {
           `;
           if (open?.done) return 'done' as const;
         }
+        if (labelIds && !(await labelsExist(tx, labelIds))) return 'no-label' as const;
         const [updated] = await tx<(LearnCardDto & { previousClip: string })[]>`
           UPDATE learn_cards SET ${tx(changes)}
           FROM (SELECT clip_file AS previous_clip FROM learn_cards WHERE id = ${request.params.id} AND user_id = ${userId(request)} FOR UPDATE) old
           WHERE id = ${request.params.id} AND user_id = ${userId(request)}
           RETURNING ${cardColumns}, old.previous_clip AS "previousClip"
         `;
-        return updated ?? ('gone' as const);
+        if (!updated) return 'gone' as const;
+        if (!labelIds) return updated;
+        // Only once the card is known to be the user's
+        await replaceCardLabels(tx, request.params.id, labelIds);
+        const [labelled] = await tx<LearnCardDto[]>`SELECT ${cardColumns} FROM learn_cards WHERE id = ${request.params.id}`;
+        return { ...labelled, previousClip: updated.previousClip };
       });
       if (typeof card === 'string') {
         if (newClip) await deleteClipFile(newClip);
+        if (card === 'no-label') return reply.badRequest(NO_LABEL_MESSAGE);
         return card === 'done' ? reply.conflict(RECUT_MESSAGE) : reply.notFound('No such card');
       }
       const { previousClip, ...saved } = card;
@@ -419,9 +456,9 @@ export default async function (fastify: FastifyInstance) {
 
   // ---- Reviews -------------------------------------------------------------
 
-  /** Cards of recordings with any of the labels; every card without a filter. */
+  /** Cards with any of the labels; every card without a filter. */
   const withLabels = (labels: number[] | null) =>
-    labels ? sql`source_id IN (SELECT source_id FROM learn_source_labels WHERE label_id = ANY(${sql.array(labels)}::int[]))` : sql`TRUE`;
+    labels ? sql`id IN (SELECT card_id FROM learn_card_labels WHERE label_id = ANY(${sql.array(labels)}::int[]))` : sql`TRUE`;
 
   // Due cards first (longest overdue first), then all new cards: no daily
   // limit, the user learns as much as they like (ADR 0009)
@@ -476,12 +513,11 @@ export default async function (fastify: FastifyInstance) {
   );
 
   // Every card in the order of its word, to look through what is there
-  // already; the recording and its labels come along so the list can show
-  // and filter by them without loading the recordings too
+  // already; the recording's title comes along so the list can show and
+  // search it without loading the recordings too
   fastify.get('/learn/words', { onRequest: fastify.requireUser, schema: { response: { 200: wordsSchema } } }, async request => {
     const words = await sql<LearnWordDto[]>`
-      SELECT card.*, source.title AS "sourceTitle",
-        ARRAY(SELECT label_id FROM learn_source_labels WHERE source_id = card."sourceId" ORDER BY label_id) AS "labelIds"
+      SELECT card.*, source.title AS "sourceTitle"
       FROM (SELECT ${cardColumns} FROM learn_cards WHERE user_id = ${userId(request)}) AS card
       LEFT JOIN learn_sources AS source ON source.id = card."sourceId"
       ORDER BY lower(card.front), card.front, card."createdAt"
@@ -594,7 +630,7 @@ export default async function (fastify: FastifyInstance) {
     },
   );
 
-  // The recordings lose the label; they and their cards stay
+  // The cards lose the label; they stay
   fastify.delete<{ Params: { id: number } }>(
     '/learn/labels/:id',
     { onRequest: fastify.requireUser, schema: { params: labelIdParams } },
@@ -604,39 +640,53 @@ export default async function (fastify: FastifyInstance) {
     },
   );
 
-  // All of a recording's labels at once: sending the same list twice changes nothing
-  fastify.put<{ Params: { id: string }; Body: LearnSourceLabelsRequest }>(
-    '/learn/sources/:id/labels',
+  // Labels for every card of a recording at once (ADR 0010): what is added
+  // goes on each card, what is removed comes off each; other labels stay, so
+  // cards labelled one by one keep what sets them apart. Sending it twice
+  // changes nothing more.
+  fastify.patch<{ Params: { id: string }; Body: LearnSourceCardLabelsRequest }>(
+    '/learn/sources/:id/card-labels',
     {
       onRequest: fastify.requireUser,
       schema: {
         params: idParams,
         body: {
           type: 'object',
-          required: ['labelIds'],
+          required: ['add', 'remove'],
           additionalProperties: false,
-          properties: { labelIds: { type: 'array', maxItems: 50, uniqueItems: true, items: labelIdSchema } },
+          properties: { add: labelIdsSchema, remove: labelIdsSchema },
         },
         response: { 200: sourceSchema },
       },
     },
     async (request, reply) => {
-      const { labelIds } = request.body;
+      const { add, remove } = request.body;
+      if (add.some(id => remove.includes(id))) return reply.badRequest('A label cannot be added and removed at once');
       const result = await sql.begin(async tx => {
+        // FOR UPDATE: a card cut meanwhile waits, and then gets nothing from this
         const [source] = await tx`SELECT id FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)} FOR UPDATE`;
         if (!source) return 'no-source' as const;
-        // FOR SHARE: a label cannot be deleted between this check and the insert
-        const found = labelIds.length === 0 ? [] : await tx`SELECT id FROM learn_labels WHERE id = ANY(${tx.array(labelIds)}::int[]) FOR SHARE`;
-        if (found.length !== labelIds.length) return 'no-label' as const;
-        await tx`DELETE FROM learn_source_labels WHERE source_id = ${request.params.id}`;
-        if (labelIds.length > 0) {
-          await tx`INSERT INTO learn_source_labels ${tx(labelIds.map(labelId => ({ source_id: request.params.id, label_id: labelId })))}`;
+        if (!(await labelsExist(tx, add))) return 'no-label' as const;
+        if (add.length > 0) {
+          await tx`
+            INSERT INTO learn_card_labels (card_id, label_id)
+            SELECT card.id, label_id FROM learn_cards AS card, unnest(${tx.array(add)}::int[]) AS label_id
+            WHERE card.source_id = ${request.params.id}
+            ON CONFLICT DO NOTHING
+          `;
+        }
+        if (remove.length > 0) {
+          await tx`
+            DELETE FROM learn_card_labels
+            WHERE label_id = ANY(${tx.array(remove)}::int[])
+              AND card_id IN (SELECT id FROM learn_cards WHERE source_id = ${request.params.id})
+          `;
         }
         const [updated] = await tx<LearnSourceDto[]>`SELECT ${sourceColumns} FROM learn_sources WHERE id = ${request.params.id}`;
         return updated;
       });
       if (result === 'no-source') return reply.notFound('No such recording');
-      if (result === 'no-label') return reply.badRequest('No such label');
+      if (result === 'no-label') return reply.badRequest(NO_LABEL_MESSAGE);
       return result;
     },
   );

@@ -1,6 +1,6 @@
 # 0009. Labels on recordings, no daily limit, practice outside the schedule
 
-- **Status:** Accepted
+- **Status:** Accepted; labels on recordings superseded by [ADR-0010](0010-labels-on-cards.md)
 - **Date:** 2026-12-15
 - **Deciders:** Jost
 - **Scope:** `apps/api` (migration `010_learn_labels.sql`, `routes/learn.ts`),
@@ -107,7 +107,8 @@ Details:
 - Added later (2026-12-15): browsing at `/learn/browse` follows the same
   rule: every card of the labels, shuffled, without rating, nothing stored.
   Since 2026-12-16 it is the start page `/learn/`; rating is at `/learn/srs`.
-- Follow-up: labels on single cards, if a reel mixes topics often.
+- Follow-up: labels on single cards, if a reel mixes topics often. Done in
+  [ADR-0010](0010-labels-on-cards.md) (2026-12-16).
 - Follow-up: slice 2 (offline) has to cache labels and practise offline too.
 
 ## Links

@@ -1,12 +1,15 @@
 import { Component, input, linkedSignal, output } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, pattern, required } from '@angular/forms/signals';
+import type { LearnLabelDto } from '@jost/models';
+import { type LabelChoice, LabelPickerComponent } from '../label-picker/label-picker.component';
 
-/** What a card says. Empty usage and example are null. */
+/** What a card says, and its labels (ADR 0010). Empty usage and example are null. */
 export interface CardText {
   front: string;
   back: string;
   usage: string | null;
   example: string | null;
+  labelIds: number[];
 }
 
 interface CardModel {
@@ -14,6 +17,7 @@ interface CardModel {
   back: string;
   usage: string;
   example: string;
+  labelIds: number[];
 }
 
 /** No line breaks or other control characters, like the API (learn-schema.ts). */
@@ -26,12 +30,14 @@ const ONE_LINE = /^[^\p{Cc}]*$/u;
  */
 @Component({
   selector: 'jost-card-form',
-  imports: [FormField, FormRoot],
+  imports: [FormField, FormRoot, LabelPickerComponent],
   templateUrl: './card-form.component.html',
   styleUrl: './card-form.component.scss',
 })
 export class CardFormComponent {
   readonly initial = input.required<CardText>();
+  /** All the user's labels, to pick the card's from. */
+  readonly labels = input<LearnLabelDto[]>([]);
   readonly submitLabel = input('Save');
   /** While the parent saves: the button waits. */
   readonly busy = input(false);
@@ -44,8 +50,8 @@ export class CardFormComponent {
   readonly cancelled = output<void>();
 
   protected readonly model = linkedSignal<CardModel>(() => {
-    const { front, back, usage, example } = this.initial();
-    return { front, back, usage: usage ?? '', example: example ?? '' };
+    const { front, back, usage, example, labelIds } = this.initial();
+    return { front, back, usage: usage ?? '', example: example ?? '', labelIds };
   });
 
   protected readonly card = form(this.model, path => {
@@ -59,12 +65,16 @@ export class CardFormComponent {
     maxLength(path.example, 1000, { message: 'At most 1000 characters.' });
   });
 
+  protected pick({ selected }: LabelChoice): void {
+    this.model.update(model => ({ ...model, labelIds: selected }));
+  }
+
   protected save(): void {
     if (this.card().invalid()) {
       this.card().markAsTouched();
       return;
     }
-    const { front, back, usage, example } = this.model();
-    this.submitted.emit({ front: front.trim(), back: back.trim(), usage: usage.trim() || null, example: example.trim() || null });
+    const { front, back, usage, example, labelIds } = this.model();
+    this.submitted.emit({ front: front.trim(), back: back.trim(), usage: usage.trim() || null, example: example.trim() || null, labelIds });
   }
 }

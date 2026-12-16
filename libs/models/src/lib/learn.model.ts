@@ -26,7 +26,7 @@ export interface LearnSourceDto {
   doneAt: string | null;
   /** Cards cut from this source. */
   cardCount: number;
-  /** Its labels' ids; its cards have these labels too. */
+  /** The labels its cards have, each once (ADR 0010); set on the cards, not here. */
   labelIds: number[];
 }
 
@@ -58,6 +58,8 @@ export interface LearnCardDto {
   lapses: number;
   lastReviewAt: string | null;
   createdAt: string;
+  /** Its labels' ids, ascending (ADR 0010). */
+  labelIds: number[];
 }
 
 /** POST /learn/cards: a range of a source and what the card says. */
@@ -69,6 +71,8 @@ export interface NewLearnCard {
   back: string;
   usage?: string | null;
   example?: string | null;
+  /** Its labels; none without. */
+  labelIds?: number[];
 }
 
 /** PATCH /learn/cards/:id. A new range (both ends) cuts the clip again. */
@@ -79,6 +83,8 @@ export interface LearnCardPatch {
   example?: string | null;
   startMs?: number;
   endMs?: number;
+  /** All the labels it has from now on. */
+  labelIds?: number[];
 }
 
 /** When a card would be due next for each rating, as ISO dates. */
@@ -96,7 +102,7 @@ export interface LearnQueueCardDto extends LearnCardDto {
 
 /**
  * GET /learn/review-queue?labels=1,2: the due cards first, then all new
- * ones, of recordings with any of the labels (all cards without the filter).
+ * ones, with any of the labels (all cards without the filter).
  */
 export interface LearnReviewQueueDto {
   cards: LearnQueueCardDto[];
@@ -107,11 +113,10 @@ export interface LearnBrowseDto {
   cards: LearnCardDto[];
 }
 
-/** A card with the recording it comes from and that recording's labels. */
+/** A card with the title of the recording it comes from. */
 export interface LearnWordDto extends LearnCardDto {
   /** Null once the recording is deleted. */
   sourceTitle: string | null;
-  labelIds: number[];
 }
 
 /** GET /learn/words: every card, in the order of its word. */
@@ -149,7 +154,11 @@ export interface LearnLabelInput {
   color: LearnLabelColor;
 }
 
-/** PUT /learn/sources/:id/labels: all the labels the recording has from now on. */
-export interface LearnSourceLabelsRequest {
-  labelIds: number[];
+/**
+ * PATCH /learn/sources/:id/card-labels: labels to give to every card of the
+ * recording and labels to take from each; other labels stay as they are.
+ */
+export interface LearnSourceCardLabelsRequest {
+  add: number[];
+  remove: number[];
 }

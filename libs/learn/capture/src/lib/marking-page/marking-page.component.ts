@@ -2,10 +2,10 @@ import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, i
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
-import { LearnLibraryStore, MarkingStore, markingPageEvents } from '@jost/learn/state';
+import { LabelStore, type LearnCard, LearnLibraryStore, MarkingStore, markingPageEvents } from '@jost/learn/state';
 import { CardFormComponent, CardListComponent, type CardText, WaveformComponent } from '@jost/learn/ui';
 
-const NO_TEXT: CardText = { front: '', back: '', usage: null, example: null };
+const NO_TEXT: CardText = { front: '', back: '', usage: null, example: null, labelIds: [] };
 
 /**
  * Marking words in one recording and making cards of them (ADR 0006: what the
@@ -26,6 +26,7 @@ export class MarkingPageComponent {
 
   protected readonly library = inject(LearnLibraryStore);
   protected readonly marking = inject(MarkingStore);
+  protected readonly labels = inject(LabelStore);
   protected readonly dispatch = injectDispatch(markingPageEvents);
 
   protected readonly source = computed(() => this.library.sources().find(source => source.id === this.sourceId()) ?? null);
@@ -33,15 +34,20 @@ export class MarkingPageComponent {
   protected readonly editingCard = computed(() => this.cards().find(card => card.id === this.marking.editingCardId()) ?? null);
 
   /**
-   * What the card form starts from: the chosen card, or nothing after each
-   * save. A new object each time, so the form starts again; other cards
-   * changing meanwhile do not wipe what is being typed.
+   * What the card form starts from: the chosen card, or after each save an
+   * empty one with the labels of the card made last, as the words of a reel
+   * often share a topic. A new object each time, so the form starts again;
+   * other cards changing meanwhile do not wipe what is being typed.
    */
   protected readonly cardText = computed<CardText>(() => {
     this.marking.saved();
     const id = this.marking.editingCardId();
-    const card = untracked(() => this.cards().find(existing => existing.id === id));
-    return card ? { front: card.front, back: card.back, usage: card.usage, example: card.example } : { ...NO_TEXT };
+    return untracked(() => {
+      const card = this.cards().find(existing => existing.id === id);
+      if (card) return { front: card.front, back: card.back, usage: card.usage, example: card.example, labelIds: card.labelIds };
+      const newest = this.cards().reduce<LearnCard | null>((last, next) => (!last || next.createdAt > last.createdAt ? next : last), null);
+      return { ...NO_TEXT, labelIds: newest?.labelIds ?? [] };
+    });
   });
 
   private readonly injector = inject(Injector);

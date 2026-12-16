@@ -26,6 +26,7 @@ export function cardDto(id: string, overrides: Partial<LearnCardDto> = {}): Lear
     lapses: 0,
     lastReviewAt: null,
     createdAt: at(-DAY),
+    labelIds: [],
     ...overrides,
   };
 }
@@ -35,7 +36,7 @@ export function queueCardDto(id: string, overrides: Partial<LearnCardDto> = {}):
 }
 
 export function wordDto(id: string, overrides: Partial<LearnWordDto> = {}): LearnWordDto {
-  return { ...cardDto(id), sourceTitle: 'At the café', labelIds: [], ...overrides };
+  return { ...cardDto(id), sourceTitle: 'At the café', ...overrides };
 }
 
 export function sourceDto(id: string, overrides: Partial<LearnSourceDto> = {}): LearnSourceDto {

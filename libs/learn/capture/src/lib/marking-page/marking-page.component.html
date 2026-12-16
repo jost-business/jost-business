@@ -53,6 +53,7 @@
     <jost-card-form
       idPrefix="card"
       [initial]="cardText()"
+      [labels]="labels.labels()"
       [submitLabel]="editingCard() ? 'Save' : 'Save & next'"
       [cancellable]="editingCard() !== null"
       [busy]="library.isSaving()"

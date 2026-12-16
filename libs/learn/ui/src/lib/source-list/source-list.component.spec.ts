@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
 import type { LearnLabelDto } from '@jost/models';
 import type { SourceDetails } from '../source-details-form/source-details-form.component';
-import { type SourceListItem, SourceListComponent } from './source-list.component';
+import { type CardLabelsChange, type SourceListItem, SourceListComponent } from './source-list.component';
 
 const SOURCE: SourceListItem = {
   id: 's1',
@@ -15,6 +15,7 @@ const SOURCE: SourceListItem = {
   cardCount: 3,
   doneAt: null,
   labelIds: [3],
+  sharedLabelIds: [3],
 };
 
 const LABELS: LearnLabelDto[] = [
@@ -29,8 +30,8 @@ describe('SourceListComponent', () => {
     const fixture = TestBed.createComponent(SourceListComponent);
     fixture.componentRef.setInput('sources', sources);
     fixture.componentRef.setInput('labels', LABELS);
-    const labelsChanged: { id: string; labelIds: number[] }[] = [];
-    fixture.componentInstance.labelsChanged.subscribe(change => labelsChanged.push(change));
+    const labelsChanged: CardLabelsChange[] = [];
+    fixture.componentInstance.cardLabelsChanged.subscribe(change => labelsChanged.push(change));
     const edited: { id: string; changes: SourceDetails }[] = [];
     const deleted: { id: string }[] = [];
     fixture.componentInstance.edited.subscribe(change => edited.push(change));
@@ -131,30 +132,60 @@ describe('SourceListComponent', () => {
     expect(labels.getByRole('listitem').all()).toHaveLength(2);
   });
 
-  it("changes a recording's labels in a dialog, all at once", async () => {
+  it('changes the labels of all cards of a recording in a dialog, sending only what changed', async () => {
     const { labelsChanged } = render([SOURCE]);
 
-    await userEvent.click(page.getByRole('button', { name: 'Labels of Excuse me' }));
-    const dialog = page.getByRole('dialog', { name: 'Labels of "Excuse me"' });
+    await userEvent.click(page.getByRole('button', { name: 'Labels of the cards of Excuse me' }));
+    const dialog = page.getByRole('dialog', { name: 'Labels of the cards of "Excuse me"' });
     await expect.element(dialog.getByRole('checkbox', { name: 'Food & drink' })).toHaveFocus();
     await expect.element(dialog.getByRole('checkbox', { name: 'Food & drink' })).toBeChecked();
     await userEvent.click(dialog.getByRole('checkbox', { name: 'Food & drink' }));
     await userEvent.click(dialog.getByRole('checkbox', { name: 'Shopping & souk' }));
     await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
 
-    expect(labelsChanged).toEqual([{ id: 's1', labelIds: [2] }]);
+    expect(labelsChanged).toEqual([{ id: 's1', add: [2], remove: [3] }]);
     await expect.element(dialog).not.toBeInTheDocument();
+  });
+
+  it('leaves a label some cards have on them, unless it is changed', async () => {
+    // Food on every card, Shopping on some
+    const { labelsChanged } = render([{ ...SOURCE, labelIds: [2, 3], sharedLabelIds: [3] }]);
+
+    await userEvent.click(page.getByRole('button', { name: 'Labels of the cards of Excuse me' }));
+    const dialog = page.getByRole('dialog', { name: 'Labels of the cards of "Excuse me"' });
+    await expect.element(dialog.getByRole('checkbox', { name: 'Shopping & souk' })).toBePartiallyChecked();
+    await userEvent.click(dialog.getByRole('checkbox', { name: 'Food & drink' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    expect(labelsChanged).toEqual([{ id: 's1', add: [], remove: [3] }]);
+
+    // Clicked twice: off every card
+    await userEvent.click(page.getByRole('button', { name: 'Labels of the cards of Excuse me' }));
+    await userEvent.click(dialog.getByRole('checkbox', { name: 'Shopping & souk' }));
+    await userEvent.click(dialog.getByRole('checkbox', { name: 'Shopping & souk' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    expect(labelsChanged.at(-1)).toEqual({ id: 's1', add: [], remove: [2] });
+  });
+
+  it('sends nothing when nothing changed, and has no labels to give without cards', async () => {
+    const { labelsChanged } = render([SOURCE, { ...SOURCE, id: 's2', title: 'Empty', cardCount: 0, labelIds: [], sharedLabelIds: [] }]);
+
+    await userEvent.click(page.getByRole('button', { name: 'Labels of the cards of Excuse me' }));
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+
+    expect(labelsChanged).toEqual([]);
+    await expect.element(page.getByRole('button', { name: 'Labels of the cards of Excuse me' })).toHaveFocus();
+    expect(page.getByRole('button', { name: 'Labels of the cards of Empty' }).elements()).toHaveLength(0);
   });
 
   it('changes nothing when the label dialog is cancelled', async () => {
     const { labelsChanged } = render([SOURCE]);
 
-    await userEvent.click(page.getByRole('button', { name: 'Labels of Excuse me' }));
+    await userEvent.click(page.getByRole('button', { name: 'Labels of the cards of Excuse me' }));
     await userEvent.click(page.getByRole('checkbox', { name: 'Shopping & souk' }));
     await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
 
     expect(labelsChanged).toEqual([]);
-    await expect.element(page.getByRole('button', { name: 'Labels of Excuse me' })).toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Labels of the cards of Excuse me' })).toHaveFocus();
   });
 
   /** The parent saves: busy, then done. */
@@ -169,17 +200,18 @@ describe('SourceListComponent', () => {
   it('gives the keyboard back to Labels once the labels are saved', async () => {
     const { fixture } = render([SOURCE]);
 
-    await userEvent.click(page.getByRole('button', { name: 'Labels of Excuse me' }));
+    await userEvent.click(page.getByRole('button', { name: 'Labels of the cards of Excuse me' }));
+    await userEvent.click(page.getByRole('checkbox', { name: 'Shopping & souk' }));
     await userEvent.click(page.getByRole('button', { name: 'Save' }));
     await saved(fixture);
 
-    await expect.element(page.getByRole('button', { name: 'Labels of Excuse me' })).toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Labels of the cards of Excuse me' })).toHaveFocus();
   });
 
   it('keeps the keyboard at the list when a filter took the recording away', async () => {
     const { fixture } = render([SOURCE, { ...SOURCE, id: 's2', title: 'Smahli' }]);
 
-    await userEvent.click(page.getByRole('button', { name: 'Labels of Excuse me' }));
+    await userEvent.click(page.getByRole('button', { name: 'Labels of the cards of Excuse me' }));
     await userEvent.click(page.getByRole('checkbox', { name: 'Food & drink' }));
     await userEvent.click(page.getByRole('button', { name: 'Save' }));
     await saved(fixture, [{ ...SOURCE, id: 's2', title: 'Smahli' }]);

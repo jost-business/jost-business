@@ -1,0 +1,17 @@
+<fieldset class="pick">
+  <legend [class.visually-hidden]="legendHidden()">{{ legend() }}</legend>
+  @for (label of labels(); track label.id) {
+    <label>
+      <input
+        #box
+        type="checkbox"
+        [checked]="choice().selected.includes(label.id)"
+        [indeterminate]="choice().partly.includes(label.id)"
+        (change)="tick(label.id, box.checked)"
+      />
+      <jost-label-chip [label]="label" />
+    </label>
+  } @empty {
+    <p class="none">No labels yet. Make them under "Manage labels" on the Capture page.</p>
+  }
+</fieldset>

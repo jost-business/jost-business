@@ -39,8 +39,8 @@ test.describe('reviewing cards', () => {
 
 test.describe('labels and practice', () => {
   test('learns only the cards of the labels chosen, and keeps the choice in the address', async ({ page, learnApi }) => {
-    learnApi.sources = [source('kitchen', 'In the kitchen', [3]), source('souk', 'At the souk', [2])];
-    learnApi.queue = [queueCard('a', 'khobz', 'Bread', 'kitchen'), queueCard('b', 'bshhal', 'How much', 'souk')];
+    learnApi.sources = [source('kitchen', 'In the kitchen'), source('souk', 'At the souk')];
+    learnApi.queue = [queueCard('a', 'khobz', 'Bread', 'kitchen', [3]), queueCard('b', 'bshhal', 'How much', 'souk', [2])];
     await page.goto('/srs');
     await expect(page.getByText('2 to go')).toBeVisible();
 
@@ -75,8 +75,12 @@ test.describe('labels and practice', () => {
 
 test.describe('browsing without rating', () => {
   test('guesses, shows the answer and moves on, on the start page with its labels', async ({ page, learnApi }) => {
-    learnApi.sources = [source('kitchen', 'In the kitchen', [3]), source('souk', 'At the souk', [2])];
-    learnApi.notDue = [queueCard('a', 'khobz', 'Bread', 'kitchen'), queueCard('b', 'atay', 'Tea', 'kitchen'), queueCard('c', 'bshhal', 'How much', 'souk')];
+    learnApi.sources = [source('kitchen', 'In the kitchen'), source('souk', 'At the souk')];
+    learnApi.notDue = [
+      queueCard('a', 'khobz', 'Bread', 'kitchen', [3]),
+      queueCard('b', 'atay', 'Tea', 'kitchen', [3]),
+      queueCard('c', 'bshhal', 'How much', 'souk', [2]),
+    ];
     await page.goto('/?labels=3');
 
     await expect(page.getByText('1 of 2')).toBeVisible();

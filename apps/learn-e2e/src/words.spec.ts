@@ -4,7 +4,7 @@ test.describe('looking through the words', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('finds a word captured before, by a part of it, and opens its recording', async ({ page, learnApi }) => {
-    learnApi.sources = [source('kitchen', 'In the kitchen', [3]), source('souk', 'At the souk', [2])];
+    learnApi.sources = [source('kitchen', 'In the kitchen'), source('souk', 'At the souk')];
     learnApi.queue = [queueCard('a', 'khobz', 'Bread', 'kitchen'), queueCard('b', 'bshhal', 'How much', 'souk')];
     learnApi.notDue = [queueCard('c', 'Shukran', 'Thank you', 'kitchen')];
     await page.goto('/words');
@@ -20,5 +20,23 @@ test.describe('looking through the words', () => {
 
     await page.getByRole('link', { name: 'In the kitchen' }).click();
     await expect(page).toHaveURL(/\/capture\/kitchen$/);
+  });
+
+  test('labels one word of a recording, and then the cards of that label are only it', async ({ page, learnApi }) => {
+    learnApi.sources = [source('souk', 'At the souk')];
+    learnApi.notDue = [queueCard('a', 'bshhal', 'How much', 'souk'), queueCard('b', 'khobz', 'Bread', 'souk')];
+    await page.goto('/words');
+
+    await page.getByRole('button', { name: 'Labels of khobz' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Labels of "khobz"' });
+    await dialog.getByRole('checkbox', { name: 'Food & drink' }).check();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('listitem').filter({ hasText: 'khobz' }).getByText('Food & drink')).toBeVisible();
+    expect(learnApi.notDue.map(card => card.labelIds)).toEqual([[], [3]]);
+
+    await page.goto('/?labels=3');
+    await expect(page.getByText('1 of 1')).toBeVisible();
+    await expect(page.getByText('khobz')).toBeVisible();
   });
 });

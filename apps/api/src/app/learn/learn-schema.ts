@@ -54,6 +54,7 @@ const cardProperties = {
   lapses: { type: 'integer' },
   lastReviewAt: { type: ['string', 'null'], format: 'date-time' },
   createdAt: { type: 'string', format: 'date-time' },
+  labelIds: { type: 'array', items: { type: 'integer' } },
 } as const;
 
 export const cardSchema = {
@@ -106,11 +107,10 @@ export const wordsSchema = {
       type: 'array',
       items: {
         type: 'object',
-        required: [...Object.keys(cardProperties), 'sourceTitle', 'labelIds'],
+        required: [...Object.keys(cardProperties), 'sourceTitle'],
         properties: {
           ...cardProperties,
           sourceTitle: { type: ['string', 'null'] },
-          labelIds: { type: 'array', items: { type: 'integer' } },
         },
       },
     },
@@ -125,6 +125,8 @@ export const wordsSchema = {
 export const LABEL_COLORS = ['mint', 'coral', 'sand', 'sky', 'petrol', 'olive', 'rose', 'plum', 'slate', 'amber'] as const;
 
 export const labelIdSchema = { type: 'integer', minimum: 1, maximum: 2_147_483_647 } as const;
+/** A set of labels, each once. */
+export const labelIdsSchema = { type: 'array', maxItems: 50, uniqueItems: true, items: labelIdSchema } as const;
 export const labelNameSchema = line(40);
 export const labelColorSchema = { type: 'string', enum: LABEL_COLORS } as const;
 
@@ -138,7 +140,7 @@ export const labelSchema = {
   },
 } as const;
 
-/** ?labels=1,2: cards of recordings with any of these labels. */
+/** ?labels=1,2: cards with any of these labels. */
 export const labelFilterQuerySchema = {
   type: 'object',
   additionalProperties: false,
@@ -152,12 +154,17 @@ export function labelFilter(labels: string | undefined): number[] | null {
 
 export const LABEL_COLUMNS = 'id, name, color';
 
-/** The columns of a LearnSourceDto, for SELECT and RETURNING on learn_sources (through sql.unsafe). */
+/**
+ * The columns of a LearnSourceDto, for SELECT and RETURNING on learn_sources (through sql.unsafe).
+ * Its labels are those of its cards (ADR 0010): what the recording is about, to show and filter by.
+ */
 export const SOURCE_COLUMNS = `id, title, reel_url AS "reelUrl", creator, duration_ms AS "durationMs", created_at AS "createdAt", done_at AS "doneAt",
   (SELECT count(*)::int FROM learn_cards c WHERE c.source_id = learn_sources.id) AS "cardCount",
-  ARRAY(SELECT sl.label_id FROM learn_source_labels sl WHERE sl.source_id = learn_sources.id ORDER BY sl.label_id) AS "labelIds"`;
+  ARRAY(SELECT DISTINCT cl.label_id FROM learn_card_labels cl JOIN learn_cards c ON c.id = cl.card_id
+    WHERE c.source_id = learn_sources.id ORDER BY cl.label_id) AS "labelIds"`;
 
 /** The columns of a LearnCardDto, for SELECT and RETURNING on learn_cards (through sql.unsafe). */
 export const CARD_COLUMNS = `id, language, front, back, usage, example, source_id AS "sourceId", start_ms AS "startMs", end_ms AS "endMs",
   clip_file AS clip, due, last_review_at AS "lastReviewAt", reps, lapses, created_at AS "createdAt",
-  (CASE fsrs_state WHEN 0 THEN 'new' WHEN 1 THEN 'learning' WHEN 2 THEN 'review' ELSE 'relearning' END) AS status`;
+  (CASE fsrs_state WHEN 0 THEN 'new' WHEN 1 THEN 'learning' WHEN 2 THEN 'review' ELSE 'relearning' END) AS status,
+  ARRAY(SELECT cl.label_id FROM learn_card_labels cl WHERE cl.card_id = learn_cards.id ORDER BY cl.label_id) AS "labelIds"`;

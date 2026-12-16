@@ -2,9 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
 import type { LearnLabelDto } from '@jost/models';
-import { WordListComponent, type WordListItem } from './word-list.component';
+import { type WordLabelsChange, WordListComponent, type WordListItem } from './word-list.component';
 
-const LABELS: LearnLabelDto[] = [{ id: 2, name: 'Shopping & souk', color: 'coral' }];
+const LABELS: LearnLabelDto[] = [
+  { id: 2, name: 'Shopping & souk', color: 'coral' },
+  { id: 3, name: 'Time', color: 'mint' },
+];
 
 const WORDS: WordListItem[] = [
   {
@@ -29,8 +32,10 @@ describe('WordListComponent', () => {
     fixture.componentRef.setInput('labels', LABELS);
     const played: string[] = [];
     fixture.componentInstance.played.subscribe(({ url }) => played.push(url));
+    const labelled: WordLabelsChange[] = [];
+    fixture.componentInstance.labelsChanged.subscribe(change => labelled.push(change));
     fixture.detectChanges();
-    return played;
+    return { fixture, played, labelled };
   }
 
   it('shows each word with its meaning, notes, recording and labels', async () => {
@@ -48,10 +53,77 @@ describe('WordListComponent', () => {
   });
 
   it('plays a word', async () => {
-    const played = render();
+    const { played } = render();
 
     await userEvent.click(page.getByRole('button', { name: 'Play daba' }));
 
     expect(played).toEqual(['/api/learn/clips/b.m4a']);
+  });
+
+  it('labels one word, and gives the keyboard back to its Labels button', async () => {
+    const { labelled } = render();
+
+    await userEvent.click(page.getByRole('button', { name: 'Labels of daba' }));
+    const dialog = page.getByRole('dialog', { name: 'Labels of "daba"' });
+    await expect.element(dialog).toBeVisible();
+    await userEvent.click(dialog.getByRole('checkbox', { name: 'Time' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+
+    expect(labelled).toEqual([{ id: 'b', labelIds: [3] }]);
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(page.getByRole('button', { name: 'Labels of daba' })).toHaveFocus();
+  });
+
+  it('sends nothing when the labels stay as they were', async () => {
+    const { labelled } = render();
+
+    await userEvent.click(page.getByRole('button', { name: 'Labels of bshhal' }));
+    await expect.element(page.getByRole('checkbox', { name: 'Shopping & souk' })).toBeChecked();
+    await userEvent.click(page.getByRole('checkbox', { name: 'Time' }));
+    await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(page.getByRole('button', { name: 'Labels of bshhal' }));
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+
+    expect(labelled).toEqual([]);
+  });
+
+  it('leaves out labels deleted meanwhile', async () => {
+    const { fixture, labelled } = render();
+
+    await userEvent.click(page.getByRole('button', { name: 'Labels of bshhal' }));
+    // Label 2 is deleted while the dialog is open; 99 was gone before
+    fixture.componentRef.setInput('labels', [LABELS[1]]);
+    fixture.detectChanges();
+    await userEvent.click(page.getByRole('checkbox', { name: 'Time' }));
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+
+    expect(labelled).toEqual([{ id: 'a', labelIds: [3] }]);
+  });
+
+  it('gives the keyboard to the list when the labelled word leaves it', async () => {
+    const { fixture } = render();
+    await userEvent.click(page.getByRole('button', { name: 'Labels of daba' }));
+    await userEvent.click(page.getByRole('checkbox', { name: 'Time' }));
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+    await expect.element(page.getByRole('button', { name: 'Labels of daba' })).toHaveFocus();
+
+    // Saved, and a filter for other labels takes it out
+    fixture.componentRef.setInput('words', [WORDS[0]]);
+    fixture.detectChanges();
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(fixture.nativeElement));
+  });
+
+  it('leaves the keyboard alone when the word goes after it moved on', async () => {
+    const { fixture } = render();
+    await userEvent.click(page.getByRole('button', { name: 'Labels of daba' }));
+    await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
+    await expect.element(page.getByRole('button', { name: 'Labels of daba' })).toHaveFocus();
+    await userEvent.click(page.getByRole('button', { name: 'Play bshhal' }));
+
+    fixture.componentRef.setInput('words', [WORDS[0]]);
+    fixture.detectChanges();
+
+    await expect.element(page.getByRole('button', { name: 'Play bshhal' })).toHaveFocus();
   });
 });
