@@ -38,6 +38,16 @@ describe('CardFaceComponent', () => {
     expect(document.activeElement?.contains(back.element())).toBe(true);
   });
 
+  it('keeps the Play button a flat pill on a card higher than its content', async () => {
+    render(CARD, false);
+    const play = page.getByRole('button', { name: 'Play' });
+    await expect.element(play).toBeVisible();
+
+    // min-height is 3rem: stretched by the card it grew to an oval
+    const { height } = play.element().getBoundingClientRect();
+    expect(height).toBeLessThanOrEqual(3 * parseFloat(getComputedStyle(document.documentElement).fontSize) + 1);
+  });
+
   it('leaves out usage and example when the card has none', async () => {
     render({ ...CARD, usage: null, example: null }, true);
 

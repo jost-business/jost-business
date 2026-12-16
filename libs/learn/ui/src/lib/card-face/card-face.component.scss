@@ -12,6 +12,9 @@
 .question {
   display: grid;
   gap: var(--jost-space-4);
+  // The card is higher than word and button: they keep their own height and
+  // sit in its middle, instead of the rows (and the button) being stretched
+  align-content: center;
   justify-items: center;
 }
 
