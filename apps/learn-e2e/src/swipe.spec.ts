@@ -53,7 +53,6 @@ test.describe('swiping the cards on a phone', () => {
 
     // Still held: pulled to the left and tilted, the same card
     await expect(card).toHaveAttribute('style', /translateX\(-150px\) rotate\(-7\.5deg\)/);
-    await page.screenshot({ path: test.info().outputPath('held.png') });
     await expect(page.getByText('1 of 3')).toBeVisible();
     await finger.up();
 
