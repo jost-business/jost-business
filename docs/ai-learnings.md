@@ -274,3 +274,11 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   Nummern und CSS-Pfeile landeten im Namen von Links und wurden vom
   Screenreader mitgelesen. Wenn ein solcher Test scheitert, zuerst fragen, ob
   der Name für Nutzer falsch ist, statt den Test aufzuweichen. (2026-12-14)
+- **Neue Tests gegen den alten Code laufen lassen.** Claude schreibt zu einem
+  Fix gern Tests, die auch ohne den Fix grün wären: Sie sehen nach Abdeckung
+  aus, prüfen aber nichts. Die Gegenprobe ist billig (alte Datei kurz
+  zurücklegen, Tests laufen lassen) und gehört vor jeden Commit eines Fixes.
+  Ebenso: Bei Gesten, Animationen und allem mit Zeit fand erst das Review mit
+  frischem Kontext die Wettläufe (Zustand hinkt der Animation hinterher,
+  Komponente stirbt mitten im Ablauf); alle eigenen Tests waren grün.
+  (2026-12-16)
