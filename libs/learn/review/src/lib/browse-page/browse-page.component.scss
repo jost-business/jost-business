@@ -50,8 +50,18 @@ p {
 .card-area {
   // Only the script focuses it, to land on the new card; the card shows where you are
   outline: none;
-  // Sideways swipes are the page's; scrolling up and down stays the browser's
-  touch-action: pan-y;
+}
+
+// Until the first swipe, and only where fingers swipe: keys and buttons speak for themselves
+.swipe-hint {
+  display: none;
+  color: var(--jost-color-ink-soft);
+  font-size: 0.9rem;
+  text-align: center;
+
+  @media (hover: none) {
+    display: block;
+  }
 }
 
 .actions {

@@ -2,20 +2,17 @@ import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, viewChild
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
 import { browsePageEvents, BrowseStore, labelIdsFrom, LabelStore } from '@jost/learn/state';
-import { CardFaceComponent, LabelFilterComponent } from '@jost/learn/ui';
+import { CardFaceComponent, LabelFilterComponent, SwipeCardComponent } from '@jost/learn/ui';
 import { handlesSpace, isTyping } from '../keys';
-
-/** A swipe moves on or back once the finger went this far sideways (CSS pixels). */
-const SWIPE = 50;
 
 /**
  * Going through the cards without rating them (ADR 0009): guess, show the
  * answer, move on or back. Keys: Space plays the clip again, 5 shows the
- * answer, → and ← move; on a phone a swipe moves.
+ * answer, → and ← move; on a phone the card is swiped (jost-swipe-card).
  */
 @Component({
   selector: 'jost-browse-page',
-  imports: [RouterLink, CardFaceComponent, LabelFilterComponent],
+  imports: [RouterLink, CardFaceComponent, LabelFilterComponent, SwipeCardComponent],
   templateUrl: './browse-page.component.html',
   styleUrl: './browse-page.component.scss',
   host: { '(document:keydown)': 'onKey($event)' },
@@ -31,7 +28,6 @@ export class BrowsePageComponent {
   private readonly retryButton = viewChild<ElementRef<HTMLButtonElement>>('retryButton');
   /** The user moved the page on: the keyboard follows once it shows the result. Not when the page just opened. */
   private movedOn = false;
-  private swipeStart: { x: number; y: number } | null = null;
 
   constructor() {
     this.dispatch.opened({ labelIds: labelIdsFrom(inject(ActivatedRoute).snapshot.queryParamMap.get('labels')) });
@@ -55,16 +51,16 @@ export class BrowsePageComponent {
     this.dispatch.answerShown();
   }
 
-  protected next(): void {
+  protected next(swiped: boolean): void {
     if (this.store.isFinished()) return;
     this.movedOn = true;
-    this.dispatch.movedOn();
+    this.dispatch.movedOn({ swiped });
   }
 
-  protected back(): void {
+  protected back(swiped: boolean): void {
     if (this.store.isFirst()) return;
     this.movedOn = true;
-    this.dispatch.wentBack();
+    this.dispatch.wentBack({ swiped });
   }
 
   protected reshuffle(): void {
@@ -77,27 +73,6 @@ export class BrowsePageComponent {
     this.dispatch.retried();
   }
 
-  protected swipeStarted(event: PointerEvent): void {
-    // Fingers and pens only: with a mouse, dragging selects the text
-    this.swipeStart = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY };
-  }
-
-  protected swipeCancelled(): void {
-    this.swipeStart = null;
-  }
-
-  protected swipeEnded(event: PointerEvent): void {
-    if (!this.swipeStart) return;
-    const dx = event.clientX - this.swipeStart.x;
-    const dy = event.clientY - this.swipeStart.y;
-    this.swipeStart = null;
-    // Mostly sideways: a scroll down the page is no swipe
-    if (Math.abs(dx) < SWIPE || Math.abs(dx) < 2 * Math.abs(dy)) return;
-    // The card goes the way the finger moves: to the left brings the next one
-    if (dx < 0) this.next();
-    else this.back();
-  }
-
   protected onKey(event: KeyboardEvent): void {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || isTyping(event.target)) return;
     // Keys on the rest of the site (header, the update notice) are theirs
@@ -107,10 +82,10 @@ export class BrowsePageComponent {
 
     if (event.key === 'ArrowRight' && card) {
       event.preventDefault();
-      this.next();
+      this.next(false);
     } else if (event.key === 'ArrowLeft' && this.store.status() === 'ready') {
       event.preventDefault();
-      this.back();
+      this.back(false);
     } else if (event.key === ' ' && card) {
       if (handlesSpace(event.target)) return;
       event.preventDefault();

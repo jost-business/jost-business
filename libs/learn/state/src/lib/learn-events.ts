@@ -43,8 +43,9 @@ export const browsePageEvents = eventGroup({
     closed: type<void>(),
     clipPlayed: type<{ url: string }>(),
     answerShown: type<void>(),
-    movedOn: type<void>(),
-    wentBack: type<void>(),
+    /** By a swipe, or by a key or button; the first swipe ends the swipe hint. */
+    movedOn: type<{ swiped: boolean }>(),
+    wentBack: type<{ swiped: boolean }>(),
   },
 });
 

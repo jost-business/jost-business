@@ -1,0 +1,18 @@
+<!-- The cards still to come, drawn only: the progress text says how many -->
+@if (layers() >= 2) {
+  <div class="layer layer-2" aria-hidden="true"></div>
+}
+@if (layers() >= 1) {
+  <div class="layer layer-1" aria-hidden="true"></div>
+}
+<div
+  #card
+  class="card"
+  [style.transform]="transform()"
+  (pointerdown)="pressed($event)"
+  (pointermove)="moved($event)"
+  (pointerup)="released($event)"
+  (pointercancel)="cancelled()"
+>
+  <ng-content />
+</div>

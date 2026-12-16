@@ -22,26 +22,35 @@
     @if (store.current(); as card) {
       <p class="progress">{{ store.index() + 1 }} of {{ store.cards().length }}</p>
 
-      <div #cardArea class="card-area" tabindex="-1" (pointerdown)="swipeStarted($event)" (pointerup)="swipeEnded($event)" (pointercancel)="swipeCancelled()">
-        <jost-card-face [card]="card" [revealed]="store.revealed()" playKeys="Space" (played)="dispatch.clipPlayed({ url: card.clipUrl })" />
+      <div #cardArea class="card-area" tabindex="-1">
+        <jost-swipe-card
+          [canGoBack]="!store.isFirst()"
+          [behind]="store.cards().length - store.index() - 1"
+          [hint]="store.swipeHint()"
+          (swiped)="$event === 'next' ? next(true) : back(true)"
+        >
+          <jost-card-face [card]="card" [revealed]="store.revealed()" playKeys="Space" (played)="dispatch.clipPlayed({ url: card.clipUrl })" />
+        </jost-swipe-card>
       </div>
+      @if (store.swipeHint()) {
+        <!-- Not for screen readers: there a swipe is the reader's own gesture, and the buttons move -->
+        <p class="swipe-hint" aria-hidden="true">Swipe the card to the left for the next one.</p>
+      }
 
       <div class="actions">
-        <button type="button" class="secondary" aria-keyshortcuts="ArrowLeft" [disabled]="store.isFirst()" (click)="back()">Previous</button>
+        <button type="button" class="secondary" aria-keyshortcuts="ArrowLeft" [disabled]="store.isFirst()" (click)="back(false)">Previous</button>
         @if (!store.revealed()) {
           <button type="button" class="primary" aria-keyshortcuts="5" (click)="show()">Show answer</button>
         }
-        <button type="button" aria-keyshortcuts="ArrowRight" [class]="store.revealed() ? 'primary' : 'secondary'" (click)="next()">Next</button>
+        <button type="button" aria-keyshortcuts="ArrowRight" [class]="store.revealed() ? 'primary' : 'secondary'" (click)="next(false)">Next</button>
       </div>
-      <p class="keys">
-        Keys: <kbd>Space</kbd> plays the clip again, <kbd>5</kbd> shows the answer, <kbd>←</kbd> <kbd>→</kbd> move. On a phone, swipe the card.
-      </p>
+      <p class="keys">Keys: <kbd>Space</kbd> plays the clip again, <kbd>5</kbd> shows the answer, <kbd>←</kbd> <kbd>→</kbd> move.</p>
     } @else if (store.isFinished()) {
       <div class="message">
         <h2 #endHeading tabindex="-1">You went through all {{ store.cards().length === 1 ? '1 card' : store.cards().length + ' cards' }}</h2>
         <div class="choices">
           <button type="button" class="primary" (click)="reshuffle()">Shuffle and start again</button>
-          <button type="button" class="secondary" (click)="back()">Back to the last card</button>
+          <button type="button" class="secondary" (click)="back(false)">Back to the last card</button>
         </div>
       </div>
     } @else {

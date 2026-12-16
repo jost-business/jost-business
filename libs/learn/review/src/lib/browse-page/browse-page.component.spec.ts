@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
 import type { LearnCardDto, LearnLabelDto } from '@jost/models';
+import { SWIPED_KEY } from '@jost/learn/state';
 import { BrowsePageComponent } from './browse-page.component';
 
 const at = (offset: number) => new Date(Date.now() + offset).toISOString();
@@ -40,6 +41,7 @@ describe('BrowsePageComponent', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    localStorage.removeItem(SWIPED_KEY);
     // No sound in tests
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
     vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
@@ -47,7 +49,10 @@ describe('BrowsePageComponent', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem(SWIPED_KEY);
+  });
 
   async function open(cards: LearnCardDto[], url = '/') {
     await TestBed.inject(Router).navigateByUrl(url);
@@ -130,11 +135,11 @@ describe('BrowsePageComponent', () => {
 
   it('moves on with a swipe to the left, back with one to the right, and not when scrolling', async () => {
     await open([SHUKRAN, BZAF]);
-    const area = document.querySelector<HTMLElement>('.card-area');
-    if (!area) throw new Error('No card area');
+    const area = document.querySelector<HTMLElement>('.card-area .card');
+    if (!area) throw new Error('No card');
     const swipe = (dx: number, dy = 0, pointerType = 'touch') => {
-      area.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, clientY: 200, pointerType, bubbles: true }));
-      area.dispatchEvent(new PointerEvent('pointerup', { clientX: 200 + dx, clientY: 200 + dy, pointerType, bubbles: true }));
+      area.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, clientY: 200, pointerType, isPrimary: true, bubbles: true }));
+      area.dispatchEvent(new PointerEvent('pointerup', { clientX: 200 + dx, clientY: 200 + dy, pointerType, isPrimary: true, bubbles: true }));
     };
 
     swipe(-120);
@@ -146,6 +151,24 @@ describe('BrowsePageComponent', () => {
     // Dragging with a mouse selects text
     swipe(-120, 0, 'mouse');
     await expect.element(page.getByText('1 of 2')).toBeVisible();
+  });
+
+  it('says the card can be swiped until the first swipe, not after a key', async () => {
+    await open([SHUKRAN, BZAF, card('c', 'atay', 'Tea')]);
+    const hint = page.getByText('Swipe the card to the left for the next one.');
+    const swipeCard = document.querySelector<HTMLElement>('.card-area .card');
+    if (!swipeCard) throw new Error('No card');
+
+    await expect.element(hint).toBeInTheDocument();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByText('2 of 3')).toBeVisible();
+    await expect.element(hint).toBeInTheDocument();
+
+    swipeCard.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, clientY: 200, pointerType: 'touch', isPrimary: true, bubbles: true }));
+    swipeCard.dispatchEvent(new PointerEvent('pointerup', { clientX: 80, clientY: 200, pointerType: 'touch', isPrimary: true, bubbles: true }));
+
+    await expect.element(page.getByText('3 of 3')).toBeVisible();
+    await expect.element(hint).not.toBeInTheDocument();
   });
 
   it('ends after the last card and shuffles again on request', async () => {

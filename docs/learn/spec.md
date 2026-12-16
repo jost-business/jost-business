@@ -73,6 +73,12 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      `/learn/srs`, reached only through its own menu item "Learn SRS". The
      two pages no longer link to each other (the user's choice);
      `/learn/browse` redirects to the start page.
+   - Done: swiping you can see (2026-12-16): on the cards page the card
+     follows the finger and tilts, flies out past 80 px (or a fast flick)
+     and springs back otherwise; up to two cards lie stacked behind it.
+     Until the first swipe on a device the card nudges once and a line says
+     it can be swiped (`localStorage`, through the store). Less motion
+     asked for: no nudge, no flying. `jost-swipe-card` in `learn/ui`.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Dispatcher } from '@ngrx/signals/events';
-import { BrowseStore } from './browse.store';
+import { BrowseStore, SWIPED_KEY } from './browse.store';
 import { browsePageEvents, capturePageEvents } from './learn-events';
 import { cardDto } from './test-data';
 
@@ -13,6 +13,7 @@ describe('BrowseStore', () => {
   let dispatcher: Dispatcher;
 
   beforeEach(() => {
+    localStorage.removeItem(SWIPED_KEY);
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     store = TestBed.inject(BrowseStore);
     http = TestBed.inject(HttpTestingController);
@@ -44,26 +45,26 @@ describe('BrowseStore', () => {
 
   it('goes back and forth, each card hidden again, and finishes after the last', () => {
     openWith(['a', 'b']);
-    dispatcher.dispatch(browsePageEvents.wentBack());
+    dispatcher.dispatch(browsePageEvents.wentBack({ swiped: false }));
     expect(shown()).toBe('a');
     expect(store.isFirst()).toBe(true);
 
     dispatcher.dispatch(browsePageEvents.answerShown());
-    dispatcher.dispatch(browsePageEvents.movedOn());
+    dispatcher.dispatch(browsePageEvents.movedOn({ swiped: false }));
     expect(shown()).toBe('b');
     expect(store.revealed()).toBe(false);
 
-    dispatcher.dispatch(browsePageEvents.movedOn());
+    dispatcher.dispatch(browsePageEvents.movedOn({ swiped: false }));
     expect(store.isFinished()).toBe(true);
-    dispatcher.dispatch(browsePageEvents.movedOn());
-    dispatcher.dispatch(browsePageEvents.wentBack());
+    dispatcher.dispatch(browsePageEvents.movedOn({ swiped: false }));
+    dispatcher.dispatch(browsePageEvents.wentBack({ swiped: false }));
     expect(shown()).toBe('b');
   });
 
   it('shuffles again from the start', () => {
     openWith(['a', 'b']);
-    dispatcher.dispatch(browsePageEvents.movedOn());
-    dispatcher.dispatch(browsePageEvents.movedOn());
+    dispatcher.dispatch(browsePageEvents.movedOn({ swiped: false }));
+    dispatcher.dispatch(browsePageEvents.movedOn({ swiped: false }));
 
     dispatcher.dispatch(browsePageEvents.reshuffled());
     http.expectOne('/api/learn/browse').flush({ cards: [cardDto('b'), cardDto('a')] });
@@ -93,6 +94,34 @@ describe('BrowseStore', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?labels=2,3'));
   });
 
+  describe('swipe hint', () => {
+    afterEach(() => localStorage.removeItem(SWIPED_KEY));
+
+    it('shows until the first swipe, not after keys or buttons, and the device remembers it', () => {
+      openWith(['a', 'b', 'c']);
+      expect(store.swipeHint()).toBe(true);
+
+      dispatcher.dispatch(browsePageEvents.movedOn({ swiped: false }));
+      expect(store.swipeHint()).toBe(true);
+      expect(localStorage.getItem(SWIPED_KEY)).toBeNull();
+
+      dispatcher.dispatch(browsePageEvents.wentBack({ swiped: true }));
+      expect(store.swipeHint()).toBe(false);
+      expect(localStorage.getItem(SWIPED_KEY)).toBe('yes');
+      // A key afterwards does not bring it back
+      dispatcher.dispatch(browsePageEvents.movedOn({ swiped: false }));
+      expect(store.swipeHint()).toBe(false);
+    });
+
+    it('does not show on a device that has swiped before', () => {
+      localStorage.setItem(SWIPED_KEY, 'yes');
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+
+      expect(TestBed.inject(BrowseStore).swipeHint()).toBe(false);
+    });
+  });
+
   describe('clips', () => {
     let played: string[];
 
@@ -108,8 +137,8 @@ describe('BrowseStore', () => {
     it('plays each card when it comes up, going back too, and again on request', () => {
       openWith(['a', 'b']);
       dispatcher.dispatch(browsePageEvents.answerShown());
-      dispatcher.dispatch(browsePageEvents.movedOn());
-      dispatcher.dispatch(browsePageEvents.wentBack());
+      dispatcher.dispatch(browsePageEvents.movedOn({ swiped: false }));
+      dispatcher.dispatch(browsePageEvents.wentBack({ swiped: false }));
       dispatcher.dispatch(browsePageEvents.clipPlayed({ url: '/api/learn/clips/a-abcd1234.m4a' }));
 
       expect(played).toEqual(['a', 'b', 'a', 'a'].map(id => `/api/learn/clips/${id}-abcd1234.m4a`));
@@ -118,7 +147,7 @@ describe('BrowseStore', () => {
     it('plays nothing after the page closed', () => {
       openWith(['a', 'b']);
       dispatcher.dispatch(browsePageEvents.closed());
-      dispatcher.dispatch(browsePageEvents.movedOn());
+      dispatcher.dispatch(browsePageEvents.movedOn({ swiped: false }));
 
       expect(played).toEqual(['/api/learn/clips/a-abcd1234.m4a']);
     });

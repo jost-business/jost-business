@@ -1,6 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { distinctUntilChanged, EMPTY, filter, map, merge, switchMap, takeUntil } from 'rxjs';
+import { distinctUntilChanged, EMPTY, filter, ignoreElements, map, merge, switchMap, takeUntil, tap } from 'rxjs';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { mapResponse } from '@ngrx/operators';
@@ -23,6 +23,29 @@ interface BrowseState {
   /** Whether the answer of the card shown is shown: the user guesses first. */
   revealed: boolean;
   error: string | null;
+  /** Whether the page shows that the card can be swiped: until the user has swiped once, on this device. */
+  swipeHint: boolean;
+}
+
+/** Where the device remembers that its user knows how to swipe. */
+export const SWIPED_KEY = 'learn.swiped';
+
+// Storage may be turned off (private modes, strict settings): then the hint
+// shows each visit, which is all that is lost
+function hasSwiped(): boolean {
+  try {
+    return localStorage.getItem(SWIPED_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
+function rememberSwiped(): void {
+  try {
+    localStorage.setItem(SWIPED_KEY, 'yes');
+  } catch {
+    // See hasSwiped
+  }
 }
 
 /**
@@ -33,7 +56,8 @@ interface BrowseState {
 export const BrowseStore = signalStore(
   { providedIn: 'root' },
 
-  withState<BrowseState>({ status: 'idle', cards: [], index: 0, revealed: false, error: null }),
+  // A factory, so the device's memory is read when the store is made, not when the file loads
+  withState<BrowseState>(() => ({ status: 'idle', cards: [], index: 0, revealed: false, error: null, swipeHint: !hasSwiped() })),
 
   withLabelFilter({ ...browsePageEvents, unknownLabelsDropped: browseStoreEvents.unknownLabelsDropped }),
 
@@ -52,8 +76,16 @@ export const BrowseStore = signalStore(
 
     on(browsePageEvents.answerShown, () => ({ revealed: true })),
     // A card met again is a new guess
-    on(browsePageEvents.movedOn, (_event, state) => ({ index: Math.min(state.index + 1, state.cards.length), revealed: false })),
-    on(browsePageEvents.wentBack, (_event, state) => ({ index: Math.max(state.index - 1, 0), revealed: false })),
+    on(browsePageEvents.movedOn, ({ payload }, state) => ({
+      index: Math.min(state.index + 1, state.cards.length),
+      revealed: false,
+      swipeHint: state.swipeHint && !payload.swiped,
+    })),
+    on(browsePageEvents.wentBack, ({ payload }, state) => ({
+      index: Math.max(state.index - 1, 0),
+      revealed: false,
+      swipeHint: state.swipeHint && !payload.swiped,
+    })),
   ),
 
   withEventHandlers((store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL)) => ({
@@ -78,6 +110,12 @@ export const BrowseStore = signalStore(
             ),
         ),
       ),
+    // The device keeps it, so the hint does not come back on the next visit
+    swipeRemembered$: events.on(browsePageEvents.movedOn, browsePageEvents.wentBack).pipe(
+      filter(({ payload }) => payload.swiped),
+      tap(rememberSwiped),
+      ignoreElements(),
+    ),
     // One clip at a time while the page is open; each card plays when it
     // comes up (the reducers have already moved to it), again on request
     player$: events.on(browsePageEvents.opened).pipe(

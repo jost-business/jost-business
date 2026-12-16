@@ -1,0 +1,82 @@
+// The card and the cards behind it share one grid cell, so the stack is as
+// high as the card without measuring anything
+:host {
+  display: grid;
+  // Room below for the stack's edges
+  padding-bottom: 1rem;
+}
+
+.layer,
+.card {
+  grid-area: 1 / 1;
+}
+
+// Shaped like card-face's card; only the edges below it show. Made smaller
+// towards their bottom edge, which then shows below the card's
+.layer {
+  transform-origin: 50% 100%;
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-white);
+  box-shadow: var(--jost-shadow-card);
+}
+
+.layer-1 {
+  transform: translateY(0.5rem) scale(0.95);
+  opacity: 0.85;
+}
+
+.layer-2 {
+  transform: translateY(1rem) scale(0.9);
+  opacity: 0.6;
+}
+
+.card {
+  position: relative;
+  // Sideways moves are the card's; scrolling up and down stays the browser's
+  touch-action: pan-y;
+  // Held at its bottom, as a card in the hand
+  transform-origin: 50% 100%;
+
+  // The finger does not select the word while it pulls; a mouse still can
+  @media (hover: none) {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+// The picture of the card that was swiped, on its way out over the next one
+.leaving {
+  z-index: 1;
+  pointer-events: none;
+}
+
+// Once, a little way to the left and back: the next card is that way. Only
+// where fingers swipe, and not for users who asked for less motion
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  :host(.hint) .card {
+    animation: nudge 1.4s ease-in-out 0.8s 1;
+  }
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  25% {
+    transform: translateX(-2.5rem) rotate(-2deg);
+  }
+
+  45% {
+    transform: none;
+  }
+
+  60% {
+    transform: translateX(-1rem) rotate(-0.8deg);
+  }
+
+  75% {
+    transform: none;
+  }
+}
