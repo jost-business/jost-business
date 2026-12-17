@@ -41,6 +41,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.get<{ Querystring: { returnUrl?: string } }>(
     '/login',
     {
+      config: { public: true },
       schema: {
         querystring: {
           type: 'object',
@@ -75,7 +76,7 @@ export default async function (fastify: FastifyInstance) {
         },
       },
       // Slows down password guessing: 5 attempts per minute and IP
-      config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
+      config: { public: true, rateLimit: { max: 5, timeWindow: '1 minute' } },
       // A form on another site must not log people in to an account of the attacker (login CSRF)
       preHandler: fastify.requireSameOrigin,
     },

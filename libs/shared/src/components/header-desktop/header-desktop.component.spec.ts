@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { page, userEvent } from 'vitest/browser';
 import type { SessionDto } from '@jost/models';
+import { ADMIN_ACCESS, answerAccess } from '../../testing/access';
 import { HeaderDesktopComponent } from './header-desktop.component';
 
 const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
@@ -14,13 +15,15 @@ describe('HeaderDesktopComponent', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
   });
 
-  async function render(session: SessionDto): Promise<void> {
+  /** Renders for a session; a logged-in account gets the access given (an admin's by default). */
+  async function render(session: SessionDto, access: readonly string[] = ADMIN_ACCESS): Promise<void> {
     const fixture = TestBed.createComponent(HeaderDesktopComponent);
     document.body.appendChild(fixture.nativeElement);
     const http = TestBed.inject(HttpTestingController);
     // httpResource asks once the component has rendered, not when it is created
     const request = await vi.waitFor(() => http.expectOne('/api/auth/session'));
     request.flush(session);
+    if (session.user) await vi.waitFor(() => expect(answerAccess(http, access)).toBeGreaterThan(0));
     await fixture.whenStable();
   }
 
@@ -50,6 +53,29 @@ describe('HeaderDesktopComponent', () => {
     await expect.element(page.getByRole('link', { name: 'Learn SRS' })).toHaveAttribute('href', '/learn/srs');
     await expect.element(page.getByRole('link', { name: 'Capture' })).toHaveAttribute('href', '/learn/capture');
     await expect.element(page.getByRole('link', { name: 'Words' })).toHaveAttribute('href', '/learn/words');
+  });
+
+  it('lists neither the playground nor capture for an account without those permissions', async () => {
+    await render(LOGGED_IN, ['can_view set:darija']);
+
+    expect(page.getByRole('link', { name: 'Playground' }).elements()).toHaveLength(0);
+    const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
+    expect(items.map(item => item.textContent?.trim()).slice(-2)).toEqual(['03Learn', 'Logout']);
+    await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
+    await expect.element(page.getByRole('link', { name: 'Words' })).toHaveTextContent('03Words');
+    expect(page.getByRole('link', { name: 'Capture' }).elements()).toHaveLength(0);
+  });
+
+  it('shows no Learn link while the answer is on its way, so none flashes up and changes', async () => {
+    const fixture = TestBed.createComponent(HeaderDesktopComponent);
+    document.body.appendChild(fixture.nativeElement);
+    const http = TestBed.inject(HttpTestingController);
+    (await vi.waitFor(() => http.expectOne('/api/auth/session'))).flush(LOGGED_IN);
+    await fixture.whenStable();
+
+    expect(page.getByRole('link', { name: /Learn$/ }).elements()).toHaveLength(0);
+    await vi.waitFor(() => expect(answerAccess(http, ADMIN_ACCESS)).toBe(1));
+    await expect.element(page.getByRole('link', { name: 'Learn' })).toBeVisible();
   });
 
   it('links visitors to the cards of the learn app, without its menu or the playground', async () => {

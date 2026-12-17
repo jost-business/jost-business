@@ -209,3 +209,20 @@ test('a logged-in user drags a label to put its section first', async ({ page })
   // A drag is not a click: no label got filtered
   await expect(page).toHaveURL(/\/gallery\?trip=2025-10-turkey$/);
 });
+
+test.describe('an account without editing permissions', () => {
+  test.use({ access: { allows: () => false } });
+
+  test('sees the trips and photos, but no way to change them', async ({ page }) => {
+    await page.route('**/api/auth/session', route => route.fulfill({ json: { user: USER } }));
+    await page.goto('/dashboard');
+    await expect(page.getByRole('row', { name: /Casablanca/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'New trip' })).toHaveCount(0);
+
+    await page.goto('/gallery?trip=2025-10-turkey');
+    await expect(page.getByRole('button', { name: /Open photo/ })).toHaveCount(3);
+    await expect(page.getByRole('link', { name: 'Edit trip' })).toHaveCount(0);
+    await expect(page.getByLabel(/Add photos/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Select photos' })).toHaveCount(0);
+  });
+});

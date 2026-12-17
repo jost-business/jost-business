@@ -2,21 +2,24 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { PhotoLabelChange, TripDto } from '@jost/models';
 import { deletePhotoFile, newPhotoName, newRouteMapName, PHOTO_NAME_PATTERN, savePhoto, toGalleryPhoto } from '../photos/photos';
 import { idSchema, TRIP_COLUMNS, tripSchema } from '../trips/trip-schema';
+import { authorize } from '../plugins/authz';
 
 /**
- * Adding and removing a trip's photos. Both need a login and answer with the
- * whole trip, so the frontend can put it straight into its list.
+ * Adding and removing a trip's photos. Each needs a permission on the trip
+ * (ADR 0012) and answers with the whole trip, so the frontend can put it
+ * straight into its list.
  */
 export default async function (fastify: FastifyInstance) {
   const { sql } = fastify;
   const columns = sql.unsafe(TRIP_COLUMNS);
+  const editTrip = authorize('trip', 'can_edit', { param: 'id' });
 
   // One photo per request: the browser sends them one after the other, so a
   // failed photo does not take the others down and progress is easy to show
   fastify.post<{ Params: { id: string } }>(
     '/trips/:id/photos',
     {
-      preHandler: fastify.requireUser,
+      config: { authorize: editTrip },
       schema: {
         params: { type: 'object', required: ['id'], properties: { id: idSchema } },
         response: { 201: tripSchema },
@@ -49,7 +52,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.put<{ Params: { id: string }; Body: { photos: string[] } }>(
     '/trips/:id/photos',
     {
-      preHandler: fastify.requireUser,
+      config: { authorize: editTrip },
       schema: {
         params: { type: 'object', required: ['id'], properties: { id: idSchema } },
         body: {
@@ -90,7 +93,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string }; Body: PhotoLabelChange }>(
     '/trips/:id/photo-labels',
     {
-      preHandler: fastify.requireUser,
+      config: { authorize: editTrip },
       schema: {
         params: { type: 'object', required: ['id'], properties: { id: idSchema } },
         body: {
@@ -141,7 +144,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.put<{ Params: { id: string }; Body: { labels: string[] } }>(
     '/trips/:id/label-order',
     {
-      preHandler: fastify.requireUser,
+      config: { authorize: editTrip },
       schema: {
         params: { type: 'object', required: ['id'], properties: { id: idSchema } },
         body: {
@@ -165,7 +168,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string; name: string } }>(
     '/trips/:id/photos/:name',
     {
-      preHandler: fastify.requireUser,
+      config: { authorize: editTrip },
       schema: {
         params: {
           type: 'object',
@@ -195,7 +198,8 @@ export default async function (fastify: FastifyInstance) {
   fastify.put<{ Params: { id: string } }>(
     '/trips/:id/route-map',
     {
-      preHandler: fastify.requireUser,
+      // Adding one and replacing one are separate permissions (ADR 0012); either lets the upload in
+      config: { authorize: authorize('trip', ['can_add_route_map', 'can_replace_route_map'], { param: 'id' }) },
       schema: {
         params: { type: 'object', required: ['id'], properties: { id: idSchema } },
         response: { 200: tripSchema },
@@ -231,7 +235,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string } }>(
     '/trips/:id/route-map',
     {
-      preHandler: fastify.requireUser,
+      config: { authorize: editTrip },
       schema: {
         params: { type: 'object', required: ['id'], properties: { id: idSchema } },
         response: { 200: tripSchema },

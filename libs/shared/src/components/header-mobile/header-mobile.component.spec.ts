@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { page, userEvent } from 'vitest/browser';
 import type { SessionDto } from '@jost/models';
+import { ADMIN_ACCESS, answerAccess } from '../../testing/access';
 import { HeaderMobileComponent } from './header-mobile.component';
 
 // Browsers leave the decorative arrow (CSS `content: '->' / ''`) out of a
@@ -16,13 +17,15 @@ describe('HeaderMobileComponent', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
   });
 
-  async function openMenu(session: SessionDto): Promise<void> {
+  /** Opens the menu for a session; a logged-in account gets the access given (an admin's by default). */
+  async function openMenu(session: SessionDto, access: readonly string[] = ADMIN_ACCESS): Promise<void> {
     const fixture = TestBed.createComponent(HeaderMobileComponent);
     document.body.appendChild(fixture.nativeElement);
     const http = TestBed.inject(HttpTestingController);
     // httpResource asks once the component has rendered, not when it is created
     const request = await vi.waitFor(() => http.expectOne('/api/auth/session'));
     request.flush(session);
+    if (session.user) await vi.waitFor(() => expect(answerAccess(http, access)).toBeGreaterThan(0));
     await fixture.whenStable();
     await userEvent.click(page.getByRole('button', { name: 'Toggle navigation' }));
   }
@@ -45,6 +48,14 @@ describe('HeaderMobileComponent', () => {
     await expect.element(page.getByRole('link', { name: /Learn SRS$/ })).toHaveAttribute('href', '/learn/srs');
     await expect.element(page.getByRole('link', { name: /Capture$/ })).toHaveAttribute('href', '/learn/capture');
     await expect.element(page.getByRole('link', { name: /Words$/ })).toHaveAttribute('href', '/learn/words');
+  });
+
+  it('lists neither the playground nor capture for an account without those permissions', async () => {
+    await openMenu(LOGGED_IN, ['can_view set:darija']);
+
+    const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
+    expect(items.slice(-5).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Learn SRS', 'Words', 'Logout Me']);
+    expect(page.getByRole('link', { name: /Playground$/ }).elements()).toHaveLength(0);
   });
 
   it('links visitors to the cards of the learn app, without its menu or the playground', async () => {

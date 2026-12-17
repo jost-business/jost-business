@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AuthStore } from '@jost/shared';
+import { AccessStore } from '@jost/shared';
+import { SITE } from '@jost/models';
 import { TravelDashboardComponent } from '@jost/travel/dashboard';
 
 @Component({
@@ -11,7 +12,7 @@ import { TravelDashboardComponent } from '@jost/travel/dashboard';
 })
 export class DashboardRouteComponent {
   private readonly router = inject(Router);
-  protected readonly auth = inject(AuthStore);
+  protected readonly canCreateTrip = inject(AccessStore).can('can_create_trip', SITE);
 
   /** A trip opens in the gallery, with its filter already set. */
   openTrip(tripId: string): void {

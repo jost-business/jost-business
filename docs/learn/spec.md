@@ -96,6 +96,14 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      `libs/shared-assets/src/originals`, which no app copies) on a fixed layer, the content on frosted paper;
      text on the page itself uses the full text colour. A second language
      brings its own picture.
+   - In progress: roles, permissions and language sets (ADR 0012, decided
+     2026-12-17; the plan has five steps). Step 1 is built: every API route
+     declares the permission it needs. In this app, learning and the word
+     list need `can_view` on `set:darija`, capture `can_capture`, labels
+     `can_manage_labels`; all of them are admin only for now. The app's own
+     pages still check only the login (`authGuard`), so a non-admin account
+     reaches them and gets "not found" from the API. Step 2 puts the cards
+     into language sets with progress per account and lets learners in.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

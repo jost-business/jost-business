@@ -35,7 +35,8 @@ current Angular/Nx idiom, and say why when you replace an old one.
   edit one that has shipped, add the next number
 - `apps/api/src/cli/` – one-off scripts, run in the container with
   `docker compose exec api node apps/api/src/cli/<name>.js`
-  (only there after the image is rebuilt)
+  (only there after the image is rebuilt); a script that imports `@jost/...`
+  imports `./workspace-libs` first
 
 - `docs/adr/` – architecture decisions and why; read the relevant ones
   before changing what they cover, write one with the `adr` skill
@@ -111,6 +112,11 @@ they are.
 
 ## API
 
+- Every route declares what it needs, `config: { authorize: authorize(type,
+action, id) }` or `config: { public: true }`; the API refuses to start
+  otherwise (ADR 0012). A new permission gets a row in
+  `apps/api/src/app/authz/matrix.ts`; the table in the ADR is generated from it
+  (`UPDATE_AUTHZ_MATRIX=1 npx nx test api`).
 - Every route has a JSON schema for body, params and response
   (see `apps/api/src/app/trips/trip-schema.ts`).
 - The site's one login page, `/login`, is plain HTML served by the API

@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Route, Router } from '@angular/router';
-import { authGuard } from '@jost/shared';
+import { accessGuard } from '@jost/shared';
+import { SITE } from '@jost/models';
 import { DashboardRouteComponent } from './dashboard-route.component';
 
 /**
@@ -30,16 +31,16 @@ export const TRAVEL_ROUTES: Route[] = [
     path: 'e-visa',
     loadComponent: () => import('@jost/travel/e-visa').then(m => m.TravelEVisaComponent),
   },
-  // Editing needs a login. canMatch keeps the editor's code from even loading
-  // for visitors; they are sent to the site's login page instead.
+  // Editing needs a permission (ADR 0012). canMatch keeps the editor's code
+  // from even loading for others; visitors are sent to the login page.
   {
     path: 'trips/new',
-    canMatch: [authGuard],
+    canMatch: [accessGuard('can_create_trip', SITE)],
     loadComponent: () => import('./trip-editor-route.component').then(m => m.TripEditorRouteComponent),
   },
   {
     path: 'trip/:id/edit',
-    canMatch: [authGuard],
+    canMatch: [accessGuard('can_edit', segments => ({ type: 'trip', id: segments[1].path }))],
     loadComponent: () => import('./trip-editor-route.component').then(m => m.TripEditorRouteComponent),
   },
   {

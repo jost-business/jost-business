@@ -13,8 +13,8 @@ export interface TestApp {
   app: FastifyInstance;
   /** LEARN_DIR of this app. */
   learnDir: string;
-  /** Logs a new user in and gives the cookie header to send along. */
-  login(): Promise<{ userId: string; cookie: string }>;
+  /** Logs a new user in, an admin if asked, and gives the cookie header to send along. */
+  login(options?: { admin?: boolean }): Promise<{ userId: string; cookie: string }>;
   /** A user who can log in with this e-mail address and password. */
   createUser(email: string, password: string, name?: string): Promise<string>;
   /** Drops the database and the audio folder. */
@@ -40,6 +40,7 @@ export async function createTestApp(): Promise<TestApp> {
   const learnDir = await mkdtemp(join(tmpdir(), 'learn-test-'));
   process.env['DATABASE_URL'] = url.toString();
   process.env['LEARN_DIR'] = learnDir;
+  process.env['PHOTOS_DIR'] = join(learnDir, 'photos');
   process.env['MIGRATIONS_DIR'] = join(import.meta.dirname, '../migrations');
 
   const dropAll = async () => {
@@ -51,13 +52,20 @@ export async function createTestApp(): Promise<TestApp> {
   // Imported only now: the audio module reads LEARN_DIR when it is loaded
   const app = Fastify();
   try {
+    (await import('../app/plugins/authz')).trackRoutes(app);
     app.register((await import('../app/plugins/sensible')).default);
     app.register((await import('../app/plugins/db')).default);
     app.register((await import('../app/plugins/migrations')).default);
     app.register((await import('../app/plugins/auth')).default);
+    app.register((await import('../app/plugins/authz')).default);
     app.register((await import('../app/plugins/rate-limit')).default);
     app.register((await import('../app/plugins/photos')).default);
     app.register((await import('../app/plugins/learn')).default);
+    app.register((await import('../app/routes/root')).default);
+    app.register((await import('../app/routes/auth')).default);
+    app.register((await import('../app/routes/access')).default);
+    app.register((await import('../app/routes/trips')).default);
+    app.register((await import('../app/routes/photos')).default);
     app.register((await import('../app/routes/learn')).default);
     app.register((await import('../app/routes/login')).default);
     await app.ready();
@@ -72,10 +80,11 @@ export async function createTestApp(): Promise<TestApp> {
   return {
     app,
     learnDir,
-    async login() {
+    async login({ admin = false } = {}) {
       const userId = randomUUID();
       const token = randomBytes(32).toString('base64url');
       await app.sql`INSERT INTO users (id, email, name, password_hash) VALUES (${userId}, ${`${userId}@test`}, 'Test', 'x')`;
+      if (admin) await app.sql`INSERT INTO user_roles (user_id, role) VALUES (${userId}, 'admin')`;
       await app.sql`
         INSERT INTO sessions (id, user_id, expires_at)
         VALUES (${createHash('sha256').update(token).digest('hex')}, ${userId}, now() + interval '1 day')

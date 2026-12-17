@@ -1,4 +1,5 @@
-import { Directive, inject } from '@angular/core';
+import { computed, Directive, inject } from '@angular/core';
+import { AccessStore } from '../state/access.store';
 import { AuthStore } from '../state/auth.store';
 import { loginHref } from '../state/login-page';
 
@@ -9,6 +10,14 @@ import { loginHref } from '../state/login-page';
 @Directive()
 export abstract class HeaderAuth {
   protected readonly auth = inject(AuthStore);
+  private readonly access = inject(AccessStore);
+
+  // Menu entries an account may not use are not listed at all (ADR 0012)
+  protected readonly canOpenPlayground = this.access.can('can_view', { type: 'app', id: 'playground' });
+  /** Undefined while the answer is on its way: neither menu is shown then, so none flashes up. */
+  protected readonly learnDecision = this.access.decision('can_view', { type: 'set', id: 'darija' });
+  protected readonly canLearn = computed(() => this.learnDecision() === true);
+  protected readonly canCapture = this.access.can('can_capture', { type: 'set', id: 'darija' });
 
   /**
    * Opens the login page and remembers the current page. Read on click, not

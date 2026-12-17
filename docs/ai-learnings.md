@@ -321,3 +321,17 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   dass er im eigentlichen Fehlerfall gar nicht greift. Tests prüfen die
   Annahmen, die man schon hat; ein zweiter Blick prüft die Annahmen selbst.
   (2026-12-17)
+- **Vollständigkeit vom System erzwingen lassen, nicht von Disziplin.**
+  Beim Einbau einer Rechteprüfung liess Claude die Anwendung beim Start
+  abbrechen, wenn eine Route nicht ausdrücklich sagt, was sie braucht. Der
+  erste Start fand sofort eine Route, an die niemand gedacht hatte (von
+  einem Plugin angelegt). Regeln wie „jede Route ist geschützt“ als
+  Startprüfung oder Test formulieren lassen, dann deckt sie auch ab, was
+  die KI oder ein Mensch übersieht. (2026-12-17)
+- **Prüfen, ob ein Test etwas fängt, ohne die eigene Arbeit zu gefährden.**
+  Um zu zeigen, dass ein Test anschlägt, baute Claude absichtlich einen
+  Fehler ein und wollte ihn mit `git checkout` zurücksetzen – das hätte auch
+  die noch nicht committeten Änderungen derselben Datei verworfen. Die
+  Leitplanke für zerstörerische Befehle hielt das an. Für solche
+  Gegenproben eine Sicherungskopie anlegen und daraus zurückholen; die
+  Leitplanke gehört in jede Firmenkonfiguration. (2026-12-17)

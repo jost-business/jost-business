@@ -1,5 +1,5 @@
-<!-- Logging in and out is in the header; here only what a logged-in user can do -->
-@if (auth.isLoggedIn()) {
+<!-- Logging in and out is in the header; here only what the account may do -->
+@if (canCreateTrip()) {
   <nav class="route-actions" aria-label="Trip actions">
     <a class="action primary" routerLink="/trips/new">New trip</a>
   </nav>

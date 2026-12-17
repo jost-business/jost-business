@@ -8,3 +8,5 @@ export * from './components/together-card/together-card.component';
 export * from './state/auth.store';
 export * from './state/auth.guard';
 export * from './state/login-page';
+export * from './state/access.store';
+export * from './state/access.guard';

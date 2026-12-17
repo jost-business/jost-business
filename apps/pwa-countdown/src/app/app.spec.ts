@@ -144,11 +144,9 @@ describe('App', () => {
     expect(el.querySelector('lib-romantic-countdown')).not.toBeNull();
   });
 
-  it('reports the app open to the API once', async () => {
-    create(nextStart - DAY);
-
-    const request = http.expectOne('/api/pwa/notification');
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toMatchObject({ event: 'app_open' });
+  it('asks the API for the trips and nothing else', async () => {
+    await render(nextStart - DAY);
+    // No app-open tracking any more: no request is left unanswered
+    http.verify();
   });
 });

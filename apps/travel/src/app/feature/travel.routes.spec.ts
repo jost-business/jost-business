@@ -5,6 +5,7 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { TripDto } from '@jost/models';
 import { LEAVE_APP } from '@jost/shared';
+import { answerAccess } from '@jost/shared/testing';
 import { TRAVEL_ROUTES } from './travel.routes';
 
 const trip = (id: string, destination: string, photos: string[] = []): TripDto => ({
@@ -86,10 +87,14 @@ describe('editing trips', () => {
     request.flush(body);
   }
 
-  /** Starts a navigation, answers what the guard and the page ask for, and waits for it to finish. */
+  /**
+   * Starts a navigation, answers what the guard and the page ask for, and
+   * waits for it to finish. The account may do everything, as an admin.
+   */
   async function open(url: string, user: typeof USER | null): Promise<HTMLElement> {
     const navigation = harness.navigateByUrl(url);
     await answer('GET', '/api/auth/session', { user });
+    await vi.waitFor(() => expect(answerAccess(http, ['can_edit trip:2024-05-morocco', 'can_create_trip site:jost'])).toBeGreaterThan(0));
     await navigation;
     for (const request of http.match('/api/trips')) request.flush(TRIPS);
     await harness.fixture.whenStable();
@@ -104,7 +109,15 @@ describe('editing trips', () => {
     await vi.waitFor(() => expect(leaveApp).toHaveBeenCalledWith('/login?returnUrl=%2Ftrips%2Fnew'));
   });
 
-  it('opens the editor with the trip for a logged-in user', async () => {
+  it('sends an account that may not edit the trip to the start page', async () => {
+    void harness.navigateByUrl('/trip/2024-05-morocco/edit');
+    await answer('GET', '/api/auth/session', { user: USER });
+    await vi.waitFor(() => expect(answerAccess(http, [])).toBe(1));
+
+    await vi.waitFor(() => expect(leaveApp).toHaveBeenCalledWith('/'));
+  });
+
+  it('opens the editor with the trip for an account that may edit it', async () => {
     const page = await open('/trip/2024-05-morocco/edit', USER);
 
     expect(page.querySelector('h2')?.textContent).toContain('Edit trip');

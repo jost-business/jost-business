@@ -152,8 +152,21 @@ docker-compose logs -f
 - **Shell app:** `http://jost.business/`
 - **Finance app:** `http://jost.business/finance/`
 - **About Me app:** `http://jost.business/about-me/`
-- **Playground app:** `http://jost.business/playground/`
+- **Playground app:** `http://jost.business/playground/` (admins only)
 - **Learn app:** `https://jost.business/learn/` (login needed; installable as an app)
+
+## Accounts and admins
+
+There is no sign-up. An account is made, or gets a new password, with:
+
+```bash
+docker compose exec -it api node apps/api/src/cli/create-user.js someone@example.com "Their Name" [--admin]
+```
+
+The password needs at least 9 characters, an uppercase letter and a special
+character. `--admin` makes the account an admin (ADR 0012): admins edit
+trips, capture cards and open the playground; every other account only sees
+and learns. Accounts that existed before migration 013 all became admins.
 
 ## Deploying a new version
 

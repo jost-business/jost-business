@@ -82,8 +82,8 @@ describe('learn routes', () => {
     });
 
     it('lets visitors go through the cards of the shared account, its clips and the labels, and nothing else', async () => {
-      const owner = await test.login();
-      const other = await test.login();
+      const owner = await test.login({ admin: true });
+      const other = await test.login({ admin: true });
       const source = (await upload(owner.cookie)).json<LearnSourceDto>();
       const card = await createCard(owner.cookie, source.id);
       const otherCard = await createCard(other.cookie, (await upload(other.cookie)).json<LearnSourceDto>().id, 'other');
@@ -116,8 +116,8 @@ describe('learn routes', () => {
     });
 
     it('shows a logged-in user their own cards, not the shared ones', async () => {
-      const owner = await test.login();
-      const other = await test.login();
+      const owner = await test.login({ admin: true });
+      const other = await test.login({ admin: true });
       await createCard(owner.cookie, (await upload(owner.cookie)).json<LearnSourceDto>().id);
       const own = await createCard(other.cookie, (await upload(other.cookie)).json<LearnSourceDto>().id, 'mine');
       await test.app.sql`UPDATE users SET learn_public = true WHERE id = ${owner.userId}`;
@@ -127,15 +127,15 @@ describe('learn routes', () => {
     });
 
     it('turns down cross-site requests from visitors', async () => {
-      const owner = await test.login();
+      const owner = await test.login({ admin: true });
       await test.app.sql`UPDATE users SET learn_public = true WHERE id = ${owner.userId}`;
 
       expect((await test.app.inject({ url: '/learn/browse', headers: { origin: 'https://evil.example' } })).statusCode).toBe(403);
     });
 
     it('shares one account at most', async () => {
-      const first = await test.login();
-      const second = await test.login();
+      const first = await test.login({ admin: true });
+      const second = await test.login({ admin: true });
       await test.app.sql`UPDATE users SET learn_public = true WHERE id = ${first.userId}`;
 
       await expect(test.app.sql`UPDATE users SET learn_public = true WHERE id = ${second.userId}`).rejects.toThrow();
@@ -143,8 +143,8 @@ describe('learn routes', () => {
   });
 
   it('lets nobody but the owner change or delete a source or card', async () => {
-    const owner = await test.login();
-    const other = await test.login();
+    const owner = await test.login({ admin: true });
+    const other = await test.login({ admin: true });
     const source = (await upload(owner.cookie)).json<LearnSourceDto>();
     const card = await createCard(owner.cookie, source.id);
     const as = (method: 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) =>
@@ -165,7 +165,7 @@ describe('learn routes', () => {
   });
 
   it('changes the title, link and creator of a source', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const source = (await upload(cookie)).json<LearnSourceDto>();
 
     const response = await test.app.inject({
@@ -179,7 +179,7 @@ describe('learn routes', () => {
   });
 
   it('serves the source audio to its owner, with ranges', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const source = (await upload(cookie)).json<LearnSourceDto>();
 
     const response = await test.app.inject({ url: `/learn/sources/${source.id}/audio`, headers: { cookie, range: 'bytes=0-9' } });
@@ -190,7 +190,7 @@ describe('learn routes', () => {
   });
 
   it('deletes the audio of a deleted source', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const before = await readdir(join(test.learnDir, 'sources'));
     const source = (await upload(cookie)).json<LearnSourceDto>();
     expect(await readdir(join(test.learnDir, 'sources'))).toHaveLength(before.length + 1);
@@ -201,7 +201,7 @@ describe('learn routes', () => {
   });
 
   it('turns down an upload over 100 MB and keeps nothing of it', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const uploads = async () => (await readdir(tmpdir())).filter(name => name.startsWith('learn-upload-'));
     const before = await uploads();
     const body = multipart({ title: 'Huge' }, { name: 'huge.mp4', data: Buffer.alloc(100 * 1024 * 1024 + 1), type: 'video/mp4' });
@@ -213,7 +213,7 @@ describe('learn routes', () => {
   });
 
   it('turns down a creator with control characters in an upload, like PATCH does', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
 
     const response = await upload(cookie, { title: 'x', creator: 'a\u0085b' });
 
@@ -221,7 +221,7 @@ describe('learn routes', () => {
   });
 
   it('takes a long file name as a shortened title when none is sent', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const body = multipart({}, { name: `${'a'.repeat(200)}.mp4`, data: recording, type: 'video/mp4' });
 
     const response = await test.app.inject({ method: 'POST', url: '/learn/sources', headers: { ...body.headers, cookie }, payload: body.payload });
@@ -231,7 +231,7 @@ describe('learn routes', () => {
   });
 
   it('does not let ffmpeg follow a playlist disguised as a video', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const playlist = Buffer.from('#EXTM3U\n#EXTINF:1,\nfile:///etc/hostname\n');
     const body = multipart({ title: 'x' }, { name: 'reel.mp4', data: playlist, type: 'video/mp4' });
 
@@ -241,7 +241,7 @@ describe('learn routes', () => {
   });
 
   it('turns an upload into a source with its link and creator', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
 
     const response = await upload(cookie);
 
@@ -256,7 +256,7 @@ describe('learn routes', () => {
   });
 
   it('turns down a reel link that is not https', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
 
     const response = await upload(cookie, { title: 'x', reelUrl: 'javascript:alert(1)' });
 
@@ -264,7 +264,7 @@ describe('learn routes', () => {
   });
 
   it('turns down an upload without audio', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const body = multipart({ title: 'x' }, { name: 'notes.txt', data: Buffer.from('hello'), type: 'text/plain' });
 
     const response = await test.app.inject({ method: 'POST', url: '/learn/sources', headers: { ...body.headers, cookie }, payload: body.payload });
@@ -273,8 +273,8 @@ describe('learn routes', () => {
   });
 
   it('cuts a card from a source and serves its clip only to its owner, with ranges', async () => {
-    const owner = await test.login();
-    const other = await test.login();
+    const owner = await test.login({ admin: true });
+    const other = await test.login({ admin: true });
     const source = (await upload(owner.cookie)).json<LearnSourceDto>();
 
     const card = await createCard(owner.cookie, source.id);
@@ -291,7 +291,7 @@ describe('learn routes', () => {
   });
 
   it('keeps clips between 0.2 and 15 seconds and inside the recording', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const source = (await upload(cookie)).json<LearnSourceDto>();
     const post = (startMs: number, endMs: number) =>
       test.app.inject({ method: 'POST', url: '/learn/cards', headers: { cookie }, payload: { sourceId: source.id, startMs, endMs, front: 'a', back: 'b' } });
@@ -301,7 +301,7 @@ describe('learn routes', () => {
   });
 
   it('cuts a new clip under a new name when the range changes', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const source = (await upload(cookie)).json<LearnSourceDto>();
     const card = await createCard(cookie, source.id);
 
@@ -320,7 +320,7 @@ describe('learn routes', () => {
   });
 
   it('keeps a card and its clip when its source is deleted', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const source = (await upload(cookie)).json<LearnSourceDto>();
     const card = await createCard(cookie, source.id);
 
@@ -334,7 +334,7 @@ describe('learn routes', () => {
   });
 
   it('lets the sound of a done recording go, keeping it and its cards', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const source = (await upload(cookie)).json<LearnSourceDto>();
     const card = await createCard(cookie, source.id);
     const before = await readdir(join(test.learnDir, 'sources'));
@@ -372,7 +372,7 @@ describe('learn routes', () => {
   });
 
   it('either makes a card or says the recording is done, when both come at once', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     for (let round = 0; round < 5; round++) {
       const source = (await upload(cookie)).json<LearnSourceDto>();
       const [card, done] = await Promise.all([
@@ -394,8 +394,8 @@ describe('learn routes', () => {
   });
 
   it('lets nobody but the owner mark a recording done', async () => {
-    const owner = await test.login();
-    const other = await test.login();
+    const owner = await test.login({ admin: true });
+    const other = await test.login({ admin: true });
     const source = (await upload(owner.cookie)).json<LearnSourceDto>();
 
     const response = await test.app.inject({ method: 'POST', url: `/learn/sources/${source.id}/done`, headers: { cookie: other.cookie } });
@@ -405,7 +405,7 @@ describe('learn routes', () => {
   });
 
   it('reviews a card: schedules it, logs the review, and takes it out of the queue', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const source = (await upload(cookie)).json<LearnSourceDto>();
     const card = await createCard(cookie, source.id);
 
@@ -425,8 +425,8 @@ describe('learn routes', () => {
   });
 
   it('turns down ratings outside 1–4 and cards of other users', async () => {
-    const owner = await test.login();
-    const other = await test.login();
+    const owner = await test.login({ admin: true });
+    const other = await test.login({ admin: true });
     const source = (await upload(owner.cookie)).json<LearnSourceDto>();
     const card = await createCard(owner.cookie, source.id);
     const rate = (cookie: string, rating: number) =>
@@ -437,7 +437,7 @@ describe('learn routes', () => {
   });
 
   it('brings all new cards, with no daily limit', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const source = (await upload(cookie)).json<LearnSourceDto>();
     const cards: LearnCardDto[] = [];
     for (let i = 0; i < 12; i++) cards.push(await createCard(cookie, source.id, `word ${i}`));
@@ -473,7 +473,7 @@ describe('learn routes', () => {
       (await test.app.inject({ url: `/learn/review-queue${query}`, headers: { cookie } })).json<LearnReviewQueueDto>().cards.map(c => c.front);
 
     it('starts with the agreed topics, in alphabetical order', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
 
       const labels = (await test.app.inject({ url: '/learn/labels', headers: { cookie } })).json<LearnLabelDto[]>();
 
@@ -483,7 +483,7 @@ describe('learn routes', () => {
     });
 
     it('creates, renames, recolours and deletes a label, one name only once', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
       const label = await createLabel(cookie, '  Weather  ', 'sky');
       expect(label).toMatchObject({ name: 'Weather', color: 'sky' });
 
@@ -505,7 +505,7 @@ describe('learn routes', () => {
     });
 
     it('gives a card its labels when it is cut, and changes them on their own', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
       const source = (await upload(cookie)).json<LearnSourceDto>();
       const [a, b] = [await createLabel(cookie, `A ${source.id.slice(0, 8)}`), await createLabel(cookie, `B ${source.id.slice(0, 8)}`)];
 
@@ -533,7 +533,7 @@ describe('learn routes', () => {
     });
 
     it('shows on a recording the labels of its cards, each once', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
       const source = (await upload(cookie)).json<LearnSourceDto>();
       expect(source.labelIds).toEqual([]);
       const [a, b] = [await createLabel(cookie, `A ${source.id.slice(0, 8)}`), await createLabel(cookie, `B ${source.id.slice(0, 8)}`)];
@@ -545,7 +545,7 @@ describe('learn routes', () => {
     });
 
     it('labels every card of a recording at once, keeping what sets single cards apart', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
       const source = (await upload(cookie)).json<LearnSourceDto>();
       const [a, b, c] = [
         await createLabel(cookie, `A ${source.id.slice(0, 8)}`),
@@ -573,8 +573,8 @@ describe('learn routes', () => {
     });
 
     it("does not label another user's recording or card", async () => {
-      const owner = await test.login();
-      const other = await test.login();
+      const owner = await test.login({ admin: true });
+      const other = await test.login({ admin: true });
       const source = (await upload(owner.cookie)).json<LearnSourceDto>();
       const label = await createLabel(owner.cookie, `Mine ${source.id.slice(0, 8)}`);
       const card = await createCard(owner.cookie, source.id);
@@ -585,7 +585,7 @@ describe('learn routes', () => {
     });
 
     it('brings the cards with any of the chosen labels, also from one recording', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
       // One reel with words of different topics (ADR 0010)
       const reel = (await upload(cookie, { title: 'Mixed reel' })).json<LearnSourceDto>();
       const shopping = await createLabel(cookie, `Shopping ${reel.id.slice(0, 8)}`);
@@ -601,7 +601,7 @@ describe('learn routes', () => {
     });
 
     it('keeps a card when its label is deleted', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
       const source = (await upload(cookie)).json<LearnSourceDto>();
       const label = await createLabel(cookie, `Gone ${source.id.slice(0, 8)}`);
       await createCard(cookie, source.id, 'safi', range, [label.id]);
@@ -614,7 +614,7 @@ describe('learn routes', () => {
     });
 
     it('picks a practice round of the chosen labels, due or not, without changing anything', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
       const source = (await upload(cookie)).json<LearnSourceDto>();
       const label = await createLabel(cookie, `Practice ${source.id.slice(0, 8)}`);
       const learned = await createCard(cookie, source.id, 'wakha', range, [label.id]);
@@ -631,7 +631,7 @@ describe('learn routes', () => {
     });
 
     it('brings every card of the chosen labels to browse, more than a practice round', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
       const source = (await upload(cookie)).json<LearnSourceDto>();
       const label = await createLabel(cookie, `Browse ${source.id.slice(0, 8)}`);
       for (let i = 0; i < 21; i++) await createCard(cookie, source.id, `word ${i}`, range, [label.id]);
@@ -647,7 +647,7 @@ describe('learn routes', () => {
     });
 
     it('lists every word in order, with its recording and its own labels', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
       const labelled = (await upload(cookie)).json<LearnSourceDto>();
       const gone = (await upload(cookie)).json<LearnSourceDto>();
       const label = await createLabel(cookie, `Words ${labelled.id.slice(0, 8)}`);
@@ -655,7 +655,7 @@ describe('learn routes', () => {
       await createCard(cookie, labelled.id, '3afak');
       await createCard(cookie, gone.id, 'bzaf', range, [label.id]);
       await test.app.inject({ method: 'DELETE', url: `/learn/sources/${gone.id}`, headers: { cookie } });
-      const someoneElse = await test.login();
+      const someoneElse = await test.login({ admin: true });
       await createCard(someoneElse.cookie, (await upload(someoneElse.cookie)).json<LearnSourceDto>().id, 'daba');
 
       const response = await test.app.inject({ url: '/learn/words', headers: { cookie } });
@@ -670,7 +670,7 @@ describe('learn routes', () => {
     });
 
     it('practises at most 20 cards a round', async () => {
-      const { cookie } = await test.login();
+      const { cookie } = await test.login({ admin: true });
       const source = (await upload(cookie)).json<LearnSourceDto>();
       for (let i = 0; i < 21; i++) await createCard(cookie, source.id, `word ${i}`);
 
@@ -681,7 +681,7 @@ describe('learn routes', () => {
   });
 
   it('deletes a card with its clip', async () => {
-    const { cookie } = await test.login();
+    const { cookie } = await test.login({ admin: true });
     const source = (await upload(cookie)).json<LearnSourceDto>();
     const card = await createCard(cookie, source.id);
 

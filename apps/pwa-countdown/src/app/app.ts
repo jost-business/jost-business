@@ -1,7 +1,6 @@
 import { Component, OnInit, computed, effect, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { API_BASE_URL, RomanticCountdownComponent, TogetherCardComponent, TripsStore, isTripInProgress, tripCity, tripCountry } from '@jost/shared';
+import { RomanticCountdownComponent, TogetherCardComponent, TripsStore, isTripInProgress, tripCity, tripCountry } from '@jost/shared';
 import { defer, filter, from, type Observable, of, shareReplay } from 'rxjs';
 import { APP_VERSION } from './version';
 import type { Trip } from '@jost/models';
@@ -14,8 +13,6 @@ import type { Trip } from '@jost/models';
 })
 export class App implements OnInit {
   protected readonly store = inject(TripsStore);
-  private readonly http = inject(HttpClient);
-  private readonly apiBaseUrl = inject(API_BASE_URL);
 
   readonly version = APP_VERSION;
 
@@ -61,22 +58,7 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
-    this.trackAppOpen();
     this.notificationPermission$.subscribe();
-  }
-
-  private trackAppOpen(): void {
-    this.http
-      .post(`${this.apiBaseUrl}/pwa/notification`, {
-        event: 'app_open',
-        user_agent: navigator.userAgent,
-        timestamp: new Date(),
-      })
-      .subscribe({
-        error: () => {
-          // Tracking is best-effort; never let it break the page
-        },
-      });
   }
 
   private notifyTripDay(trip: Trip): void {

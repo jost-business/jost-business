@@ -50,6 +50,7 @@ import {
   usageSchema,
   uuidSchema,
 } from '../learn/learn-schema';
+import { authorize, authorizeOnSite } from '../plugins/authz';
 
 /** A reel recording is a few MB; a 10 minute screen recording can be more. */
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -115,9 +116,10 @@ declare module 'fastify' {
  * belongs to one user: rows of other users answer 404, as if they did not
  * exist.
  *
- * The login is checked onRequest, before the body is read and validated: a
- * caller without one gets 401, not a schema error, and an upload without
- * one is never streamed in.
+ * Each route declares the permission it needs (ADR 0012). The login is
+ * checked onRequest, before the body is read and validated: a caller without
+ * one gets 401, not a schema error, and an upload without one is never
+ * streamed in.
  *
  * Going through cards without rating needs no login (ADR 0011): browse,
  * labels and clips answer visitors with the cards of the shared account.
@@ -129,6 +131,11 @@ export default async function (fastify: FastifyInstance) {
   const fsrsColumns = sql.unsafe(FSRS_COLUMNS);
   const labelColumns = sql.unsafe(LABEL_COLUMNS);
   const userId = (request: FastifyRequest) => (request.user as NonNullable<FastifyRequest['user']>).id;
+  // Until the cards move into language sets, there is one set (ADR 0012)
+  const learnOnSet = authorize('set', 'can_view', 'darija');
+  const captureOnSet = authorize('set', 'can_capture', 'darija');
+  // Labels are shared by all sets
+  const manageLabels = authorizeOnSite('can_manage_labels');
 
   fastify.decorateRequest('learnReaderId', null);
 
@@ -171,7 +178,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.post(
     '/learn/sources',
     {
-      onRequest: fastify.requireUser,
+      config: { authorize: captureOnSet },
       schema: { response: { 201: sourceSchema } },
     },
     async (request, reply) => {
@@ -202,14 +209,18 @@ export default async function (fastify: FastifyInstance) {
     },
   );
 
-  fastify.get('/learn/sources', { onRequest: fastify.requireUser, schema: { response: { 200: { type: 'array', items: sourceSchema } } } }, async request => {
-    return sql<LearnSourceDto[]>`SELECT ${sourceColumns} FROM learn_sources WHERE user_id = ${userId(request)} ORDER BY created_at DESC`;
-  });
+  fastify.get(
+    '/learn/sources',
+    { config: { authorize: captureOnSet }, schema: { response: { 200: { type: 'array', items: sourceSchema } } } },
+    async request => {
+      return sql<LearnSourceDto[]>`SELECT ${sourceColumns} FROM learn_sources WHERE user_id = ${userId(request)} ORDER BY created_at DESC`;
+    },
+  );
 
   fastify.patch<{ Params: { id: string }; Body: LearnSourceInput }>(
     '/learn/sources/:id',
     {
-      onRequest: fastify.requireUser,
+      config: { authorize: captureOnSet },
       schema: {
         params: idParams,
         body: {
@@ -238,21 +249,25 @@ export default async function (fastify: FastifyInstance) {
   );
 
   // Cards cut from the source keep their clips; only the source audio goes
-  fastify.delete<{ Params: { id: string } }>('/learn/sources/:id', { onRequest: fastify.requireUser, schema: { params: idParams } }, async (request, reply) => {
-    const [source] = await sql<{ audioFile: string | null }[]>`
+  fastify.delete<{ Params: { id: string } }>(
+    '/learn/sources/:id',
+    { config: { authorize: captureOnSet }, schema: { params: idParams } },
+    async (request, reply) => {
+      const [source] = await sql<{ audioFile: string | null }[]>`
         DELETE FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)}
         RETURNING audio_file AS "audioFile"
       `;
-    if (!source) return reply.notFound('No such source');
-    if (source.audioFile) await deleteSourceFile(source.audioFile).catch(error => request.log.warn({ err: error }, 'Source audio not deleted'));
-    return reply.code(204).send();
-  });
+      if (!source) return reply.notFound('No such source');
+      if (source.audioFile) await deleteSourceFile(source.audioFile).catch(error => request.log.warn({ err: error }, 'Source audio not deleted'));
+      return reply.code(204).send();
+    },
+  );
 
   // Done with a recording (ADR 0008): its sound goes to save space, the rest
   // stays with its cards. Doing it twice changes nothing.
   fastify.post<{ Params: { id: string } }>(
     '/learn/sources/:id/done',
-    { onRequest: fastify.requireUser, schema: { params: idParams, response: { 200: sourceSchema } } },
+    { config: { authorize: captureOnSet }, schema: { params: idParams, response: { 200: sourceSchema } } },
     async (request, reply) => {
       const [source] = await sql<(LearnSourceDto & { previousFile: string | null })[]>`
         UPDATE learn_sources SET audio_file = NULL, done_at = coalesce(done_at, now())
@@ -270,7 +285,7 @@ export default async function (fastify: FastifyInstance) {
 
   fastify.get<{ Params: { id: string } }>(
     '/learn/sources/:id/audio',
-    { onRequest: fastify.requireUser, schema: { params: idParams } },
+    { config: { authorize: captureOnSet }, schema: { params: idParams } },
     async (request, reply) => {
       const [source] = await sql<{ audioFile: string | null }[]>`
       SELECT audio_file AS "audioFile" FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)}
@@ -283,14 +298,14 @@ export default async function (fastify: FastifyInstance) {
 
   // ---- Cards ---------------------------------------------------------------
 
-  fastify.get('/learn/cards', { onRequest: fastify.requireUser, schema: { response: { 200: { type: 'array', items: cardSchema } } } }, async request => {
+  fastify.get('/learn/cards', { config: { authorize: captureOnSet }, schema: { response: { 200: { type: 'array', items: cardSchema } } } }, async request => {
     return sql<LearnCardDto[]>`SELECT ${cardColumns} FROM learn_cards WHERE user_id = ${userId(request)} ORDER BY created_at`;
   });
 
   fastify.post<{ Body: NewLearnCard }>(
     '/learn/cards',
     {
-      onRequest: fastify.requireUser,
+      config: { authorize: captureOnSet },
       schema: {
         body: {
           type: 'object',
@@ -374,7 +389,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string }; Body: LearnCardPatch }>(
     '/learn/cards/:id',
     {
-      onRequest: fastify.requireUser,
+      config: { authorize: captureOnSet },
       schema: {
         params: idParams,
         body: {
@@ -460,20 +475,25 @@ export default async function (fastify: FastifyInstance) {
     },
   );
 
-  fastify.delete<{ Params: { id: string } }>('/learn/cards/:id', { onRequest: fastify.requireUser, schema: { params: idParams } }, async (request, reply) => {
-    const [card] = await sql<{ clip: string }[]>`
+  fastify.delete<{ Params: { id: string } }>(
+    '/learn/cards/:id',
+    { config: { authorize: captureOnSet }, schema: { params: idParams } },
+    async (request, reply) => {
+      const [card] = await sql<{ clip: string }[]>`
       DELETE FROM learn_cards WHERE id = ${request.params.id} AND user_id = ${userId(request)} RETURNING clip_file AS clip
     `;
-    if (!card) return reply.notFound('No such card');
-    await deleteClipFile(card.clip).catch(error => request.log.warn({ err: error }, 'Clip not deleted'));
-    return reply.code(204).send();
-  });
+      if (!card) return reply.notFound('No such card');
+      await deleteClipFile(card.clip).catch(error => request.log.warn({ err: error }, 'Clip not deleted'));
+      return reply.code(204).send();
+    },
+  );
 
   // By file name rather than card id: the name changes with every re-cut, so
   // the URL does too, and browsers may keep a clip for good
   fastify.get<{ Params: { name: string } }>(
     '/learn/clips/:name',
     {
+      config: { public: true },
       onRequest: requireReader,
       schema: { params: { type: 'object', required: ['name'], properties: { name: audioNameSchema } } },
     },
@@ -494,7 +514,7 @@ export default async function (fastify: FastifyInstance) {
   // limit, the user learns as much as they like (ADR 0009)
   fastify.get<{ Querystring: { labels?: string } }>(
     '/learn/review-queue',
-    { onRequest: fastify.requireUser, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
+    { config: { authorize: learnOnSet }, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
     async request => {
       const user = userId(request);
       const labels = labelFilter(request.query.labels);
@@ -513,7 +533,7 @@ export default async function (fastify: FastifyInstance) {
   // Practice whether due or not; the app does not send these ratings (ADR 0009)
   fastify.get<{ Querystring: { labels?: string } }>(
     '/learn/practice',
-    { onRequest: fastify.requireUser, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
+    { config: { authorize: learnOnSet }, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
     async request => {
       const labels = labelFilter(request.query.labels);
       const rows = await sql<(LearnCardDto & FsrsState)[]>`
@@ -530,7 +550,7 @@ export default async function (fastify: FastifyInstance) {
   // like a practice round (ADR 0009), and no round limit
   fastify.get<{ Querystring: { labels?: string } }>(
     '/learn/browse',
-    { onRequest: requireReader, schema: { querystring: labelFilterQuerySchema, response: { 200: browseSchema } } },
+    { config: { public: true }, onRequest: requireReader, schema: { querystring: labelFilterQuerySchema, response: { 200: browseSchema } } },
     async request => {
       const labels = labelFilter(request.query.labels);
       const cards = await sql<LearnCardDto[]>`
@@ -545,7 +565,7 @@ export default async function (fastify: FastifyInstance) {
   // Every card in the order of its word, to look through what is there
   // already; the recording's title comes along so the list can show and
   // search it without loading the recordings too
-  fastify.get('/learn/words', { onRequest: fastify.requireUser, schema: { response: { 200: wordsSchema } } }, async request => {
+  fastify.get('/learn/words', { config: { authorize: learnOnSet }, schema: { response: { 200: wordsSchema } } }, async request => {
     const words = await sql<LearnWordDto[]>`
       SELECT card.*, source.title AS "sourceTitle"
       FROM (SELECT ${cardColumns} FROM learn_cards WHERE user_id = ${userId(request)}) AS card
@@ -559,7 +579,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: LearnReviewRequest }>(
     '/learn/cards/:id/review',
     {
-      onRequest: fastify.requireUser,
+      config: { authorize: learnOnSet },
       schema: {
         params: idParams,
         body: {
@@ -599,14 +619,18 @@ export default async function (fastify: FastifyInstance) {
 
   // Labels (ADR 0009). The app has one user: labels are everyone's who may log
   // in, and visitors see them to filter the shared cards
-  fastify.get('/learn/labels', { onRequest: requireReader, schema: { response: { 200: { type: 'array', items: labelSchema } } } }, async () => {
-    return sql<LearnLabelDto[]>`SELECT ${labelColumns} FROM learn_labels ORDER BY lower(name)`;
-  });
+  fastify.get(
+    '/learn/labels',
+    { config: { public: true }, onRequest: requireReader, schema: { response: { 200: { type: 'array', items: labelSchema } } } },
+    async () => {
+      return sql<LearnLabelDto[]>`SELECT ${labelColumns} FROM learn_labels ORDER BY lower(name)`;
+    },
+  );
 
   fastify.post<{ Body: LearnLabelInput }>(
     '/learn/labels',
     {
-      onRequest: fastify.requireUser,
+      config: { authorize: manageLabels },
       schema: {
         body: {
           type: 'object',
@@ -634,7 +658,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: number }; Body: Partial<LearnLabelInput> }>(
     '/learn/labels/:id',
     {
-      onRequest: fastify.requireUser,
+      config: { authorize: manageLabels },
       schema: {
         params: labelIdParams,
         body: {
@@ -664,7 +688,7 @@ export default async function (fastify: FastifyInstance) {
   // The cards lose the label; they stay
   fastify.delete<{ Params: { id: number } }>(
     '/learn/labels/:id',
-    { onRequest: fastify.requireUser, schema: { params: labelIdParams } },
+    { config: { authorize: manageLabels }, schema: { params: labelIdParams } },
     async (request, reply) => {
       const deleted = await sql`DELETE FROM learn_labels WHERE id = ${request.params.id}`;
       return deleted.count === 0 ? reply.notFound('No such label') : reply.code(204).send();
@@ -678,7 +702,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string }; Body: LearnSourceCardLabelsRequest }>(
     '/learn/sources/:id/card-labels',
     {
-      onRequest: fastify.requireUser,
+      config: { authorize: captureOnSet },
       schema: {
         params: idParams,
         body: {

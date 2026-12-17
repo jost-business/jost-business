@@ -16,6 +16,7 @@
     "baseUrl": ".",
     "paths": {
       "@jost/shared": ["libs/shared/src/index.ts"],
+      "@jost/shared/testing": ["libs/shared/src/testing/index.ts"],
       "@jost/models": ["libs/models/src/index.ts"],
       "@jost/learn/capture": ["libs/learn/capture/src/index.ts"],
       "@jost/learn/review": ["libs/learn/review/src/index.ts"],

@@ -21,6 +21,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.get(
     '/auth/session',
     {
+      config: { public: true },
       schema: { response: { 200: sessionSchema } },
     },
     async (request, reply): Promise<SessionDto> => {
@@ -33,6 +34,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.post(
     '/auth/logout',
     {
+      config: { public: true },
       preHandler: fastify.requireSameOrigin,
     },
     async (request, reply) => {

@@ -21,8 +21,6 @@ declare module 'fastify' {
     user: UserDto | null;
   }
   interface FastifyInstance {
-    /** preHandler for routes that need a login: 401 without one, 403 for cross-site requests. */
-    requireUser: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
     /** preHandler that rejects requests the browser marks as coming from another site. */
     requireSameOrigin: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
     startSession: (reply: FastifyReply, userId: string) => Promise<void>;
@@ -87,12 +85,6 @@ export default fp(
       if (origin && !isOwnOrigin(origin, request.headers.host)) {
         return reply.forbidden('Cross-site requests are not allowed');
       }
-    });
-
-    fastify.decorate('requireUser', async (request: FastifyRequest, reply: FastifyReply) => {
-      await fastify.requireSameOrigin(request, reply);
-      if (reply.sent) return;
-      if (!request.user) return reply.unauthorized('Login required');
     });
 
     fastify.decorate('startSession', async (reply: FastifyReply, userId: string) => {

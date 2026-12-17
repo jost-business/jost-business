@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import postgres from 'postgres';
 import type { NewTripRequest, TripDto, TripIdAvailability, TripInput } from '@jost/models';
 import { idSchema, TRIP_COLUMNS, tripSchema } from '../trips/trip-schema';
+import { authorize, authorizeOnSite } from '../plugins/authz';
 
 const tripInputProperties = {
   destination: { type: 'string', minLength: 2, maxLength: 120 },
@@ -16,6 +17,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.get(
     '/trips',
     {
+      config: { public: true },
       schema: {
         response: { 200: { type: 'array', items: tripSchema } },
       },
@@ -30,6 +32,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.get<{ Querystring: { id: string } }>(
     '/trips/availability',
     {
+      config: { public: true },
       schema: {
         querystring: {
           type: 'object',
@@ -50,6 +53,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string } }>(
     '/trips/:id',
     {
+      config: { public: true },
       schema: {
         params: { type: 'object', required: ['id'], properties: { id: idSchema } },
         response: { 200: tripSchema },
@@ -64,7 +68,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.post<{ Body: NewTripRequest }>(
     '/trips',
     {
-      preHandler: fastify.requireUser,
+      config: { authorize: authorizeOnSite('can_create_trip') },
       schema: {
         body: {
           type: 'object',
@@ -96,7 +100,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.put<{ Params: { id: string }; Body: TripInput }>(
     '/trips/:id',
     {
-      preHandler: fastify.requireUser,
+      config: { authorize: authorize('trip', 'can_edit', { param: 'id' }) },
       schema: {
         params: { type: 'object', required: ['id'], properties: { id: idSchema } },
         body: {

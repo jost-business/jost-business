@@ -29,7 +29,7 @@ interface Album {
  * Which trip is selected comes in as an input and changes go out as an
  * output: the page around it keeps the selection in the URL.
  *
- * With `editable` (a logged-in user) a selected trip also takes new photos
+ * With `editable` (the account may edit the trip) a selected trip also takes new photos
  * and offers to delete its photos.
  */
 @Component({

@@ -1,0 +1,167 @@
+import type { Fragment, Sql } from 'postgres';
+import { AUTHZ_ACTIONS, type ResourceType, SITE } from '@jost/models';
+
+/**
+ * How a relation or permission is derived, as OpenFGA's modelling language
+ * writes it (ADR 0012):
+ *
+ * - `{ direct: true }`: `define admin: [user]`, read from the relation's
+ *   source table.
+ * - `{ computed: 'admin' }`: `define can_create_trip: admin`.
+ * - `{ from: 'parent', relation: 'admin' }`: `define can_edit: admin from parent`.
+ * - `{ anyOf: [...] }`: `define can_view: learner or editor`.
+ * - `{ everyone: true }`: `define can_view: [user:*]`.
+ * - `{ condition: 'route_map_absent', of: ... }`: `... with route_map_absent`,
+ *   the attribute part (ABAC). The condition reads the resource's own
+ *   attributes from the database: the PDP looks facts up itself instead of
+ *   trusting what the caller says about the resource.
+ */
+export type Rewrite =
+  | { direct: true }
+  | { computed: string }
+  | { from: string; relation: string }
+  | { anyOf: readonly Rewrite[] }
+  | { everyone: true }
+  | { condition: string; of: Rewrite };
+
+/**
+ * One type of the model. Relations are not copied into a tuple table: each
+ * one says where its facts live in the domain tables, so there is one truth
+ * and the foreign keys keep it consistent.
+ *
+ * Every function gets the object's id as a SQL expression (a parameter for a
+ * single decision, a column for a list) and returns a boolean SQL expression.
+ */
+export interface TypeModel {
+  /** Whether an object with this id exists. A decision on one that does not is always no. */
+  exists(object: Fragment): Fragment;
+  relations: Record<string, Rewrite>;
+  /** Where the facts of `{ direct: true }` relations live. */
+  sources?: Record<string, (object: Fragment, subject: string) => Fragment>;
+  /** Relations to another object (tuplesets): its type and its id as SQL. */
+  parents?: Record<string, { type: ResourceType; id(object: Fragment): Fragment }>;
+  conditions?: Record<string, (object: Fragment) => Fragment>;
+}
+
+export type AuthzModel = Record<ResourceType, TypeModel>;
+
+/** The apps a menu entry and a route guard can ask about. */
+export const APPS = ['playground', 'admin'] as const;
+
+/** Languages with a card set. Becomes the language catalog in step 2. */
+export const SETS = ['darija'] as const;
+
+/**
+ * The site's authorization model (ADR 0012). In OpenFGA's DSL:
+ *
+ *   type site
+ *     relations
+ *       define admin: [user]
+ *       define can_view: [user:*]
+ *       define can_create_trip: admin
+ *       define can_create_account: admin
+ *       define can_manage_labels: admin
+ *   type app
+ *     relations
+ *       define parent: [site]
+ *       define can_view: admin from parent
+ *   type trip
+ *     relations
+ *       define parent: [site]
+ *       define can_view: [user:*]
+ *       define can_edit: admin from parent
+ *       define can_add_route_map: can_edit with route_map_absent
+ *       define can_replace_route_map: can_edit with route_map_present
+ *   type set
+ *     relations
+ *       define parent: [site]
+ *       define editor: admin from parent
+ *       define can_view: editor
+ *       define can_capture: editor
+ */
+export function createModel(sql: Sql): AuthzModel {
+  const site = { type: 'site', id: () => sql`${SITE.id}::text` } as const;
+  const adminOfSite: Rewrite = { from: 'parent', relation: 'admin' };
+
+  return {
+    site: {
+      exists: object => sql`${object}::text = ${SITE.id}`,
+      relations: {
+        admin: { direct: true },
+        can_view: { everyone: true },
+        can_create_trip: { computed: 'admin' },
+        can_create_account: { computed: 'admin' },
+        can_manage_labels: { computed: 'admin' },
+      },
+      sources: {
+        admin: (object, subject) =>
+          sql`(${object}::text = ${SITE.id} AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ${subject}::uuid AND role = 'admin'))`,
+      },
+    },
+    app: {
+      exists: object => sql`${object}::text = ANY(${APPS as unknown as string[]}::text[])`,
+      relations: { can_view: adminOfSite },
+      parents: { parent: site },
+    },
+    trip: {
+      exists: object => sql`EXISTS (SELECT 1 FROM trips WHERE id = ${object}::text)`,
+      relations: {
+        can_view: { everyone: true },
+        can_edit: adminOfSite,
+        can_add_route_map: { condition: 'route_map_absent', of: { computed: 'can_edit' } },
+        can_replace_route_map: { condition: 'route_map_present', of: { computed: 'can_edit' } },
+      },
+      parents: { parent: site },
+      conditions: {
+        route_map_absent: object => sql`EXISTS (SELECT 1 FROM trips WHERE id = ${object}::text AND route_map IS NULL)`,
+        route_map_present: object => sql`EXISTS (SELECT 1 FROM trips WHERE id = ${object}::text AND route_map IS NOT NULL)`,
+      },
+    },
+    set: {
+      exists: object => sql`${object}::text = ANY(${SETS as unknown as string[]}::text[])`,
+      relations: {
+        editor: adminOfSite,
+        can_view: { computed: 'editor' },
+        can_capture: { computed: 'editor' },
+      },
+      parents: { parent: site },
+    },
+  };
+}
+
+/**
+ * Whether the model is complete: every action of the catalog is defined, and
+ * every relation it refers to exists. Run at startup and in the tests, so a
+ * typo fails before the first request does.
+ */
+export function modelProblems(model: AuthzModel): string[] {
+  const problems: string[] = [];
+  for (const [type, actions] of Object.entries(AUTHZ_ACTIONS) as [ResourceType, readonly string[]][]) {
+    for (const action of actions) {
+      if (!model[type].relations[action]) problems.push(`${type}#${action} is in the catalog but not in the model`);
+    }
+  }
+  for (const [type, definition] of Object.entries(model) as [ResourceType, TypeModel][]) {
+    for (const [relation, rewrite] of Object.entries(definition.relations)) {
+      problems.push(...rewriteProblems(model, type, relation, rewrite));
+    }
+  }
+  return problems;
+}
+
+function rewriteProblems(model: AuthzModel, type: ResourceType, relation: string, rewrite: Rewrite): string[] {
+  const where = `${type}#${relation}`;
+  if ('direct' in rewrite) return model[type].sources?.[relation] ? [] : [`${where} is direct but has no source`];
+  if ('computed' in rewrite) return model[type].relations[rewrite.computed] ? [] : [`${where} refers to ${type}#${rewrite.computed}, which does not exist`];
+  if ('from' in rewrite) {
+    const parent = model[type].parents?.[rewrite.from];
+    if (!parent) return [`${where} goes through ${rewrite.from}, which ${type} does not have`];
+    return model[parent.type].relations[rewrite.relation] ? [] : [`${where} refers to ${parent.type}#${rewrite.relation}, which does not exist`];
+  }
+  if ('anyOf' in rewrite) return rewrite.anyOf.flatMap(part => rewriteProblems(model, type, relation, part));
+  if ('condition' in rewrite) {
+    const own = model[type].conditions?.[rewrite.condition] ? [] : [`${where} uses the condition ${rewrite.condition}, which ${type} does not have`];
+    return [...own, ...rewriteProblems(model, type, relation, rewrite.of)];
+  }
+  return [];
+}
