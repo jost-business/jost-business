@@ -376,6 +376,34 @@ nslookup jost.business
 - Verify containers are on same Docker network
 - Check container names in nginx.conf upstream definitions
 
+### A service worker hangs
+
+learn is a PWA: an Angular service worker answers every request in
+`/learn/`. A browser that crashed or was killed during an update can leave it
+stuck: the tab loads forever, only learn is affected (the other apps have no
+worker).
+
+**Stuck "activating"** (DevTools → Application → Service workers shows it
+activating, a newer version "waiting to activate"): only the browser can
+help, nothing the server sends gets past a worker that never finishes
+activating. DevTools → Unregister, then delete the `ngsw:/learn/` entries
+under Cache storage, or "Clear site data" (also logs out). On a phone: clear
+the site's data in the browser settings.
+
+**Active but broken for many visitors** (wrong files, requests that never
+answer): serve the kill switch in place of the worker. Browsers fetch it at
+their next update check; it deletes learn's caches, unregisters itself, and
+learn loads from the network again.
+
+```bash
+docker compose cp tools/service-worker-off/ngsw-worker.js learn:/app/dist/ngsw-worker.js
+```
+
+The copy lasts until the container is rebuilt: the next
+`docker compose up -d --build` brings the normal worker back, which installs
+afresh. The playground ships this file in its build for good (it stopped
+being a PWA), so old installations of it remove themselves.
+
 ### Rebuild and restart everything
 
 ```bash

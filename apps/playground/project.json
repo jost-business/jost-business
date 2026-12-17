@@ -9,6 +9,7 @@
     "build": {
       "executor": "@angular/build:application",
       "outputs": ["{options.outputPath}"],
+      "inputs": ["production", "^production", "{workspaceRoot}/tools/service-worker-off/ngsw-worker.js"],
       "defaultConfiguration": "production",
       "options": {
         "outputPath": {
@@ -27,8 +28,9 @@
           },
           "apps/playground/src/assets",
           {
-            "glob": "**/*",
-            "input": "apps/playground/public"
+            "glob": "ngsw-worker.js",
+            "input": "tools/service-worker-off",
+            "output": "/"
           },
           {
             "glob": "**/*",
@@ -51,7 +53,6 @@
         },
         "production": {
           "index": "apps/playground/src/index.production.html",
-          "serviceWorker": "apps/playground/ngsw-config.json",
           "budgets": [
             {
               "type": "initial",

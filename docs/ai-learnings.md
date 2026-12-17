@@ -314,3 +314,10 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   Aufgefallen ist es nur, weil Claude das Ergebnis im Browser ansah statt
   dem grünen Build zu glauben. Bei geteilter Konfiguration nachfragen, ob
   der Graph die Verbindung kennt. (2026-12-17)
+- **Frisches Review findet, was der eigene Test bestätigt hat.** Claude
+  testete einen „Kill Switch“ für Service Worker erfolgreich – aber nur mit
+  den Daten der einen App. Das Review mit frischem Kontext erkannte, dass der
+  Cache pro Website gilt und der Schalter auch fremde Apps geleert hätte, und
+  dass er im eigentlichen Fehlerfall gar nicht greift. Tests prüfen die
+  Annahmen, die man schon hat; ein zweiter Blick prüft die Annahmen selbst.
+  (2026-12-17)
