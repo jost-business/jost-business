@@ -11,7 +11,7 @@
   margin: 0;
   font-size: 32px;
   font-weight: 500;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
 }
 
 // Wraps onto more lines when there are many trips, so every one stays visible
@@ -26,7 +26,7 @@
   border: 1px solid var(--jost-color-border);
   border-radius: 999px;
   background: transparent;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -35,17 +35,17 @@
     color 150ms ease;
 
   &:hover {
-    border-color: var(--jost-color-coral);
+    border-color: var(--jost-color-primary);
   }
 
   &.active {
-    border-color: var(--jost-color-coral);
-    background: var(--jost-color-coral);
-    color: #fff;
+    border-color: var(--jost-color-primary);
+    background: var(--jost-color-primary);
+    color: var(--jost-color-on-primary);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-coral);
+    outline: 2px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
@@ -55,7 +55,7 @@
   align-items: center;
   gap: 1rem;
   margin: 0;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
 
   p {
     margin: 0;
@@ -64,10 +64,10 @@
 
 .retry-button {
   padding: 0.4rem 0.9rem;
-  border: 1px solid var(--jost-color-coral);
-  border-radius: 6px;
+  border: 1px solid var(--jost-color-primary);
+  border-radius: var(--jost-radius-md);
   background: transparent;
-  color: var(--jost-color-coral);
+  color: var(--jost-color-primary);
   font: inherit;
   cursor: pointer;
 }
@@ -80,10 +80,10 @@
   gap: 0.75rem;
   min-height: 64px;
   padding: 0.85rem 1rem;
-  border: 2px dashed color-mix(in srgb, var(--jost-color-petrol) 30%, transparent);
+  border: 2px dashed var(--jost-color-border-strong);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--jost-color-mint) 22%, transparent);
-  color: var(--jost-color-ink);
+  background: color-mix(in srgb, var(--jost-color-surface-muted) 60%, transparent);
+  color: var(--jost-color-text);
   text-align: center;
   cursor: pointer;
   transition:
@@ -99,8 +99,8 @@
     height: 32px;
     place-items: center;
     border-radius: 50%;
-    background: var(--jost-color-petrol);
-    color: #fff;
+    background: var(--jost-color-primary);
+    color: var(--jost-color-on-primary);
     font-size: 22px;
     line-height: 1;
   }
@@ -108,8 +108,8 @@
   &:hover,
   &:focus-within,
   &.dragging {
-    border-color: var(--jost-color-coral);
-    background: rgba(255, 118, 95, 0.06);
+    border-color: var(--jost-color-primary);
+    background: var(--jost-color-accent-soft);
   }
 
   &.busy {
@@ -129,13 +129,13 @@
   margin: 0;
   padding: 0.6rem 0.9rem;
   border-radius: 6px;
-  background: #fdecea;
-  color: #8e2a1f;
+  background: var(--jost-color-danger-soft);
+  color: var(--jost-color-danger);
 }
 
 .hint {
   margin: 0;
-  color: #5b6b6d;
+  color: var(--jost-color-text-soft);
   font-size: 0.9rem;
 }
 
@@ -149,7 +149,7 @@
 
 .trip-photos-title {
   margin: 0 0 -0.6rem;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   font-size: 1.4rem;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -179,14 +179,14 @@
   padding: 6px 14px;
   border: 1px solid var(--jost-color-border);
   border-radius: 6px;
-  background: #fff;
-  color: var(--jost-color-ink);
+  background: var(--jost-color-surface);
+  color: var(--jost-color-text);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    border-color: var(--jost-color-coral);
+    border-color: var(--jost-color-primary);
   }
 
   &:disabled {
@@ -195,13 +195,13 @@
   }
 
   &.primary {
-    border-color: var(--jost-color-coral);
-    background: var(--jost-color-coral);
-    color: #fff;
+    border-color: var(--jost-color-primary);
+    background: var(--jost-color-primary);
+    color: var(--jost-color-on-primary);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-coral);
+    outline: 2px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
@@ -217,8 +217,8 @@
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   border: 1px solid var(--jost-color-border);
   border-radius: 10px 10px 0 0;
-  background: #fff;
-  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.12);
+  background: var(--jost-color-surface);
+  box-shadow: 0 -6px 20px color-mix(in srgb, var(--jost-color-scrim) 12%, transparent);
 }
 
 .label-bar-row {
@@ -245,7 +245,7 @@
   font-size: 16px; // below 16px iOS zooms into the field
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-coral);
+    outline: 2px solid var(--jost-color-focus);
     outline-offset: 1px;
   }
 }
@@ -257,19 +257,19 @@
   padding: 4px 10px;
   border: 1px solid var(--jost-color-border);
   border-radius: 999px;
-  background: #f4f6f6;
-  color: var(--jost-color-ink);
+  background: var(--jost-color-surface-muted);
+  color: var(--jost-color-text);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    border-color: #c0392b;
-    color: #c0392b;
+    border-color: var(--jost-color-danger);
+    color: var(--jost-color-danger);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-coral);
+    outline: 2px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
@@ -297,9 +297,9 @@
 
 // A label chip while it is dragged: lifted, under the pointer
 .filter-button.cdk-drag-preview {
-  border-color: var(--jost-color-coral);
-  background: #fff;
-  box-shadow: 0 10px 24px rgba(16, 42, 46, 0.25);
+  border-color: var(--jost-color-primary);
+  background: var(--jost-color-surface);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--jost-color-scrim) 25%, transparent);
   cursor: grabbing;
   rotate: -3deg;
 }
@@ -307,7 +307,7 @@
 // Where the dragged label will land
 .filter-button.cdk-drag-placeholder {
   border-style: dashed;
-  border-color: var(--jost-color-coral);
+  border-color: var(--jost-color-primary);
   opacity: 0.5;
 }
 
@@ -326,7 +326,7 @@
   position: relative;
 
   &:focus-within {
-    outline: 2px solid var(--jost-color-coral);
+    outline: 2px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 

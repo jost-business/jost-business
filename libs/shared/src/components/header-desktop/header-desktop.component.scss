@@ -1,8 +1,8 @@
 :host {
   // The green and gold of the logo, so it sits on the band without an edge
-  --header-bg: var(--jost-color-forest);
-  --header-gold: var(--jost-color-gold);
-  --header-ivory: var(--jost-color-ivory);
+  --header-bg: var(--jost-color-surface-dark);
+  --header-gold: var(--jost-color-accent-on-dark);
+  --header-ivory: var(--jost-color-text-on-dark);
   display: block;
 }
 
@@ -126,7 +126,7 @@
   border: 1px solid color-mix(in srgb, var(--header-gold) 30%, transparent);
   border-radius: 12px;
   background: var(--header-bg);
-  box-shadow: 0 18px 40px rgba(10, 18, 15, 0.35);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--jost-color-surface-dark) 35%, transparent);
 }
 
 .dropdown-menu::before {

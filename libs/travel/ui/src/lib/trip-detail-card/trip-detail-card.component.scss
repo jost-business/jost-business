@@ -1,4 +1,4 @@
-// A banner for the trip: its first photo behind a petrol gradient, the name in
+// A banner for the trip: its first photo behind a forest gradient, the name in
 // big letters and the facts as frosted chips. Without photos the gradient alone.
 .hero {
   position: relative;
@@ -8,10 +8,10 @@
   overflow: hidden;
   border-radius: 20px;
   background:
-    radial-gradient(circle at 85% 15%, rgba(255, 118, 95, 0.35), transparent 40%),
-    linear-gradient(135deg, var(--jost-color-petrol, #17464a), var(--jost-color-petrol-deep, #102a2e));
-  box-shadow: 0 18px 40px -18px rgba(16, 42, 46, 0.55);
-  color: #fff;
+    radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--jost-color-accent-on-dark) 18%, transparent), transparent 40%),
+    linear-gradient(135deg, var(--jost-color-surface-dark-raised), var(--jost-color-surface-dark));
+  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--jost-color-scrim) 55%, transparent);
+  color: var(--jost-color-text-on-dark);
   isolation: isolate;
 
   &.has-cover {
@@ -25,8 +25,13 @@
     inset: 0;
     z-index: -1;
     background:
-      linear-gradient(to top, rgba(16, 42, 46, 0.92), rgba(16, 42, 46, 0.35) 55%, rgba(16, 42, 46, 0.1)),
-      linear-gradient(to right, rgba(16, 42, 46, 0.55), transparent 70%);
+      linear-gradient(
+        to top,
+        color-mix(in srgb, var(--jost-color-scrim) 92%, transparent),
+        color-mix(in srgb, var(--jost-color-scrim) 35%, transparent) 55%,
+        color-mix(in srgb, var(--jost-color-scrim) 10%, transparent)
+      ),
+      linear-gradient(to right, color-mix(in srgb, var(--jost-color-scrim) 55%, transparent), transparent 70%);
   }
 }
 
@@ -63,7 +68,7 @@
 
 .hero-kicker {
   margin: 0;
-  color: var(--jost-color-mint, #b8f2dc);
+  color: var(--jost-color-accent-on-dark);
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -76,7 +81,7 @@
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 2px 18px color-mix(in srgb, var(--jost-color-scrim) 35%, transparent);
 }
 
 .hero-facts {
@@ -91,9 +96,9 @@
 // Frosted glass chips
 .hero-fact {
   padding: 0.3rem 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid color-mix(in srgb, var(--jost-color-on-image) 25%, transparent);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, var(--jost-color-on-image) 14%, transparent);
   backdrop-filter: blur(10px);
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;

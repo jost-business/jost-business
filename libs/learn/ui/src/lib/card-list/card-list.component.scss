@@ -1,5 +1,5 @@
 .empty {
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }
 
 .list {
@@ -17,11 +17,11 @@
   align-items: center;
   padding: var(--jost-space-3);
   border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-white);
+  background: var(--jost-color-surface);
   box-shadow: var(--jost-shadow-card);
 
   &.editing {
-    outline: 2px solid var(--jost-color-coral);
+    outline: 2px solid var(--jost-color-focus);
   }
 }
 
@@ -37,7 +37,7 @@
 
 .back,
 .range {
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }
 
 .range {
@@ -50,7 +50,7 @@
   height: 2.75rem;
   padding: 0;
   border-radius: 50%;
-  color: var(--jost-color-petrol);
+  color: var(--jost-color-primary);
 }
 
 .actions {
@@ -64,7 +64,7 @@ button {
   border: 1px solid var(--jost-color-border);
   border-radius: var(--jost-radius-md);
   font: inherit;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   background: transparent;
   cursor: pointer;
 
@@ -74,14 +74,14 @@ button {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-petrol);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
 
 .danger {
-  border-color: #c0392b;
-  color: #c0392b;
+  border-color: var(--jost-color-danger);
+  color: var(--jost-color-danger);
 }
 
 dialog {
@@ -92,7 +92,7 @@ dialog {
   box-shadow: var(--jost-shadow-card);
 
   &::backdrop {
-    background: rgba(16, 42, 46, 0.4);
+    background: var(--jost-color-backdrop);
   }
 
   h2 {

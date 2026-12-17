@@ -30,7 +30,7 @@ h3 {
   font-size: 1rem;
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-petrol);
+    outline: 2px solid var(--jost-color-focus);
     outline-offset: 4px;
   }
 }
@@ -46,7 +46,7 @@ button {
   border: 1px solid var(--jost-color-border);
   border-radius: var(--jost-radius-md);
   font: inherit;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   background: transparent;
   cursor: pointer;
 
@@ -56,14 +56,14 @@ button {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-petrol);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
 
 .danger {
-  border-color: #c0392b;
-  color: #c0392b;
+  border-color: var(--jost-color-danger);
+  color: var(--jost-color-danger);
 }
 
 dialog {
@@ -74,7 +74,7 @@ dialog {
   box-shadow: var(--jost-shadow-card);
 
   &::backdrop {
-    background: rgba(16, 42, 46, 0.4);
+    background: var(--jost-color-backdrop);
   }
 
   h2 {

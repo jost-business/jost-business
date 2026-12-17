@@ -4,7 +4,7 @@
 }
 
 .empty {
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }
 
 .list {
@@ -22,7 +22,7 @@
   justify-content: space-between;
   padding: var(--jost-space-4);
   border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-white);
+  background: var(--jost-color-surface);
   box-shadow: var(--jost-shadow-card);
 
   > jost-source-details-form {
@@ -37,7 +37,7 @@ h3 {
 
 .facts {
   margin: var(--jost-space-1) 0;
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
   font-size: 0.9rem;
 }
 
@@ -51,13 +51,13 @@ h3 {
 }
 
 .primary {
-  border-color: var(--jost-color-petrol);
-  color: var(--jost-color-white);
-  background: var(--jost-color-petrol);
+  border-color: var(--jost-color-primary);
+  color: var(--jost-color-on-primary);
+  background: var(--jost-color-primary);
 }
 
 .reel {
-  color: var(--jost-color-petrol);
+  color: var(--jost-color-primary);
 }
 
 .actions {
@@ -71,7 +71,7 @@ button {
   border: 1px solid var(--jost-color-border);
   border-radius: var(--jost-radius-md);
   font: inherit;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   background: transparent;
   cursor: pointer;
 
@@ -81,7 +81,7 @@ button {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-petrol);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
@@ -89,20 +89,20 @@ button {
 .mark {
   padding: var(--jost-space-2) var(--jost-space-3);
   border-radius: var(--jost-radius-md);
-  color: var(--jost-color-white);
-  background: var(--jost-color-petrol);
+  color: var(--jost-color-on-primary);
+  background: var(--jost-color-primary);
   font-weight: 500;
   text-decoration: none;
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-petrol);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
 
 .danger {
-  border-color: #c0392b;
-  color: #c0392b;
+  border-color: var(--jost-color-danger);
+  color: var(--jost-color-danger);
 }
 
 dialog {
@@ -113,7 +113,7 @@ dialog {
   box-shadow: var(--jost-shadow-card);
 
   &::backdrop {
-    background: rgba(16, 42, 46, 0.4);
+    background: var(--jost-color-backdrop);
   }
 
   h2 {
@@ -123,7 +123,7 @@ dialog {
 
   .hint {
     margin: 0 0 var(--jost-space-3);
-    color: var(--jost-color-ink-soft);
+    color: var(--jost-color-text-soft);
     font-size: 0.9rem;
   }
 

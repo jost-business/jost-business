@@ -6,12 +6,12 @@
   justify-content: space-between;
   padding: var(--jost-space-3) var(--jost-space-4);
   border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-petrol-deep);
+  background: var(--jost-color-surface-dark);
   box-shadow: var(--jost-shadow-card);
-  color: var(--jost-color-white);
+  color: var(--jost-color-text-on-dark);
 
   &.broken {
-    border-left: 4px solid var(--jost-color-coral);
+    border-left: 4px solid var(--jost-color-danger);
   }
 
   p {
@@ -33,19 +33,19 @@ button {
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-coral);
+    outline: 2px solid var(--jost-color-focus-on-dark);
     outline-offset: 2px;
   }
 }
 
 .primary {
   border: 0;
-  background: var(--jost-color-mint);
-  color: var(--jost-color-ink);
+  background: var(--jost-color-accent-on-dark);
+  color: var(--jost-color-surface-dark);
 }
 
 .secondary {
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--jost-color-border-on-dark);
   background: transparent;
-  color: var(--jost-color-white);
+  color: var(--jost-color-text-on-dark);
 }

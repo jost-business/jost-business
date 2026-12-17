@@ -10,7 +10,7 @@
   padding: 0;
   font-size: 32px;
   font-weight: 500;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
 }
 
 .region-card {
@@ -60,43 +60,43 @@
 }
 
 .table-header {
-  background-color: var(--jost-color-surface-deep);
+  background-color: var(--jost-color-surface-muted);
   font-weight: 600;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   padding: 12px;
   text-align: left;
-  border-bottom: 2px solid var(--jost-color-coral);
+  border-bottom: 2px solid var(--jost-color-accent-line);
 }
 
 .header-row {
-  background-color: var(--jost-color-surface-deep);
+  background-color: var(--jost-color-surface-muted);
 }
 
 .data-row {
   transition: background-color 0.2s ease;
 
   &:nth-child(even) {
-    background-color: rgba(255, 255, 255, 0.5);
+    background-color: color-mix(in srgb, var(--jost-color-surface-muted) 40%, var(--jost-color-surface));
   }
 
   &:hover {
-    background-color: rgba(184, 242, 220, 0.2);
+    background-color: var(--jost-color-accent-soft);
   }
 
   &.note {
-    color: #999;
+    color: var(--jost-color-text-soft);
   }
 }
 
 .table-cell {
   padding: 10px 12px;
-  border-bottom: 1px solid #eee;
-  color: #444;
+  border-bottom: 1px solid var(--jost-color-border);
+  color: var(--jost-color-text);
 }
 
 .note-text {
   font-size: 12px;
-  color: #999;
+  color: var(--jost-color-text-soft);
   font-style: italic;
   margin-left: 4px;
 }

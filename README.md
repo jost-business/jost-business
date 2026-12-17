@@ -141,9 +141,9 @@ This monorepo is structured to support Module Federation for true micro frontend
 - Shared libraries configured for singleton pattern
 - Just add `module-federation.config.js` to each app to enable true federation
 
-## 🎨 Material Design Integration
+## 🎨 Theme
 
-The Material theme is configured globally in `libs/shared/src/theme/material-theme.scss` and applied to all apps via the shell app's styles.
+The site's colours ("Forest & Gold") live in `libs/shared/src/styles/theme.scss` in two tiers: the raw palette (`--jost-palette-*`) and roles such as `--jost-color-primary`, `--jost-color-accent` or `--jost-color-danger`. Components use only the roles, so a change of palette happens in that one file.
 
 ## 🔐 Authentication
 

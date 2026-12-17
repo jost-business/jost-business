@@ -21,7 +21,7 @@ h2 {
   font-size: 1.25rem;
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-petrol);
+    outline: 2px solid var(--jost-color-focus);
     outline-offset: 4px;
   }
 }
@@ -32,13 +32,13 @@ p {
 
 .progress,
 .keys {
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }
 
 .error {
   padding: var(--jost-space-3);
   border-radius: var(--jost-radius-md);
-  background: color-mix(in srgb, var(--jost-color-coral) 20%, var(--jost-color-white));
+  background: var(--jost-color-danger-soft);
 }
 
 .message {
@@ -55,7 +55,7 @@ p {
 // Until the first swipe, and only where fingers swipe: keys and buttons speak for themselves
 .swipe-hint {
   display: none;
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
   font-size: 0.9rem;
   text-align: center;
 
@@ -89,27 +89,27 @@ p {
   padding: 0 var(--jost-space-6);
   border: 0;
   border-radius: var(--jost-radius-md);
-  background: var(--jost-color-petrol);
-  color: var(--jost-color-white);
+  background: var(--jost-color-primary);
+  color: var(--jost-color-on-primary);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-coral);
+    outline: 2px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
 
 .primary:hover {
-  background: var(--jost-color-petrol-deep);
+  background: var(--jost-color-primary-hover);
 }
 
 .secondary {
-  border: 1px solid var(--jost-color-petrol);
+  border: 1px solid var(--jost-color-primary);
   background: transparent;
-  color: var(--jost-color-petrol);
+  color: var(--jost-color-primary);
 }
 
 // Keys only help where there is a keyboard
@@ -125,6 +125,6 @@ kbd {
   padding: 0 var(--jost-space-1);
   border: 1px solid var(--jost-color-border);
   border-radius: var(--jost-radius-sm);
-  background: var(--jost-color-white);
+  background: var(--jost-color-surface);
   font: inherit;
 }

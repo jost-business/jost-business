@@ -27,7 +27,7 @@
   align-items: flex-start;
   padding: var(--jost-space-3);
   border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-white);
+  background: var(--jost-color-surface);
   box-shadow: var(--jost-shadow-card);
 }
 
@@ -51,7 +51,7 @@
 .note,
 .from {
   font-size: 0.85rem;
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }
 
 .from {
@@ -74,12 +74,12 @@
   border: 1px solid var(--jost-color-border);
   border-radius: 50%;
   font: inherit;
-  color: var(--jost-color-petrol);
+  color: var(--jost-color-primary);
   background: transparent;
   cursor: pointer;
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-petrol);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
@@ -91,12 +91,12 @@
   border-radius: var(--jost-radius-md);
   font: inherit;
   font-size: 0.85rem;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   background: transparent;
   cursor: pointer;
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-petrol);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
@@ -113,7 +113,7 @@ dialog {
   box-shadow: var(--jost-shadow-card);
 
   &::backdrop {
-    background: rgba(16, 42, 46, 0.4);
+    background: var(--jost-color-backdrop);
   }
 
   h2 {
@@ -133,8 +133,8 @@ dialog {
   gap: var(--jost-space-2);
 
   .primary {
-    border-color: var(--jost-color-petrol);
-    color: var(--jost-color-white);
-    background: var(--jost-color-petrol);
+    border-color: var(--jost-color-primary);
+    color: var(--jost-color-on-primary);
+    background: var(--jost-color-primary);
   }
 }

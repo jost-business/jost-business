@@ -5,7 +5,7 @@
   max-width: 640px;
   margin: 0 auto;
   padding: 2rem 1rem;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
 }
 
 .editor-title {
@@ -31,11 +31,11 @@
     font: inherit;
 
     &[aria-invalid='true'] {
-      border-color: #c0392b;
+      border-color: var(--jost-color-danger);
     }
 
     &:read-only {
-      background: var(--jost-color-surface-deep);
+      background: var(--jost-color-surface-muted);
     }
   }
 }
@@ -47,22 +47,22 @@
 .field-hint {
   min-height: 1.2em;
   font-size: 0.85rem;
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }
 
 .field-errors {
   display: flex;
   flex-direction: column;
   font-size: 0.85rem;
-  color: #c0392b;
+  color: var(--jost-color-danger);
 }
 
 .form-error {
   margin: 0;
   padding: 0.7rem 0.9rem;
   border-radius: 6px;
-  background: #fdecea;
-  color: #8e2a1f;
+  background: var(--jost-color-danger-soft);
+  color: var(--jost-color-danger);
 }
 
 .actions {
@@ -84,13 +84,13 @@
 }
 
 .primary {
-  border: 1px solid var(--jost-color-coral);
-  background: var(--jost-color-coral);
-  color: #fff;
+  border: 1px solid var(--jost-color-primary);
+  background: var(--jost-color-primary);
+  color: var(--jost-color-on-primary);
 }
 
 .secondary {
   border: 1px solid var(--jost-color-border);
   background: transparent;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
 }

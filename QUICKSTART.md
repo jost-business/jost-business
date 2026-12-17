@@ -79,13 +79,13 @@ libs/
 
 ## 🎯 Key Files
 
-| File                                        | Purpose                   |
-| ------------------------------------------- | ------------------------- |
-| `docker-compose.yml`                        | Run all services together |
-| `nginx.conf`                                | Routing configuration     |
-| `apps/*/Dockerfile`                         | Build each app            |
-| `libs/shared/src/services/auth.service.ts`  | Authentication            |
-| `libs/shared/src/theme/material-theme.scss` | Global styling            |
+| File                                       | Purpose                        |
+| ------------------------------------------ | ------------------------------ |
+| `docker-compose.yml`                       | Run all services together      |
+| `nginx.conf`                               | Routing configuration          |
+| `apps/*/Dockerfile`                        | Build each app                 |
+| `libs/shared/src/services/auth.service.ts` | Authentication                 |
+| `libs/shared/src/styles/theme.scss`        | Colours and other theme tokens |
 
 ---
 

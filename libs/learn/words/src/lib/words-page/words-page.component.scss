@@ -30,10 +30,10 @@ p {
     border-radius: var(--jost-radius-md);
     font: inherit;
     font-weight: normal;
-    background: var(--jost-color-white);
+    background: var(--jost-color-surface);
 
     &:focus-visible {
-      outline: 3px solid var(--jost-color-petrol);
+      outline: 3px solid var(--jost-color-focus);
       outline-offset: 1px;
     }
   }
@@ -41,13 +41,13 @@ p {
 
 .count,
 .empty {
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }
 
 .error {
   padding: var(--jost-space-3);
   border-radius: var(--jost-radius-md);
-  background: color-mix(in srgb, var(--jost-color-coral) 20%, var(--jost-color-white));
+  background: var(--jost-color-danger-soft);
 }
 
 .message {
@@ -65,17 +65,17 @@ p {
   border-radius: var(--jost-radius-md);
   font: inherit;
   font-weight: 600;
-  color: var(--jost-color-white);
+  color: var(--jost-color-on-primary);
   text-decoration: none;
-  background: var(--jost-color-petrol);
+  background: var(--jost-color-primary);
   cursor: pointer;
 
   &:hover {
-    background: var(--jost-color-petrol-deep);
+    background: var(--jost-color-primary-hover);
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-petrol);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }

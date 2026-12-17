@@ -1,0 +1,15 @@
+// The look of the countdown and the together card, shared by travel and the
+// countdown PWA. A page restyles them by setting the public variables
+// (--jost-countdown-*) on an ancestor; without them they follow the site's
+// Forest & Gold roles. The private --_* names are what the rules use.
+@mixin private {
+  --_surface: var(--jost-countdown-surface, var(--jost-color-surface-dark));
+  --_accent: var(--jost-countdown-accent, var(--jost-color-accent-on-dark));
+  --_highlight: var(--jost-countdown-highlight, var(--jost-color-accent-on-dark));
+  --_text: var(--jost-countdown-text, var(--jost-color-text-on-dark));
+  --_shadow: var(--jost-countdown-shadow, var(--jost-color-scrim));
+  --_tint: color-mix(in srgb, var(--_accent) 12%, transparent);
+  --_line: color-mix(in srgb, var(--_accent) 30%, transparent);
+  --_muted: color-mix(in srgb, var(--_text) 55%, transparent);
+  --_faint: color-mix(in srgb, var(--_text) 35%, transparent);
+}

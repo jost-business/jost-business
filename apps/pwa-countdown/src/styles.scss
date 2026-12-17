@@ -8,6 +8,16 @@
   padding: 0;
 }
 
+// The romantic app keeps its rose look; the shared countdown and together card
+// read these and follow the site's Forest & Gold elsewhere
+:root {
+  --jost-countdown-surface: rgb(10 0 8 / 88%);
+  --jost-countdown-accent: #e91e63;
+  --jost-countdown-highlight: #f8bbd0;
+  --jost-countdown-text: #ffffff;
+  --jost-countdown-shadow: #000000;
+}
+
 html,
 body {
   height: 100%;

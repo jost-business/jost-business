@@ -18,7 +18,7 @@ h2 {
 .panel {
   padding: var(--jost-space-4);
   border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-surface);
+  background: var(--jost-color-surface-muted);
 }
 
 .ways {
@@ -30,7 +30,7 @@ h2 {
 .hint {
   margin: var(--jost-space-1) 0 0;
   font-size: 0.9rem;
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }
 
 .primary,
@@ -41,8 +41,8 @@ h2 {
   border-radius: var(--jost-radius-md);
   font: inherit;
   font-weight: 500;
-  color: var(--jost-color-white);
-  background: var(--jost-color-petrol);
+  color: var(--jost-color-on-primary);
+  background: var(--jost-color-primary);
   cursor: pointer;
 }
 
@@ -58,13 +58,13 @@ h2 {
   }
 
   &:focus-within {
-    outline: 3px solid var(--jost-color-ink);
+    outline: 3px solid var(--jost-color-text);
     outline-offset: 2px;
   }
 }
 
 .primary:focus-visible {
-  outline: 3px solid var(--jost-color-ink);
+  outline: 3px solid var(--jost-color-text);
   outline-offset: 2px;
 }
 
@@ -75,7 +75,7 @@ h2 {
   height: 0.7rem;
   margin-right: var(--jost-space-2);
   border-radius: 50%;
-  background: var(--jost-color-coral);
+  background: var(--jost-color-danger);
 }
 
 .progress {
@@ -92,15 +92,15 @@ h2 {
   margin: var(--jost-space-3) 0 0;
   padding: var(--jost-space-2) var(--jost-space-3);
   border-radius: var(--jost-radius-md);
-  color: #8e2a1f;
-  background: #fdecea;
+  color: var(--jost-color-danger);
+  background: var(--jost-color-danger-soft);
 }
 
 .manage {
   margin-bottom: var(--jost-space-4);
   padding: var(--jost-space-3) var(--jost-space-4);
   border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-surface);
+  background: var(--jost-color-surface-muted);
 
   summary {
     font-weight: 500;

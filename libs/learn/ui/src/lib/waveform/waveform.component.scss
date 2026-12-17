@@ -6,7 +6,7 @@
   position: relative;
   height: 7rem;
   border-radius: var(--jost-radius-md);
-  background: var(--jost-color-surface);
+  background: var(--jost-color-surface-muted);
   // Dragging and tapping move the range, not the page
   touch-action: none;
   cursor: crosshair;
@@ -25,14 +25,14 @@ canvas {
   display: block;
   width: 100%;
   height: 100%;
-  color: var(--jost-color-petrol);
+  color: var(--jost-color-primary);
 }
 
 .selection {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: color-mix(in srgb, var(--jost-color-coral) 25%, transparent);
+  background: color-mix(in srgb, var(--jost-color-accent-line) 35%, transparent);
   pointer-events: none;
 }
 
@@ -52,7 +52,7 @@ canvas {
     bottom: 0;
     left: calc(50% - 1.5px);
     width: 3px;
-    background: var(--jost-color-coral);
+    background: var(--jost-color-accent);
   }
 
   &::after {
@@ -63,11 +63,11 @@ canvas {
     width: 1rem;
     height: 1rem;
     border-radius: 50%;
-    background: var(--jost-color-coral);
+    background: var(--jost-color-accent);
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-petrol);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
     border-radius: var(--jost-radius-md);
   }
@@ -84,5 +84,5 @@ canvas {
 }
 
 .length {
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }

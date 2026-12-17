@@ -29,7 +29,7 @@ label {
 
 .optional {
   font-weight: 400;
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }
 
 input,
@@ -38,16 +38,16 @@ textarea {
   border: 1px solid var(--jost-color-border);
   border-radius: var(--jost-radius-md);
   font: inherit;
-  background: var(--jost-color-white);
+  background: var(--jost-color-surface);
 
   &[aria-invalid='true'] {
-    border-color: #c0392b;
+    border-color: var(--jost-color-danger);
   }
 }
 
 .errors {
   font-size: 0.85rem;
-  color: #c0392b;
+  color: var(--jost-color-danger);
 }
 
 .actions {
@@ -68,20 +68,20 @@ button {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-petrol);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 }
 
 .primary {
-  border: 1px solid var(--jost-color-petrol);
-  color: var(--jost-color-white);
-  background: var(--jost-color-petrol);
+  border: 1px solid var(--jost-color-primary);
+  color: var(--jost-color-on-primary);
+  background: var(--jost-color-primary);
 }
 
 .secondary {
   border: 1px solid var(--jost-color-border);
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   background: transparent;
 }
 

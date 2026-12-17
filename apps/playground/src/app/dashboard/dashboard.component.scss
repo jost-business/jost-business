@@ -8,7 +8,7 @@
   height: 100%;
   min-height: calc(100dvh - 104px); // the site header: 80px plus its 12px padding top and bottom
   position: relative;
-  background: #f3f4f6;
+  background: var(--jost-color-page);
 }
 
 /* Sidebar */
@@ -31,13 +31,13 @@
   z-index: 100;
   width: 24px;
   height: 48px;
-  background: #fff;
-  border: 1px solid #e9ecef;
+  background: var(--jost-color-surface);
+  border: 1px solid var(--jost-color-border);
   border-left: none;
   border-radius: 0 6px 6px 0;
   cursor: pointer;
   font-size: 11px;
-  color: #6b7280;
+  color: var(--jost-color-text-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -51,8 +51,8 @@
   }
 
   &:hover {
-    background: #f9fafb;
-    color: #374151;
+    background: var(--jost-color-surface-muted);
+    color: var(--jost-color-text);
   }
 }
 
@@ -71,12 +71,12 @@
 .dashboard-title {
   font-size: 22px;
   font-weight: 700;
-  color: #111827;
+  color: var(--jost-color-text);
   margin: 0 0 4px;
 }
 
 .dashboard-sub {
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--jost-color-text-soft);
   margin: 0;
 }

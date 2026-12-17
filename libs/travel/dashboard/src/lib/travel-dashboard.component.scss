@@ -15,7 +15,7 @@
 
 .filter {
   display: inline-flex;
-  border: 1px solid var(--jost-color-border);
+  border: 1px solid var(--jost-color-border-strong);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -24,7 +24,7 @@
   padding: 6px 14px;
   border: 0;
   background: transparent;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -34,14 +34,14 @@
   }
 
   &.active {
-    background: var(--jost-color-coral);
-    color: #fff;
+    background: var(--jost-color-primary);
+    color: var(--jost-color-on-primary);
   }
 }
 
 .empty-filter {
   margin: 0;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   opacity: 0.7;
 }
 
@@ -50,14 +50,15 @@
   padding: 0;
   font-size: 32px;
   font-weight: 500;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
 }
 
 .travel-card {
   border: 1px solid var(--jost-color-border);
   box-shadow: var(--jost-shadow-card);
-  border-radius: 8px;
+  border-radius: var(--jost-radius-lg);
   overflow: hidden;
+  background: var(--jost-color-surface);
 }
 
 .status-card {
@@ -66,15 +67,15 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1rem 1.25rem;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
 }
 
 .retry-button {
   padding: 0.4rem 0.9rem;
-  border: 1px solid var(--jost-color-coral);
-  border-radius: 6px;
+  border: 1px solid var(--jost-color-primary);
+  border-radius: var(--jost-radius-md);
   background: transparent;
-  color: var(--jost-color-coral);
+  color: var(--jost-color-primary);
   cursor: pointer;
 }
 
@@ -95,13 +96,13 @@
 
 .user-greeting {
   margin: 0 0 16px 0;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   font-size: 16px;
 }
 
 .login-prompt {
   margin: 0 0 16px 0;
-  color: #999;
+  color: var(--jost-color-text-soft);
   font-size: 14px;
   font-style: italic;
 }
@@ -129,53 +130,50 @@
 }
 
 .table-header {
-  background-color: var(--jost-color-surface-deep);
+  background-color: var(--jost-color-surface-muted);
   font-weight: 600;
-  color: var(--jost-color-ink);
+  color: var(--jost-color-text);
   padding: 12px;
   text-align: left;
-  border-bottom: 2px solid var(--jost-color-coral);
+  border-bottom: 2px solid var(--jost-color-accent-line);
 }
 
 .table-cell {
   padding: 12px;
-  border-bottom: 1px solid #eee;
-  color: #666;
+  border-bottom: 1px solid var(--jost-color-border);
+  color: var(--jost-color-text-soft);
 
   &.status {
     font-weight: 500;
   }
 
   &.completed {
-    color: #287d68;
+    color: var(--jost-color-success);
   }
 
   &.upcoming {
-    color: var(--jost-color-petrol);
+    color: var(--jost-color-accent);
+    font-weight: 600;
   }
 }
 
 .header-row {
-  background-color: var(--jost-color-surface-deep);
+  background-color: var(--jost-color-surface-muted);
 }
 
 .data-row {
   transition: background-color 0.2s ease;
 
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.5);
+  &:nth-child(even) {
+    background-color: color-mix(in srgb, var(--jost-color-surface-muted) 40%, var(--jost-color-surface));
   }
 
-  &:nth-child(even) {
-    background-color: rgba(184, 242, 220, 0.2);
+  &:hover {
+    background-color: var(--jost-color-accent-soft);
   }
 
   &.clickable {
     cursor: pointer;
-
-    &:hover {
-      background-color: #e3f2fd;
-    }
   }
 }
 

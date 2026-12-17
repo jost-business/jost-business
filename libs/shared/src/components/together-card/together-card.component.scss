@@ -1,11 +1,7 @@
-$rose: #e91e63;
-$rose-light: #f8bbd0;
-$rose-dim: rgba(233, 30, 99, 0.12);
-$rose-border: rgba(233, 30, 99, 0.3);
-$text: #ffffff;
-$text-muted: rgba(255, 255, 255, 0.55);
+@use '../countdown-tokens';
 
 :host {
+  @include countdown-tokens.private;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -15,8 +11,8 @@ $text-muted: rgba(255, 255, 255, 0.55);
   margin: 0 auto;
   box-sizing: border-box;
   text-align: center;
-  background: rgba(10, 0, 8, 0.88);
-  border: 1px solid $rose-border;
+  background: var(--_surface);
+  border: 1px solid var(--_line);
   border-radius: 16px;
   padding: 32px 24px;
 }
@@ -26,7 +22,7 @@ $text-muted: rgba(255, 255, 255, 0.55);
   font-weight: 500;
   letter-spacing: 3.5px;
   text-transform: uppercase;
-  color: $rose-light;
+  color: var(--_highlight);
   margin: 0;
   opacity: 0.85;
 }
@@ -36,7 +32,7 @@ h1 {
   font-weight: 700;
   margin: 0;
   letter-spacing: -0.5px;
-  color: $text;
+  color: var(--_text);
 
   .dest-sub {
     font-weight: 300;
@@ -46,7 +42,7 @@ h1 {
 
 .subtitle {
   font-size: 13px;
-  color: $text-muted;
+  color: var(--_muted);
   margin: -8px 0 0;
   letter-spacing: 0.5px;
 }
@@ -58,8 +54,8 @@ h1 {
   aspect-ratio: 4 / 5;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid $rose-border;
-  box-shadow: 0 0 48px rgba(233, 30, 99, 0.2);
+  border: 1px solid var(--_line);
+  box-shadow: 0 0 48px color-mix(in srgb, var(--_accent) 20%, transparent);
 
   img {
     width: 100%;
@@ -79,12 +75,12 @@ h1 {
   .day-value {
     font-size: 32px;
     font-weight: 700;
-    color: $rose-light;
+    color: var(--_highlight);
   }
 
   .day-total {
     font-size: 15px;
-    color: $text-muted;
+    color: var(--_muted);
   }
 }
 
@@ -93,25 +89,25 @@ h1 {
   max-width: 240px;
   height: 6px;
   border-radius: 3px;
-  background: $rose-dim;
+  background: var(--_tint);
   overflow: hidden;
 
   .progress-fill {
     height: 100%;
-    background: $rose;
+    background: var(--_accent);
     border-radius: 3px;
   }
 }
 
 .enjoy {
   font-size: 16px;
-  color: $rose-light;
+  color: var(--_highlight);
   margin: 0;
 }
 
 .build-version {
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--_faint);
   letter-spacing: 1px;
   margin: 0;
 }

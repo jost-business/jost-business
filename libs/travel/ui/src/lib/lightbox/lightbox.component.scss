@@ -9,14 +9,14 @@
   overflow: hidden;
   border: 0;
   background: transparent;
-  color: #fff;
+  color: var(--jost-color-on-image);
   cursor: zoom-out;
   // Sideways swipes are ours; the browser keeps pinch-zoom and nothing else
   touch-action: pinch-zoom;
   user-select: none;
 
   &::backdrop {
-    background: rgba(8, 14, 16, 0.95);
+    background: color-mix(in srgb, var(--jost-color-scrim) 95%, transparent);
     animation: fade-in 0.2s ease;
   }
 
@@ -40,7 +40,7 @@
 .lightbox-image {
   object-fit: contain;
   // drop-shadow follows the visible photo, not the letterboxed frame
-  filter: drop-shadow(0 8px 32px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 8px 32px color-mix(in srgb, var(--jost-color-scrim) 60%, transparent));
   animation: fade-in 0.25s ease;
 }
 
@@ -59,7 +59,7 @@
 .lightbox-counter {
   padding: 0.3rem 0.75rem;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
+  background: color-mix(in srgb, var(--jost-color-scrim) 45%, transparent);
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   cursor: default;
@@ -75,15 +75,15 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  background: color-mix(in srgb, var(--jost-color-scrim) 55%, transparent);
+  color: var(--jost-color-on-image);
   font-size: 30px;
   line-height: 1;
   cursor: pointer;
 
   &:hover,
   &:focus-visible {
-    background: rgba(0, 0, 0, 0.8);
+    background: color-mix(in srgb, var(--jost-color-scrim) 80%, transparent);
   }
 }
 
@@ -102,9 +102,9 @@
 
 .lightbox-label {
   padding: 0.25rem 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid color-mix(in srgb, var(--jost-color-on-image) 25%, transparent);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--jost-color-on-image) 12%, transparent);
   backdrop-filter: blur(8px);
   font-size: 0.8rem;
 }
@@ -116,7 +116,7 @@
   padding: 1rem;
   border: 0;
   background: none;
-  color: #fff;
+  color: var(--jost-color-on-image);
   font-size: 4rem;
   line-height: 1;
   opacity: 0.7;

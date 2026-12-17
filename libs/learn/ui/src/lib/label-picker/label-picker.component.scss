@@ -23,13 +23,13 @@
   input {
     width: 1.1rem;
     height: 1.1rem;
-    accent-color: var(--jost-color-petrol);
+    accent-color: var(--jost-color-primary);
   }
 }
 
 .none {
   margin: 0;
-  color: var(--jost-color-ink-soft);
+  color: var(--jost-color-text-soft);
 }
 
 .visually-hidden {

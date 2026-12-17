@@ -1,21 +1,67 @@
 :root {
-  --jost-color-ink: #102a2e;
-  --jost-color-ink-soft: #52666a;
-  --jost-color-petrol: #17464a;
-  --jost-color-petrol-deep: #102a2e;
-  --jost-color-mint: #b8f2dc;
-  --jost-color-coral: #ff765f;
-  --jost-color-paper: #f8f4e9;
-  --jost-color-surface: #dfece5;
-  --jost-color-surface-deep: #cfe3d8;
-  --jost-color-white: #ffffff;
-  // The site header's colours, taken from the logo picture (its background and lettering)
-  --jost-color-forest: #13201b;
-  --jost-color-forest-soft: #1c2f28;
-  --jost-color-gold: #d4b062;
-  --jost-color-ivory: #f4ecd8;
-  --jost-color-border: rgba(16, 42, 46, 0.14);
-  --jost-color-shadow: rgba(16, 42, 46, 0.1);
+  // Forest & Gold: one family, taken from the logo picture (its background
+  // and lettering). Two tiers: the palette names the colours, the roles say
+  // what they are for. Components use only the roles (--jost-color-*), so a
+  // colour can change in one place.
+  --jost-palette-forest: #13201b;
+  --jost-palette-pine: #1f3a30;
+  --jost-palette-moss: #2f5d4a;
+  --jost-palette-sage: #a9bfae;
+  --jost-palette-gold: #d4b062;
+  --jost-palette-brass: #7a5c22;
+  --jost-palette-ivory: #f4ecd8;
+  --jost-palette-paper: #f6f1e6;
+  --jost-palette-linen: #ece4d3;
+  --jost-palette-cream: #fffdf8;
+  --jost-palette-ink: #1a2420;
+  --jost-palette-slate: #5b6660;
+  --jost-palette-oxblood: #9b3b2f;
+  --jost-palette-white: #ffffff;
+
+  // Text: at least 4.5:1 on page, surface and surface-muted
+  --jost-color-text: var(--jost-palette-ink);
+  --jost-color-text-soft: var(--jost-palette-slate);
+  --jost-color-text-on-dark: var(--jost-palette-ivory);
+  --jost-color-text-on-dark-soft: var(--jost-palette-sage);
+
+  // Areas
+  --jost-color-page: var(--jost-palette-paper);
+  --jost-color-surface: var(--jost-palette-cream);
+  --jost-color-surface-muted: var(--jost-palette-linen);
+  --jost-color-surface-dark: var(--jost-palette-forest);
+  --jost-color-surface-dark-raised: var(--jost-palette-pine);
+
+  // Lines and depth
+  --jost-color-border: color-mix(in srgb, var(--jost-palette-forest) 12%, transparent);
+  --jost-color-border-strong: color-mix(in srgb, var(--jost-palette-forest) 28%, transparent);
+  --jost-color-border-on-dark: color-mix(in srgb, var(--jost-palette-gold) 35%, transparent);
+  --jost-color-shadow: color-mix(in srgb, var(--jost-palette-forest) 10%, transparent);
+  --jost-color-backdrop: color-mix(in srgb, var(--jost-palette-forest) 55%, transparent);
+
+  // Actions are green; gold only marks things out, so it stays rare
+  --jost-color-primary: var(--jost-palette-pine);
+  --jost-color-primary-hover: var(--jost-palette-forest);
+  --jost-color-on-primary: var(--jost-palette-ivory);
+  --jost-color-link: var(--jost-palette-moss);
+  --jost-color-link-hover: var(--jost-palette-brass);
+  --jost-color-focus: var(--jost-palette-moss);
+  --jost-color-focus-on-dark: var(--jost-palette-gold);
+
+  // Gold is too light to read on light ground (1.8:1): brass stands in there
+  --jost-color-accent: var(--jost-palette-brass);
+  --jost-color-accent-on-dark: var(--jost-palette-gold);
+  // Marks and rules that carry no text (underlines, table heads): gold reads as gold there
+  --jost-color-accent-line: var(--jost-palette-gold);
+  --jost-color-accent-soft: color-mix(in srgb, var(--jost-palette-gold) 28%, var(--jost-palette-cream));
+
+  // Over photos: a veil to read on, and white on it
+  --jost-color-scrim: var(--jost-palette-forest);
+  --jost-color-on-image: var(--jost-palette-white);
+
+  // States
+  --jost-color-success: var(--jost-palette-moss);
+  --jost-color-danger: var(--jost-palette-oxblood);
+  --jost-color-danger-soft: color-mix(in srgb, var(--jost-palette-oxblood) 8%, var(--jost-palette-cream));
 
   --jost-space-1: 0.25rem;
   --jost-space-2: 0.5rem;
@@ -36,6 +82,6 @@
 }
 
 body {
-  background: linear-gradient(135deg, #d5e6dc 0%, #eef0e7 48%, #f4ddd4 100%);
-  color: var(--jost-color-ink);
+  background: var(--jost-color-page);
+  color: var(--jost-color-text);
 }

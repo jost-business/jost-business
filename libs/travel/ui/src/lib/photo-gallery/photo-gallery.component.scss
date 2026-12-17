@@ -2,7 +2,7 @@
 .photo-gallery.top-level {
   margin-top: 0.5rem;
   padding-top: 1.25rem;
-  border-top: 1px solid var(--jost-color-border, #e6e6e6);
+  border-top: 1px solid var(--jost-color-border);
 }
 
 // The heading sticks to the top of the window while its photos scroll by, and
@@ -17,20 +17,20 @@
   gap: 0.6rem;
   margin: 0 0 0.9rem;
   padding: 0.6rem 0;
-  background: color-mix(in srgb, var(--jost-color-paper, #f8f4e9) 72%, transparent);
+  background: color-mix(in srgb, var(--jost-color-page) 72%, transparent);
   backdrop-filter: blur(14px) saturate(1.4);
-  color: var(--jost-color-ink, #102a2e);
+  color: var(--jost-color-text);
   font-size: 1.25rem;
   font-weight: 650;
   letter-spacing: -0.01em;
 
-  // A coral bar in front of the name
+  // A gold bar in front of the name
   &::before {
     content: '';
     width: 4px;
     height: 1.1em;
     border-radius: 2px;
-    background: var(--jost-color-coral, #ff765f);
+    background: var(--jost-color-accent-line);
   }
 
   // A thin line from the name to the edge
@@ -38,7 +38,7 @@
     content: '';
     flex: 1;
     height: 1px;
-    background: linear-gradient(90deg, var(--jost-color-border, #ddd), transparent);
+    background: linear-gradient(90deg, var(--jost-color-border), transparent);
   }
 }
 
@@ -51,8 +51,8 @@
 .gallery-count {
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
-  background: var(--jost-color-petrol, #17464a);
-  color: #fff;
+  background: var(--jost-color-primary);
+  color: var(--jost-color-on-primary);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -102,21 +102,21 @@
   left: 8px;
   width: 26px;
   height: 26px;
-  border: 2px solid #fff;
+  border: 2px solid var(--jost-color-on-image);
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.25);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  background: color-mix(in srgb, var(--jost-color-scrim) 25%, transparent);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--jost-color-scrim) 40%, transparent);
 }
 
 .gallery-tile.marked {
   .gallery-item {
-    outline: 3px solid var(--jost-color-coral, #1f7a80);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
 
   .gallery-check {
-    border-color: var(--jost-color-coral, #1f7a80);
-    background: var(--jost-color-coral, #1f7a80);
+    border-color: var(--jost-color-primary);
+    background: var(--jost-color-primary);
 
     &::after {
       content: '';
@@ -125,7 +125,7 @@
       left: 8px;
       width: 6px;
       height: 11px;
-      border: solid #fff;
+      border: solid var(--jost-color-on-primary);
       border-width: 0 2px 2px 0;
       transform: rotate(45deg);
     }
@@ -148,8 +148,8 @@
   left: 0;
   overflow: hidden;
   padding: 0.35rem 0.6rem;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
-  color: #fff;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--jost-color-scrim) 70%, transparent));
+  color: var(--jost-color-on-image);
   font-size: 0.8rem;
   text-align: left;
   text-overflow: ellipsis;
@@ -159,15 +159,15 @@
 // Where a dragged photo will land
 .gallery-placeholder {
   height: 210px;
-  border: 2px dashed var(--jost-color-coral, #ff765f);
+  border: 2px dashed var(--jost-color-accent-line);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--jost-color-coral, #ff765f) 10%, transparent);
+  background: var(--jost-color-accent-soft);
 }
 
 // The photo under the pointer while dragging; the CDK moves it to the end of <body>
 .gallery-tile.cdk-drag-preview {
   border-radius: 16px;
-  box-shadow: 0 24px 48px rgba(16, 42, 46, 0.35);
+  box-shadow: 0 24px 48px color-mix(in srgb, var(--jost-color-scrim) 35%, transparent);
   opacity: 0.95;
   cursor: grabbing;
   rotate: 2deg;
@@ -198,8 +198,8 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(16, 42, 46, 0.75);
-  color: #fff;
+  background: color-mix(in srgb, var(--jost-color-scrim) 75%, transparent);
+  color: var(--jost-color-on-image);
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
@@ -209,7 +209,7 @@
     background 0.15s ease;
 
   &:hover {
-    background: #c0392b;
+    background: var(--jost-color-danger);
   }
 }
 
@@ -234,10 +234,10 @@
   border: none;
   border-radius: 16px;
   overflow: hidden;
-  background: var(--jost-color-surface, #dfece5);
+  background: var(--jost-color-surface);
   box-shadow:
-    0 1px 2px rgba(16, 42, 46, 0.08),
-    0 6px 16px -6px rgba(16, 42, 46, 0.25);
+    0 1px 2px color-mix(in srgb, var(--jost-color-scrim) 8%, transparent),
+    0 6px 16px -6px color-mix(in srgb, var(--jost-color-scrim) 25%, transparent);
   transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   transition:
     transform 0.25s ease-out,
@@ -249,7 +249,11 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 0%), rgba(255, 255, 255, 0.28), transparent 55%);
+    background: radial-gradient(
+      circle at var(--glare-x, 50%) var(--glare-y, 0%),
+      color-mix(in srgb, var(--jost-color-on-image) 28%, transparent),
+      transparent 55%
+    );
     opacity: 0;
     transition: opacity 0.25s ease-out;
     pointer-events: none;
@@ -257,8 +261,8 @@
 
   &:hover {
     box-shadow:
-      0 2px 4px rgba(16, 42, 46, 0.08),
-      0 22px 40px -12px rgba(16, 42, 46, 0.45);
+      0 2px 4px color-mix(in srgb, var(--jost-color-scrim) 8%, transparent),
+      0 22px 40px -12px color-mix(in srgb, var(--jost-color-scrim) 45%, transparent);
     transition-duration: 0.1s;
 
     &::after {
@@ -271,7 +275,7 @@
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-coral, #ff765f);
+    outline: 3px solid var(--jost-color-focus);
     outline-offset: 3px;
   }
 }

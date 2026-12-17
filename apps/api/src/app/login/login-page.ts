@@ -2,12 +2,26 @@ import { createHash } from 'node:crypto';
 import type { UserDto } from '@jost/models';
 
 /**
- * The site's login page: plain HTML, no scripts. Colours are the theme tokens
- * of libs/shared/src/styles/theme.scss; the page cannot load that stylesheet,
- * so the few it needs are repeated here.
+ * The site's login page: plain HTML, no scripts. Colours are the theme roles
+ * of libs/shared/src/styles/theme.scss with their values; the page cannot
+ * load that stylesheet, so the few it needs are repeated here (change both).
  */
 const STYLE = `
-:root { color-scheme: light; }
+:root {
+  color-scheme: light;
+  --jost-color-text: #1a2420;
+  --jost-color-page: #f6f1e6;
+  --jost-color-surface: #fffdf8;
+  --jost-color-border-strong: rgba(19, 32, 27, 0.28);
+  --jost-color-shadow: rgba(19, 32, 27, 0.1);
+  --jost-color-primary: #1f3a30;
+  --jost-color-on-primary: #f4ecd8;
+  --jost-color-link: #2f5d4a;
+  --jost-color-focus: #2f5d4a;
+  --jost-color-accent-line: #d4b062;
+  --jost-color-danger: #9b3b2f;
+  --jost-color-danger-soft: #f7ede8;
+}
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -16,16 +30,17 @@ body {
   place-items: center;
   padding: 1rem;
   font: 1rem/1.5 system-ui, sans-serif;
-  color: #102a2e;
-  background: linear-gradient(135deg, #d5e6dc 0%, #eef0e7 48%, #f4ddd4 100%);
+  color: var(--jost-color-text);
+  background: var(--jost-color-page);
 }
 main {
   width: 100%;
   max-width: 24rem;
   padding: 2rem;
+  border-top: 3px solid var(--jost-color-accent-line);
   border-radius: 12px;
-  background: #f8f4e9;
-  box-shadow: 0 8px 24px rgba(16, 42, 46, 0.1);
+  background: var(--jost-color-surface);
+  box-shadow: 0 8px 24px var(--jost-color-shadow);
 }
 h1 { margin: 0 0 1.5rem; font-size: 1.5rem; font-weight: 500; }
 form { display: grid; gap: 0.35rem; }
@@ -33,12 +48,12 @@ label { font-weight: 500; }
 input {
   margin-bottom: 0.75rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid rgba(16, 42, 46, 0.3);
+  border: 1px solid var(--jost-color-border-strong);
   border-radius: 8px;
   font: inherit;
-  background: #fff;
+  background: var(--jost-color-surface);
 }
-input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #17464a; outline-offset: 2px; }
+input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--jost-color-focus); outline-offset: 2px; }
 button {
   margin-top: 0.5rem;
   padding: 0.7rem 1rem;
@@ -46,12 +61,12 @@ button {
   border-radius: 8px;
   font: inherit;
   font-weight: 500;
-  color: #fff;
-  background: #17464a;
+  color: var(--jost-color-on-primary);
+  background: var(--jost-color-primary);
   cursor: pointer;
 }
-.error { margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-radius: 8px; color: #8e2a1f; background: #fdecea; }
-a { color: #17464a; }
+.error { margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-radius: 8px; color: var(--jost-color-danger); background: var(--jost-color-danger-soft); }
+a { color: var(--jost-color-link); }
 `;
 
 /**

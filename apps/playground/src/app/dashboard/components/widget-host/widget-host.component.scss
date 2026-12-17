@@ -31,9 +31,9 @@
 .tag {
   font-size: 10px;
   font-family: monospace;
-  background: #f3f4f6;
+  background: var(--jost-color-surface-muted);
   padding: 2px 8px;
   border-radius: 4px;
-  color: #6366f1;
+  color: var(--jost-color-accent);
   flex-shrink: 0;
 }
