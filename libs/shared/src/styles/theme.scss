@@ -29,6 +29,10 @@
   --jost-radius-lg: 12px;
 
   --jost-shadow-card: 0 8px 24px var(--jost-color-shadow);
+
+  // How wide the apps' content grows, and how far it is indented inside
+  --jost-content-width: 1200px;
+  --jost-content-inset: 24px;
 }
 
 body {

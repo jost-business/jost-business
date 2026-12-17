@@ -12,7 +12,8 @@
   display: flex;
   align-items: center;
   min-height: 80px;
-  padding: 12px 28px;
+  // The band spans the screen; logo and menu line up with the content below
+  padding: 12px max(28px, calc((100% - var(--jost-content-width)) / 2 + var(--jost-content-inset)));
   border-bottom: 1px solid color-mix(in srgb, var(--header-gold) 35%, transparent);
   background: var(--header-bg);
 }
