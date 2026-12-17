@@ -11,7 +11,9 @@ export const AUTHZ_ACTIONS = {
   site: ['can_view', 'can_create_trip', 'can_create_account', 'can_manage_labels'],
   app: ['can_view'],
   trip: ['can_view', 'can_edit', 'can_add_route_map', 'can_replace_route_map'],
-  set: ['can_view', 'can_capture'],
+  set: ['can_view', 'can_choose', 'can_capture'],
+  source: ['can_edit'],
+  card: ['can_view', 'can_learn', 'can_edit'],
 } as const;
 
 export type ResourceType = keyof typeof AUTHZ_ACTIONS;

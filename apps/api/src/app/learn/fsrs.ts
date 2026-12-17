@@ -9,7 +9,7 @@ import type { LearnNextDue, LearnRating } from '@jost/models';
  */
 const scheduler = DefaultScheduler({ enableFuzz: true });
 
-/** The FSRS columns of learn_cards, as postgres.js reads them. */
+/** The FSRS columns of learn_progress, as postgres.js reads them. */
 export interface FsrsState {
   due: Date;
   stability: number;
@@ -25,7 +25,7 @@ export interface FsrsState {
   lastReviewAt: Date | null;
 }
 
-/** SQL for the FSRS columns of learn_cards, named like FsrsState (through sql.unsafe). */
+/** SQL for the FSRS columns of learn_progress, named like FsrsState (through sql.unsafe). */
 export const FSRS_COLUMNS = `due, stability, stability_fast AS "stabilityFast", difficulty, fsrs_state AS "fsrsState",
   schedule_status AS "scheduleStatus", scheduled_days AS "scheduledDays", learning_step AS "learningStep",
   reps, lapses, last_review_at AS "lastReviewAt"`;

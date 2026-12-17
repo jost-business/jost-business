@@ -26,9 +26,11 @@
           }
         </span>
       </div>
-      <button type="button" class="labels" [attr.data-labels]="word.id" (click)="chooseLabels(word)">
-        Labels<span class="visually-hidden"> of {{ word.front }}</span>
-      </button>
+      @if (editable()) {
+        <button type="button" class="labels" [attr.data-labels]="word.id" (click)="chooseLabels(word)">
+          Labels<span class="visually-hidden"> of {{ word.front }}</span>
+        </button>
+      }
     </li>
   }
 </ul>

@@ -104,22 +104,27 @@ AuthZEN, moving to D later replaces one module, not the routes.
 
 <!-- authz-matrix:start (generated from apps/api/src/app/authz/matrix.ts) -->
 
-| Use case                                              | Action                  | Resource                    | Visitor | User | Admin | Derived from                      |
-| ----------------------------------------------------- | ----------------------- | --------------------------- | :-----: | :--: | :---: | --------------------------------- |
-| See the site                                          | `can_view`              | `site:jost`                 |    –    |  ✓   |   ✓   | `[user:*]`                        |
-| New trip                                              | `can_create_trip`       | `site:jost`                 |    –    |  –   |   ✓   | `admin`                           |
-| See a trip                                            | `can_view`              | `trip:matrix-trip`          |    –    |  ✓   |   ✓   | `[user:*]`                        |
-| Edit a trip, add / delete / reorder / label photos    | `can_edit`              | `trip:matrix-trip`          |    –    |  –   |   ✓   | `admin from parent`               |
-| Add a route map (the trip has none)                   | `can_add_route_map`     | `trip:matrix-trip`          |    –    |  –   |   ✓   | `can_edit with route_map_absent`  |
-| Add a route map (the trip has one)                    | `can_add_route_map`     | `trip:matrix-trip-with-map` |    –    |  –   |   –   | `can_edit with route_map_absent`  |
-| Replace a route map (the trip has one)                | `can_replace_route_map` | `trip:matrix-trip-with-map` |    –    |  –   |   ✓   | `can_edit with route_map_present` |
-| Replace a route map (the trip has none)               | `can_replace_route_map` | `trip:matrix-trip`          |    –    |  –   |   –   | `can_edit with route_map_present` |
-| Open Playground                                       | `can_view`              | `app:playground`            |    –    |  –   |   ✓   | `admin from parent`               |
-| Open Admin                                            | `can_view`              | `app:admin`                 |    –    |  –   |   ✓   | `admin from parent`               |
-| Browse and learn the cards of a set                   | `can_view`              | `set:darija`                |    –    |  –   |   ✓   | `editor`                          |
-| Capture cards for a set, edit them                    | `can_capture`           | `set:darija`                |    –    |  –   |   ✓   | `editor` (= `admin from parent`)  |
-| Create, rename and delete labels (shared by all sets) | `can_manage_labels`     | `site:jost`                 |    –    |  –   |   ✓   | `admin`                           |
-| Create accounts                                       | `can_create_account`    | `site:jost`                 |    –    |  –   |   ✓   | `admin`                           |
+| Use case                                              | Action                  | Resource                                      | Visitor | User | Learner of the set | Admin | Derived from                      |
+| ----------------------------------------------------- | ----------------------- | --------------------------------------------- | :-----: | :--: | :----------------: | :---: | --------------------------------- |
+| See the site                                          | `can_view`              | `site:jost`                                   |    –    |  ✓   |         ✓          |   ✓   | `[user:*]`                        |
+| New trip                                              | `can_create_trip`       | `site:jost`                                   |    –    |  –   |         –          |   ✓   | `admin`                           |
+| See a trip                                            | `can_view`              | `trip:matrix-trip`                            |    –    |  ✓   |         ✓          |   ✓   | `[user:*]`                        |
+| Edit a trip, add / delete / reorder / label photos    | `can_edit`              | `trip:matrix-trip`                            |    –    |  –   |         –          |   ✓   | `admin from parent`               |
+| Add a route map (the trip has none)                   | `can_add_route_map`     | `trip:matrix-trip`                            |    –    |  –   |         –          |   ✓   | `can_edit with route_map_absent`  |
+| Add a route map (the trip has one)                    | `can_add_route_map`     | `trip:matrix-trip-with-map`                   |    –    |  –   |         –          |   –   | `can_edit with route_map_absent`  |
+| Replace a route map (the trip has one)                | `can_replace_route_map` | `trip:matrix-trip-with-map`                   |    –    |  –   |         –          |   ✓   | `can_edit with route_map_present` |
+| Replace a route map (the trip has none)               | `can_replace_route_map` | `trip:matrix-trip`                            |    –    |  –   |         –          |   –   | `can_edit with route_map_present` |
+| Open Playground                                       | `can_view`              | `app:playground`                              |    –    |  –   |         –          |   ✓   | `admin from parent`               |
+| Open Admin                                            | `can_view`              | `app:admin`                                   |    –    |  –   |         –          |   ✓   | `admin from parent`               |
+| See a language set                                    | `can_view`              | `set:darija`                                  |    –    |  –   |         ✓          |   ✓   | `learner or editor`               |
+| Choose a language                                     | `can_choose`            | `set:darija`                                  |    –    |  –   |         ✓          |   ✓   | `learner or editor`               |
+| Capture: record and cut cards for a set               | `can_capture`           | `set:darija`                                  |    –    |  –   |         –          |   ✓   | `editor` (= `admin from parent`)  |
+| Change, label, mark done or delete a recording        | `can_edit`              | `source:00000000-0000-4000-8000-00000000a001` |    –    |  –   |         –          |   ✓   | `editor from parent`              |
+| Browse cards, list the words, hear clips              | `can_view`              | `card:00000000-0000-4000-8000-00000000c001`   |    –    |  –   |         ✓          |   ✓   | `can_view from parent`            |
+| Learn SRS, practice                                   | `can_learn`             | `card:00000000-0000-4000-8000-00000000c001`   |    –    |  –   |         ✓          |   –   | `learner from parent`             |
+| Edit a card, label words                              | `can_edit`              | `card:00000000-0000-4000-8000-00000000c001`   |    –    |  –   |         –          |   ✓   | `editor from parent`              |
+| Create, rename and delete labels (shared by all sets) | `can_manage_labels`     | `site:jost`                                   |    –    |  –   |         –          |   ✓   | `admin`                           |
+| Create accounts                                       | `can_create_account`    | `site:jost`                                   |    –    |  –   |         –          |   ✓   | `admin`                           |
 
 <!-- authz-matrix:end -->
 

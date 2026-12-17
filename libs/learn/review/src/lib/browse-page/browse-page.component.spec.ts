@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
 import type { LearnCardDto, LearnLabelDto, SessionDto } from '@jost/models';
 import { SWIPED_KEY } from '@jost/learn/state';
+import { ADMIN_ACCESS, answerAccess } from '@jost/shared/testing';
 import { BrowsePageComponent } from './browse-page.component';
 
 const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
@@ -57,15 +58,16 @@ describe('BrowsePageComponent', () => {
     localStorage.removeItem(SWIPED_KEY);
   });
 
-  /** The page asks who is there (visitors see the shared cards, ADR 0011); open requests keep it from being stable. */
-  async function answerSession(session: SessionDto = LOGGED_IN): Promise<void> {
-    (await vi.waitFor(() => http.expectOne('/api/auth/session'))).flush(session);
+  /** The page asks whether the account may capture (an admin may); open requests keep it from being stable. */
+  async function answerSession(access: readonly string[] = ADMIN_ACCESS): Promise<void> {
+    (await vi.waitFor(() => http.expectOne('/api/auth/session'))).flush(LOGGED_IN);
+    await vi.waitFor(() => expect(answerAccess(http, access)).toBe(1));
   }
 
-  async function open(cards: LearnCardDto[], url = '/', session: SessionDto = LOGGED_IN) {
+  async function open(cards: LearnCardDto[], url = '/', access: readonly string[] = ADMIN_ACCESS) {
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(BrowsePageComponent);
-    await answerSession(session);
+    await answerSession(access);
     http.expectOne('/api/learn/labels').flush(LABELS);
     const request = http.expectOne(req => req.url === '/api/learn/browse');
     request.flush({ cards });
@@ -229,15 +231,30 @@ describe('BrowsePageComponent', () => {
     await expect.element(page.getByText('No cards have these labels yet.')).toBeVisible();
   });
 
-  it('tells a visitor there are no cards yet, without sending them to capture', async () => {
-    await open([], '/', { user: null });
+  it('tells a learner there are no cards yet, without sending them to capture', async () => {
+    await open([], '/', ['can_view set:darija']);
 
     await expect.element(page.getByRole('heading', { name: 'No cards to browse' })).toBeVisible();
-    await expect.element(page.getByText('There are no cards to show yet.')).toBeVisible();
+    await expect.element(page.getByText('There are no cards for you to learn yet.')).toBeVisible();
     expect(page.getByRole('link', { name: 'Capture words' }).elements()).toHaveLength(0);
   });
 
-  it('sends a logged-in user without cards to capture', async () => {
+  it('says what the empty page is for only once it knows who is there, so the text does not change', async () => {
+    const fixture = TestBed.createComponent(BrowsePageComponent);
+    (await vi.waitFor(() => http.expectOne('/api/auth/session'))).flush(LOGGED_IN);
+    http.expectOne('/api/learn/labels').flush(LABELS);
+    http.expectOne('/api/learn/browse').flush({ cards: [] });
+
+    await expect.element(page.getByRole('heading', { name: 'No cards to browse' })).toBeVisible();
+    expect(page.getByText('There are no cards for you to learn yet.').elements()).toHaveLength(0);
+
+    answerAccess(http, ADMIN_ACCESS);
+    await fixture.whenStable();
+    await expect.element(page.getByRole('link', { name: 'Capture words' })).toBeVisible();
+    expect(page.getByText('There are no cards for you to learn yet.').elements()).toHaveLength(0);
+  });
+
+  it('sends an editor without cards to capture', async () => {
     await open([]);
 
     await expect.element(page.getByRole('link', { name: 'Capture words' })).toBeVisible();

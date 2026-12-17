@@ -1,6 +1,6 @@
-import { expect, queueCard, test } from './fixtures';
+import { expect, LEARNER, queueCard, test } from './fixtures';
 
-// Visitors go through the shared cards without logging in (ADR 0011)
+// The cards are for the learners of their set (ADR 0013, which supersedes 0011)
 test.describe('a visitor without a login', () => {
   test.beforeEach(async ({ page, learnApi }) => {
     // Registered after the fixture's, so this answer wins
@@ -8,19 +8,40 @@ test.describe('a visitor without a login', () => {
     learnApi.notDue = [queueCard('a', 'shukran', 'Thank you')];
   });
 
-  test('goes through the cards, with the answer, and is not asked to log in', async ({ page }) => {
-    await page.goto('/');
+  for (const path of ['/', '/words']) {
+    test(`is sent to the login page from ${path}, and back afterwards`, async ({ page }) => {
+      await page.goto(path);
 
+      await page.waitForURL(url => url.pathname === '/login');
+      expect(new URL(page.url()).searchParams.get('returnUrl')).toBe(path);
+    });
+  }
+});
+
+test.describe('a learner of the set', () => {
+  test.use({ access: LEARNER });
+
+  test('goes through the cards and the words, without capturing or labelling', async ({ page, learnApi }) => {
+    learnApi.notDue = [queueCard('a', 'shukran', 'Thank you')];
+
+    await page.goto('/');
     await expect(page.getByText('shukran')).toBeVisible();
     await page.getByRole('button', { name: 'Show answer' }).click();
     await expect(page.getByText('Thank you')).toBeVisible();
-    expect(new URL(page.url()).pathname).not.toContain('/login');
+
+    // The decision arrives on its own: wait for it before checking what is missing
+    const decided = page.waitForResponse('**/api/access/v1/evaluations');
+    await page.goto('/words');
+    await decided;
+    await expect(page.getByRole('button', { name: 'Play shukran' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Labels of/ })).toHaveCount(0);
   });
 
-  test('is sent to the login page for the words', async ({ page }) => {
-    await page.goto('/words');
+  test('is not pointed to capturing when there are no cards', async ({ page }) => {
+    await page.goto('/');
 
-    await page.waitForURL(url => url.pathname === '/login');
-    expect(new URL(page.url()).searchParams.get('returnUrl')).toContain('/words');
+    // Shown only once the answer is there (an editor gets the capture text)
+    await expect(page.getByText('There are no cards for you to learn yet.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Capture words' })).toHaveCount(0);
   });
 });

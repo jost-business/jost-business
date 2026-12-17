@@ -1,5 +1,16 @@
-/** Languages cards can be in. Darija is written in Arabizi (ADR 0005). */
-export type LearnLanguage = 'darija';
+/**
+ * The languages with a card set (ADR 0013). A set is a language: adding one
+ * is a code change here plus a migration widening the CHECKs on
+ * learn_cards, learn_sources and learn_set_members.
+ * Darija is written in Arabizi (ADR 0005).
+ */
+export const LEARN_LANGUAGES = {
+  darija: { name: 'Darija' },
+} as const satisfies Record<string, { name: string }>;
+
+export type LearnLanguage = keyof typeof LEARN_LANGUAGES;
+
+export const LEARN_LANGUAGE_CODES = Object.keys(LEARN_LANGUAGES) as LearnLanguage[];
 
 /**
  * How long a card's clip may be. The API checks the same limits
@@ -111,8 +122,7 @@ export interface LearnReviewQueueDto {
 /** GET /learn/browse: every card of the chosen labels, shuffled, to go through without rating. */
 /**
  * A card to go through without rating: what it says and its clip, without
- * its schedule. Visitors get these too (ADR 0011), and when the owner
- * learns is none of their business.
+ * its schedule, which browsing does not need.
  */
 export type LearnBrowseCardDto = Pick<LearnCardDto, 'id' | 'language' | 'front' | 'back' | 'usage' | 'example' | 'clip' | 'labelIds'>;
 

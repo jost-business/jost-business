@@ -90,8 +90,8 @@ export const cardRoundSchema = {
 } as const;
 
 /** GET /learn/browse: cards to look at, no schedule needed. */
-// Without the schedule: visitors get these too (ADR 0011), and the
-// serializer sends only what is listed here
+// Without the schedule: browsing needs none, and the serializer sends only
+// what is listed here
 const { id, language, front, back, usage, example, clip, labelIds } = cardProperties;
 const browseCardProperties = { id, language, front, back, usage, example, clip, labelIds };
 
@@ -171,8 +171,20 @@ export const SOURCE_COLUMNS = `id, title, reel_url AS "reelUrl", creator, durati
   ARRAY(SELECT DISTINCT cl.label_id FROM learn_card_labels cl JOIN learn_cards c ON c.id = cl.card_id
     WHERE c.source_id = learn_sources.id ORDER BY cl.label_id) AS "labelIds"`;
 
-/** The columns of a LearnCardDto, for SELECT and RETURNING on learn_cards (through sql.unsafe). */
-export const CARD_COLUMNS = `id, language, front, back, usage, example, source_id AS "sourceId", start_ms AS "startMs", end_ms AS "endMs",
-  clip_file AS clip, due, last_review_at AS "lastReviewAt", reps, lapses, created_at AS "createdAt",
-  (CASE fsrs_state WHEN 0 THEN 'new' WHEN 1 THEN 'learning' WHEN 2 THEN 'review' ELSE 'relearning' END) AS status,
-  ARRAY(SELECT cl.label_id FROM learn_card_labels cl WHERE cl.card_id = learn_cards.id ORDER BY cl.label_id) AS "labelIds"`;
+/**
+ * The columns of a LearnCardDto, through sql.unsafe: the card as `c` and the
+ * caller's progress on it as `p` (cardsWithProgress in the learn routes). A
+ * card without progress is new to the caller and due since it was made.
+ */
+export const CARD_COLUMNS = `c.id, c.language, c.front, c.back, c.usage, c.example, c.source_id AS "sourceId", c.start_ms AS "startMs", c.end_ms AS "endMs",
+  c.clip_file AS clip, coalesce(p.due, c.created_at) AS due, p.last_review_at AS "lastReviewAt", coalesce(p.reps, 0) AS reps,
+  coalesce(p.lapses, 0) AS lapses, c.created_at AS "createdAt",
+  (CASE coalesce(p.fsrs_state, 0) WHEN 0 THEN 'new' WHEN 1 THEN 'learning' WHEN 2 THEN 'review' ELSE 'relearning' END) AS status,
+  ARRAY(SELECT cl.label_id FROM learn_card_labels cl WHERE cl.card_id = c.id ORDER BY cl.label_id) AS "labelIds"`;
+
+/**
+ * The rest of the caller's FSRS state next to CARD_COLUMNS (due, reps,
+ * lapses and lastReviewAt are there already); all null for a new card.
+ */
+export const PROGRESS_COLUMNS = `p.stability, p.stability_fast AS "stabilityFast", p.difficulty, p.fsrs_state AS "fsrsState",
+  p.schedule_status AS "scheduleStatus", p.scheduled_days AS "scheduledDays", p.learning_step AS "learningStep"`;

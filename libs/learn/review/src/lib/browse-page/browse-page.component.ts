@@ -3,14 +3,14 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
 import { browsePageEvents, BrowseStore, labelIdsFrom, LabelStore } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent, SwipeCardComponent } from '@jost/learn/ui';
-import { AuthStore } from '@jost/shared';
+import { AccessStore } from '@jost/shared';
 import { handlesSpace, isTyping } from '../keys';
 
 /**
  * Going through the cards without rating them (ADR 0009): guess, show the
  * answer, move on or back. Keys: Space plays the clip again, 5 shows the
  * answer, → and ← move; on a phone the card is swiped (jost-swipe-card).
- * Visitors see it too, with the shared cards (ADR 0011).
+ * Learners see the cards of their sets (ADR 0013).
  */
 @Component({
   selector: 'jost-browse-page',
@@ -22,7 +22,8 @@ import { handlesSpace, isTyping } from '../keys';
 export class BrowsePageComponent {
   protected readonly store = inject(BrowseStore);
   protected readonly labels = inject(LabelStore);
-  protected readonly auth = inject(AuthStore);
+  /** Undefined until the answer is there: the empty state waits for it, so its text does not change under a screen reader. */
+  protected readonly captureDecision = inject(AccessStore).decision('can_capture', { type: 'set', id: 'darija' });
   protected readonly dispatch = injectDispatch(browsePageEvents);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

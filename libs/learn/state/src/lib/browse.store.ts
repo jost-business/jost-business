@@ -122,8 +122,8 @@ export const BrowseStore = signalStore(
               ),
           ),
         ),
-      // Visitors see the cards only while an account is shared (ADR 0011);
-      // otherwise they log in, like on the other pages, and come back here
+      // The route needs a login (ADR 0013); a session that ended while the
+      // page was open logs in again and comes back here
       loginRequired$: events.on(learnApiEvents.browseLoginRequired).pipe(
         tap(() => leaveApp(loginHref(location.prepareExternalUrl('/')))),
         ignoreElements(),

@@ -39,8 +39,8 @@
           <a href="/learn/words" class="nav-link" (click)="closeMenu()">Words</a>
         </div>
       </div>
-    } @else if (learnDecision() === false) {
-      <!-- Visitors may go through the cards (ADR 0011); the rest of Learn needs a permission. Only once that is known, so the full menu does not replace it a moment later -->
+    } @else if (learnDecision() === false && !auth.isLoggedIn()) {
+      <!-- Visitors see Learn and are asked to log in there (ADR 0013); an account without a set does not see it. Only once that is known, so the full menu does not replace it a moment later -->
       <a href="/learn/" class="nav-link" (click)="closeMenu()">Learn</a>
     }
     @if (auth.isResolved()) {

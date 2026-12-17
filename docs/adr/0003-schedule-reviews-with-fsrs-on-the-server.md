@@ -1,6 +1,6 @@
 # 0003. Schedule reviews with FSRS on the server
 
-- **Status:** Accepted
+- **Status:** Accepted; the FSRS state is per account and card since [ADR-0013](0013-language-sets-with-per-user-progress.md)
 - **Date:** 2026-12-13
 - **Deciders:** Jost
 - **Scope:** `apps/api` (learn module), `learn_cards`, `learn_reviews`,

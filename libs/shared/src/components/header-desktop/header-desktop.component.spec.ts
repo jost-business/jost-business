@@ -78,7 +78,14 @@ describe('HeaderDesktopComponent', () => {
     await expect.element(page.getByRole('link', { name: 'Learn' })).toBeVisible();
   });
 
-  it('links visitors to the cards of the learn app, without its menu or the playground', async () => {
+  it('lists no Learn for an account that is in no language set', async () => {
+    await render(LOGGED_IN, []);
+
+    await expect.element(page.getByRole('button', { name: /Logout/ })).toBeVisible();
+    expect(page.getByRole('link', { name: /Learn$/ }).elements()).toHaveLength(0);
+  });
+
+  it('links visitors to the learn app, which asks them to log in, without its menu or the playground', async () => {
     await render({ user: null });
 
     await expect.element(page.getByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/learn/');

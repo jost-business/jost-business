@@ -178,7 +178,7 @@ export const learnApiEvents = eventGroup({
     practiceLoaded: type<{ cards: LearnQueueCard[] }>(),
     browseLoaded: type<{ cards: LearnBrowseCard[] }>(),
     browseLoadFailed: type<{ message: string }>(),
-    /** A visitor, and no account is shared (ADR 0011): the page goes to the login. */
+    /** The session ended meanwhile: the page goes to the login. */
     browseLoginRequired: type<void>(),
     wordsLoaded: type<{ words: LearnWord[] }>(),
     wordsLoadFailed: type<{ message: string }>(),

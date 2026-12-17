@@ -25,11 +25,12 @@ const WORDS: WordListItem[] = [
 ];
 
 describe('WordListComponent', () => {
-  function render() {
+  function render(editable = true) {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(WordListComponent);
     fixture.componentRef.setInput('words', WORDS);
     fixture.componentRef.setInput('labels', LABELS);
+    fixture.componentRef.setInput('editable', editable);
     const played: string[] = [];
     fixture.componentInstance.played.subscribe(({ url }) => played.push(url));
     const labelled: WordLabelsChange[] = [];
@@ -50,6 +51,13 @@ describe('WordListComponent', () => {
     // Label 99 is gone: no empty chip for it
     expect(first.element().querySelectorAll('jost-label-chip')).toHaveLength(1);
     await expect.element(page.getByRole('listitem').nth(1).getByText('Recording deleted')).toBeVisible();
+  });
+
+  it('offers no labelling where the words may not change', async () => {
+    render(false);
+
+    await expect.element(page.getByRole('button', { name: 'Play daba' })).toBeVisible();
+    expect(page.getByRole('button', { name: /^Labels of/ }).elements()).toHaveLength(0);
   });
 
   it('plays a word', async () => {

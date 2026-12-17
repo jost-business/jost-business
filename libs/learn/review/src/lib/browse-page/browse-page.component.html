@@ -58,13 +58,13 @@
         <h2 #endHeading tabindex="-1">No cards to browse</h2>
         @if (store.labelIds().length > 0) {
           <p>No cards have these labels yet.</p>
-        } @else if (auth.isResolved() && !auth.isLoggedIn()) {
-          <p>There are no cards to show yet.</p>
-        } @else {
+        } @else if (captureDecision() === true) {
           <p>Cards come from words you mark in a recording.</p>
+        } @else if (captureDecision() === false) {
+          <p>There are no cards for you to learn yet.</p>
         }
-        <!-- Capturing needs a login; visitors only go through the cards -->
-        @if (auth.isLoggedIn()) {
+        <!-- Only editors of the set capture; learners go through the cards -->
+        @if (captureDecision() === true) {
           <a routerLink="/capture" class="primary">Capture words</a>
         }
       </div>

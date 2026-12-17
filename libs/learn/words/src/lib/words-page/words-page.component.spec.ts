@@ -3,7 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
-import type { LearnLabelDto, LearnWordDto } from '@jost/models';
+import type { LearnLabelDto, LearnWordDto, SessionDto } from '@jost/models';
+import { ADMIN_ACCESS, answerAccess } from '@jost/shared/testing';
 import { WordsPageComponent } from './words-page.component';
 
 const at = (offset: number) => new Date(Date.now() + offset).toISOString();
@@ -31,6 +32,9 @@ function word(id: string, front: string, back: string, labelIds: number[] = []):
   };
 }
 
+const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
+const LEARNER_ACCESS = ['can_view set:darija'];
+
 const WORDS = [word('a', '3afak', 'please'), word('b', 'bshhal', 'how much', [2]), word('c', 'shukran', 'thank you', [3])];
 const LABELS: LearnLabelDto[] = [
   { id: 3, name: 'Food & drink', color: 'sand' },
@@ -50,9 +54,16 @@ describe('WordsPageComponent', () => {
 
   afterEach(() => http.verify());
 
-  async function open(words: LearnWordDto[], url = '/') {
+  /** The page asks whether the account may label words (an admin may). */
+  async function answerSession(access: readonly string[]): Promise<void> {
+    (await vi.waitFor(() => http.expectOne('/api/auth/session'))).flush(LOGGED_IN);
+    await vi.waitFor(() => expect(answerAccess(http, access)).toBe(1));
+  }
+
+  async function open(words: LearnWordDto[], url = '/', access: readonly string[] = ADMIN_ACCESS) {
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(WordsPageComponent);
+    await answerSession(access);
     http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/words').flush({ words });
     await fixture.whenStable();
@@ -140,8 +151,23 @@ describe('WordsPageComponent', () => {
     await expect.element(page.getByRole('link', { name: 'Capture words' })).toHaveAttribute('href', '/capture');
   });
 
+  it('lets a learner look through the words, without labelling or capturing', async () => {
+    await open(WORDS, '/', LEARNER_ACCESS);
+
+    expect(fronts()).toEqual(['3afak', 'bshhal', 'shukran']);
+    expect(page.getByRole('button', { name: /^Labels of/ }).elements()).toHaveLength(0);
+  });
+
+  it('tells a learner without words that there are none, without pointing to capturing', async () => {
+    await open([], '/', LEARNER_ACCESS);
+
+    await expect.element(page.getByText('No words for you to learn yet.')).toBeVisible();
+    expect(page.getByRole('link', { name: 'Capture words' }).elements()).toHaveLength(0);
+  });
+
   it('offers to try again when the words could not be loaded', async () => {
     const fixture = TestBed.createComponent(WordsPageComponent);
+    await answerSession(ADMIN_ACCESS);
     http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/words').flush({ message: 'Database down' }, { status: 500, statusText: 'Server Error' });
     await fixture.whenStable();

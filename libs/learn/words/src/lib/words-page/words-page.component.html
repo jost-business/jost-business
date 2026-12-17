@@ -14,8 +14,12 @@
   @case ('ready') {
     @if (store.words().length === 0) {
       <div class="message">
-        <p>No words yet. They come from words you mark in a recording.</p>
-        <a routerLink="/capture" class="primary">Capture words</a>
+        @if (editDecision() === true) {
+          <p>No words yet. They come from words you mark in a recording.</p>
+          <a routerLink="/capture" class="primary">Capture words</a>
+        } @else if (editDecision() === false) {
+          <p>No words for you to learn yet.</p>
+        }
       </div>
     } @else {
       <div class="tools">
@@ -41,6 +45,7 @@
       <jost-word-list
         [words]="store.shown()"
         [labels]="labels.labels()"
+        [editable]="canEdit()"
         (played)="dispatch.clipPlayed($event)"
         (labelsChanged)="dispatch.cardLabelsChanged($event)"
       />

@@ -1,6 +1,6 @@
 # 0011. Visitors browse the cards of one shared account
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0013](0013-language-sets-with-per-user-progress.md)
 - **Date:** 2026-12-17
 - **Deciders:** Jost
 - **Scope:** `apps/api` (learn routes, migration 012, `cli/share-learn`),

@@ -1,5 +1,7 @@
 import { test as base, type Page, type Route } from '@playwright/test';
 import type {
+  EvaluationsRequest,
+  EvaluationsResponse,
   LearnCardDto,
   LearnCardPatch,
   LearnLabelDto,
@@ -197,7 +199,19 @@ export class FakeLearnApi {
   }
 }
 
-type Fixtures = { learnApi: FakeLearnApi };
+type Fixtures = {
+  learnApi: FakeLearnApi;
+  /**
+   * What the PDP of the API answers the account, per question
+   * (`action type:id`). An editor's, yes to everything, unless a test says
+   * otherwise with test.use(). An object: Playwright would take a function
+   * for the fixture itself.
+   */
+  access: { allows(question: string): boolean };
+};
+
+/** A learner of Darija: sees and learns its cards, captures and edits nothing (ADR 0013). */
+export const LEARNER = { allows: (question: string) => question === 'can_view set:darija' || question === 'can_choose set:darija' };
 
 /**
  * The app runs on the real dev server, logged in; the API is answered here,
@@ -209,8 +223,17 @@ export const test = base.extend<Fixtures>({
   learnApi: async ({}, use) => {
     await use(new FakeLearnApi());
   },
-  page: async ({ page, learnApi }, use) => {
+  access: [{ allows: () => true }, { option: true }],
+  page: async ({ page, learnApi, access }, use) => {
     await page.route('**/api/auth/session', route => route.fulfill({ json: LOGGED_IN }));
+    // The PDP (ADR 0012)
+    await page.route('**/api/access/v1/evaluations', route => {
+      const { evaluations } = route.request().postDataJSON() as EvaluationsRequest;
+      const answer: EvaluationsResponse = {
+        evaluations: evaluations.map(({ action, resource }) => ({ decision: access.allows(`${action?.name} ${resource?.type}:${resource?.id}`) })),
+      };
+      return route.fulfill({ json: answer });
+    });
     // The site header is its own app, served by nginx in production
     await page.route('**/components/header/**', route => route.fulfill({ contentType: 'text/javascript', body: '' }));
     await learnApi.attach(page);

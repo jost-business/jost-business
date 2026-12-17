@@ -40,6 +40,8 @@ export class WordListComponent {
   readonly words = input.required<readonly WordListItem[]>();
   /** All labels, to show a word's by name and colour. */
   readonly labels = input<readonly LearnLabelDto[]>([]);
+  /** Whether the words' labels may be changed here: editors of the set only. */
+  readonly editable = input(false);
 
   readonly played = output<{ url: string }>();
   readonly labelsChanged = output<WordLabelsChange>();

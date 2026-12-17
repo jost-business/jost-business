@@ -11,6 +11,7 @@ import type {
   LearnCardDto,
   LearnCardPatch,
   LearnLabelDto,
+  LearnLanguage,
   LearnLabelInput,
   LearnQueueCardDto,
   LearnReviewRequest,
@@ -35,6 +36,7 @@ import {
   frontSchema,
   msSchema,
   LABEL_COLUMNS,
+  PROGRESS_COLUMNS,
   labelColorSchema,
   labelFilter,
   labelFilterQuerySchema,
@@ -56,7 +58,7 @@ import { authorize, authorizeOnSite } from '../plugins/authz';
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 /** Cards in one practice round (ADR 0009); another round picks new ones at random. */
 const PRACTICE_ROUND = 20;
-/** Clips and sources never change under their name. Only the owner may keep them. */
+/** Clips and sources never change under their name. Only the browser that fetched them may keep them. */
 const AUDIO_CACHE = 'private, max-age=31536000, immutable';
 
 /** The text fields of an upload, checked like PATCH /learn/sources checks them. */
@@ -103,59 +105,50 @@ function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
 }
 
-declare module 'fastify' {
-  interface FastifyRequest {
-    /** Whose cards a reading route shows: set by requireReader. */
-    learnReaderId: string | null;
-  }
-}
+/** Until the language switch, recordings and their cards go to Darija. */
+const CAPTURE_LANGUAGE: LearnLanguage = 'darija';
 
 /**
  * The learning app (ADR 0002–0005): sources recorded from reels, cards cut
- * from them, and reviews scheduled with FSRS. Everything needs a login and
- * belongs to one user: rows of other users answer 404, as if they did not
- * exist.
+ * from them, and reviews scheduled with FSRS. Cards belong to a language set;
+ * each account learns the sets it is a member of, with its own progress
+ * (ADR 0013). Everything needs a login.
  *
- * Each route declares the permission it needs (ADR 0012). The login is
- * checked onRequest, before the body is read and validated: a caller without
- * one gets 401, not a schema error, and an upload without one is never
- * streamed in.
- *
- * Going through cards without rating needs no login (ADR 0011): browse,
- * labels and clips answer visitors with the cards of the shared account.
+ * Each route declares the permission it needs (ADR 0012), checked onRequest,
+ * before the body is read and validated: a caller without one gets 401, 403
+ * or 404, not a schema error, and an upload is never streamed in for nothing.
+ * Lists are authorized per card in SQL (pdp.filter), so a list shows only
+ * cards the caller may see or learn, and a card of a set they are not in
+ * answers 404, as if it did not exist.
  */
 export default async function (fastify: FastifyInstance) {
   const { sql } = fastify;
   const sourceColumns = sql.unsafe(SOURCE_COLUMNS);
   const cardColumns = sql.unsafe(CARD_COLUMNS);
   const fsrsColumns = sql.unsafe(FSRS_COLUMNS);
+  const progressColumns = sql.unsafe(PROGRESS_COLUMNS);
   const labelColumns = sql.unsafe(LABEL_COLUMNS);
   const userId = (request: FastifyRequest) => (request.user as NonNullable<FastifyRequest['user']>).id;
-  // Until the cards move into language sets, there is one set (ADR 0012)
-  const learnOnSet = authorize('set', 'can_view', 'darija');
-  const captureOnSet = authorize('set', 'can_capture', 'darija');
+  const subject = (request: FastifyRequest) => ({ type: 'user' as const, id: userId(request) });
+  /** Cards as `c` with the caller's progress as `p`, for CARD_COLUMNS. */
+  const cardsWithProgress = (request: FastifyRequest) => sql`learn_cards c LEFT JOIN learn_progress p ON p.card_id = c.id AND p.user_id = ${userId(request)}`;
+  /** The cards (as `c`) the caller may do this with. */
+  const cardsAllowed = (request: FastifyRequest, action: 'can_view' | 'can_learn' | 'can_edit') =>
+    fastify.pdp.filter(subject(request), action, 'card', sql`c.id`);
+
+  // Lists: any account may ask, and gets only the cards it may see (pdp.filter)
+  const loggedIn = authorizeOnSite('can_view');
+  const captureOnSet = authorize('set', 'can_capture', CAPTURE_LANGUAGE);
+  const editSource = authorize('source', 'can_edit', { param: 'id' });
+  const editCard = authorize('card', 'can_edit', { param: 'id' });
   // Labels are shared by all sets
   const manageLabels = authorizeOnSite('can_manage_labels');
 
-  fastify.decorateRequest('learnReaderId', null);
-
-  /**
-   * onRequest for the reading routes: a logged-in user reads their own
-   * cards, a visitor those of the account shared with share-learn, and
-   * without one gets 401 like everywhere else here.
-   */
-  async function requireReader(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-    await fastify.requireSameOrigin(request, reply);
-    if (reply.sent) return;
-    if (request.user) {
-      request.learnReaderId = request.user.id;
-      return;
-    }
-    const [shared] = await sql<{ id: string }[]>`SELECT id FROM users WHERE learn_public`;
-    if (!shared) return reply.unauthorized('Login required');
-    request.learnReaderId = shared.id;
+  /** One card as the caller sees it. */
+  async function readCard(db: TransactionSql, request: FastifyRequest, id: string): Promise<LearnCardDto | undefined> {
+    const [card] = await db<LearnCardDto[]>`SELECT ${cardColumns} FROM ${cardsWithProgress(request)} WHERE c.id = ${id}`;
+    return card;
   }
-  const readerId = (request: FastifyRequest) => request.learnReaderId as string;
 
   /**
    * Cuts a clip, or answers null when the source was marked done meanwhile
@@ -197,8 +190,8 @@ export default async function (fastify: FastifyInstance) {
 
       try {
         const [source] = await sql<LearnSourceDto[]>`
-          INSERT INTO learn_sources (id, user_id, title, reel_url, creator, audio_file, duration_ms)
-          VALUES (${randomUUID()}, ${userId(request)}, ${input.title}, ${input.reelUrl}, ${input.creator}, ${converted.file}, ${converted.durationMs})
+          INSERT INTO learn_sources (id, language, title, reel_url, creator, audio_file, duration_ms)
+          VALUES (${randomUUID()}, ${CAPTURE_LANGUAGE}, ${input.title}, ${input.reelUrl}, ${input.creator}, ${converted.file}, ${converted.durationMs})
           RETURNING ${sourceColumns}
         `;
         return reply.code(201).send(source);
@@ -209,18 +202,14 @@ export default async function (fastify: FastifyInstance) {
     },
   );
 
-  fastify.get(
-    '/learn/sources',
-    { config: { authorize: captureOnSet }, schema: { response: { 200: { type: 'array', items: sourceSchema } } } },
-    async request => {
-      return sql<LearnSourceDto[]>`SELECT ${sourceColumns} FROM learn_sources WHERE user_id = ${userId(request)} ORDER BY created_at DESC`;
-    },
-  );
+  fastify.get('/learn/sources', { config: { authorize: captureOnSet }, schema: { response: { 200: { type: 'array', items: sourceSchema } } } }, async () => {
+    return sql<LearnSourceDto[]>`SELECT ${sourceColumns} FROM learn_sources WHERE language = ${CAPTURE_LANGUAGE} ORDER BY created_at DESC`;
+  });
 
   fastify.patch<{ Params: { id: string }; Body: LearnSourceInput }>(
     '/learn/sources/:id',
     {
-      config: { authorize: captureOnSet },
+      config: { authorize: editSource },
       schema: {
         params: idParams,
         body: {
@@ -241,7 +230,7 @@ export default async function (fastify: FastifyInstance) {
       };
       const [source] = await sql<LearnSourceDto[]>`
         UPDATE learn_sources SET ${sql(changes)}
-        WHERE id = ${request.params.id} AND user_id = ${userId(request)}
+        WHERE id = ${request.params.id}
         RETURNING ${sourceColumns}
       `;
       return source ?? reply.notFound('No such source');
@@ -251,10 +240,10 @@ export default async function (fastify: FastifyInstance) {
   // Cards cut from the source keep their clips; only the source audio goes
   fastify.delete<{ Params: { id: string } }>(
     '/learn/sources/:id',
-    { config: { authorize: captureOnSet }, schema: { params: idParams } },
+    { config: { authorize: editSource }, schema: { params: idParams } },
     async (request, reply) => {
       const [source] = await sql<{ audioFile: string | null }[]>`
-        DELETE FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)}
+        DELETE FROM learn_sources WHERE id = ${request.params.id}
         RETURNING audio_file AS "audioFile"
       `;
       if (!source) return reply.notFound('No such source');
@@ -267,12 +256,12 @@ export default async function (fastify: FastifyInstance) {
   // stays with its cards. Doing it twice changes nothing.
   fastify.post<{ Params: { id: string } }>(
     '/learn/sources/:id/done',
-    { config: { authorize: captureOnSet }, schema: { params: idParams, response: { 200: sourceSchema } } },
+    { config: { authorize: editSource }, schema: { params: idParams, response: { 200: sourceSchema } } },
     async (request, reply) => {
       const [source] = await sql<(LearnSourceDto & { previousFile: string | null })[]>`
         UPDATE learn_sources SET audio_file = NULL, done_at = coalesce(done_at, now())
-        FROM (SELECT audio_file AS previous_file FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)} FOR UPDATE) old
-        WHERE id = ${request.params.id} AND user_id = ${userId(request)}
+        FROM (SELECT audio_file AS previous_file FROM learn_sources WHERE id = ${request.params.id} FOR UPDATE) old
+        WHERE id = ${request.params.id}
         RETURNING ${sourceColumns}, old.previous_file AS "previousFile"
       `;
       if (!source) return reply.notFound('No such source');
@@ -285,10 +274,10 @@ export default async function (fastify: FastifyInstance) {
 
   fastify.get<{ Params: { id: string } }>(
     '/learn/sources/:id/audio',
-    { config: { authorize: captureOnSet }, schema: { params: idParams } },
+    { config: { authorize: editSource }, schema: { params: idParams } },
     async (request, reply) => {
       const [source] = await sql<{ audioFile: string | null }[]>`
-      SELECT audio_file AS "audioFile" FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)}
+      SELECT audio_file AS "audioFile" FROM learn_sources WHERE id = ${request.params.id}
     `;
       if (!source) return reply.notFound('No such source');
       if (!source.audioFile) return reply.gone(DONE_MESSAGE);
@@ -299,7 +288,9 @@ export default async function (fastify: FastifyInstance) {
   // ---- Cards ---------------------------------------------------------------
 
   fastify.get('/learn/cards', { config: { authorize: captureOnSet }, schema: { response: { 200: { type: 'array', items: cardSchema } } } }, async request => {
-    return sql<LearnCardDto[]>`SELECT ${cardColumns} FROM learn_cards WHERE user_id = ${userId(request)} ORDER BY created_at`;
+    return sql<LearnCardDto[]>`
+      SELECT ${cardColumns} FROM ${cardsWithProgress(request)} WHERE c.language = ${CAPTURE_LANGUAGE} ORDER BY c.created_at
+    `;
   });
 
   fastify.post<{ Body: NewLearnCard }>(
@@ -327,8 +318,10 @@ export default async function (fastify: FastifyInstance) {
     },
     async (request, reply) => {
       const { sourceId, startMs, endMs } = request.body;
-      const [source] = await sql<{ audioFile: string | null; durationMs: number }[]>`
-        SELECT audio_file AS "audioFile", duration_ms AS "durationMs" FROM learn_sources WHERE id = ${sourceId} AND user_id = ${userId(request)}
+      // The card goes into the recording's set, so the caller must be its editor
+      const [source] = await sql<{ audioFile: string | null; durationMs: number; language: LearnLanguage }[]>`
+        SELECT s.audio_file AS "audioFile", s.duration_ms AS "durationMs", s.language FROM learn_sources s
+        WHERE s.id = ${sourceId} AND ${fastify.pdp.filter(subject(request), 'can_edit', 'source', sql`s.id`)}
       `;
       if (!source) return reply.notFound('No such source');
       if (!source.audioFile) return reply.conflict(DONE_MESSAGE);
@@ -338,13 +331,12 @@ export default async function (fastify: FastifyInstance) {
       const id = randomUUID();
       const clip = await cutWhileOpen(source.audioFile, sourceId, id, startMs, endMs);
       if (!clip) return reply.conflict(DONE_MESSAGE);
-      const state = await newCardState(id, new Date());
       try {
         const card = await sql.begin(async tx => {
           // Locks the source: marking it done meanwhile waits for this card,
           // and one marked done while the clip was cut gets no new card
           const [open] = await tx<{ done: boolean }[]>`
-            SELECT done_at IS NOT NULL AS done FROM learn_sources WHERE id = ${sourceId} AND user_id = ${userId(request)} FOR SHARE
+            SELECT done_at IS NOT NULL AS done FROM learn_sources WHERE id = ${sourceId} FOR SHARE
           `;
           if (!open) return 'gone' as const;
           if (open.done) return 'done' as const;
@@ -353,7 +345,7 @@ export default async function (fastify: FastifyInstance) {
           await tx`
           INSERT INTO learn_cards ${tx({
             id,
-            user_id: userId(request),
+            language: source.language,
             front: request.body.front.trim(),
             back: request.body.back.trim(),
             usage: emptyToNull(request.body.usage),
@@ -362,13 +354,11 @@ export default async function (fastify: FastifyInstance) {
             start_ms: startMs,
             end_ms: endMs,
             clip_file: clip,
-            ...stateColumns(state),
           })}
         `;
           await replaceCardLabels(tx, id, labelIds);
           // Read back with its labels
-          const [inserted] = await tx<LearnCardDto[]>`SELECT ${cardColumns} FROM learn_cards WHERE id = ${id}`;
-          return inserted;
+          return (await readCard(tx, request, id)) as LearnCardDto;
         });
         if (typeof card === 'string') {
           await deleteClipFile(clip);
@@ -389,7 +379,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string }; Body: LearnCardPatch }>(
     '/learn/cards/:id',
     {
-      config: { authorize: captureOnSet },
+      config: { authorize: editCard },
       schema: {
         params: idParams,
         body: {
@@ -425,7 +415,7 @@ export default async function (fastify: FastifyInstance) {
         const [current] = await sql<{ audioFile: string | null; durationMs: number | null; sourceId: string | null; startMs: number; endMs: number }[]>`
           SELECT s.audio_file AS "audioFile", s.duration_ms AS "durationMs", c.source_id AS "sourceId", c.start_ms AS "startMs", c.end_ms AS "endMs"
           FROM learn_cards c LEFT JOIN learn_sources s ON s.id = c.source_id
-          WHERE c.id = ${request.params.id} AND c.user_id = ${userId(request)}
+          WHERE c.id = ${request.params.id}
         `;
         if (!current) return reply.notFound('No such card');
         if (current.startMs !== startMs || current.endMs !== endMs) {
@@ -443,23 +433,21 @@ export default async function (fastify: FastifyInstance) {
           // A new range only while the source is open: see POST /learn/cards
           const [open] = await tx<{ done: boolean }[]>`
             SELECT s.done_at IS NOT NULL AS done FROM learn_cards c JOIN learn_sources s ON s.id = c.source_id
-            WHERE c.id = ${request.params.id} AND c.user_id = ${userId(request)} FOR SHARE OF s
+            WHERE c.id = ${request.params.id} FOR SHARE OF s
           `;
           if (open?.done) return 'done' as const;
         }
         if (labelIds && !(await labelsExist(tx, labelIds))) return 'no-label' as const;
-        const [updated] = await tx<(LearnCardDto & { previousClip: string })[]>`
+        const [updated] = await tx<{ previousClip: string }[]>`
           UPDATE learn_cards SET ${tx(changes)}
-          FROM (SELECT clip_file AS previous_clip FROM learn_cards WHERE id = ${request.params.id} AND user_id = ${userId(request)} FOR UPDATE) old
-          WHERE id = ${request.params.id} AND user_id = ${userId(request)}
-          RETURNING ${cardColumns}, old.previous_clip AS "previousClip"
+          FROM (SELECT clip_file AS previous_clip FROM learn_cards WHERE id = ${request.params.id} FOR UPDATE) old
+          WHERE id = ${request.params.id}
+          RETURNING old.previous_clip AS "previousClip"
         `;
         if (!updated) return 'gone' as const;
-        if (!labelIds) return updated;
-        // Only once the card is known to be the user's
-        await replaceCardLabels(tx, request.params.id, labelIds);
-        const [labelled] = await tx<LearnCardDto[]>`SELECT ${cardColumns} FROM learn_cards WHERE id = ${request.params.id}`;
-        return { ...labelled, previousClip: updated.previousClip };
+        // Only once the card is known to be there
+        if (labelIds) await replaceCardLabels(tx, request.params.id, labelIds);
+        return { ...((await readCard(tx, request, request.params.id)) as LearnCardDto), previousClip: updated.previousClip };
       });
       if (typeof card === 'string') {
         if (newClip) await deleteClipFile(newClip);
@@ -475,30 +463,26 @@ export default async function (fastify: FastifyInstance) {
     },
   );
 
-  fastify.delete<{ Params: { id: string } }>(
-    '/learn/cards/:id',
-    { config: { authorize: captureOnSet }, schema: { params: idParams } },
-    async (request, reply) => {
-      const [card] = await sql<{ clip: string }[]>`
-      DELETE FROM learn_cards WHERE id = ${request.params.id} AND user_id = ${userId(request)} RETURNING clip_file AS clip
+  fastify.delete<{ Params: { id: string } }>('/learn/cards/:id', { config: { authorize: editCard }, schema: { params: idParams } }, async (request, reply) => {
+    const [card] = await sql<{ clip: string }[]>`
+      DELETE FROM learn_cards WHERE id = ${request.params.id} RETURNING clip_file AS clip
     `;
-      if (!card) return reply.notFound('No such card');
-      await deleteClipFile(card.clip).catch(error => request.log.warn({ err: error }, 'Clip not deleted'));
-      return reply.code(204).send();
-    },
-  );
+    if (!card) return reply.notFound('No such card');
+    await deleteClipFile(card.clip).catch(error => request.log.warn({ err: error }, 'Clip not deleted'));
+    return reply.code(204).send();
+  });
 
   // By file name rather than card id: the name changes with every re-cut, so
-  // the URL does too, and browsers may keep a clip for good
+  // the URL does too, and browsers may keep a clip for good. The URL names no
+  // card for the PEP to ask about, so the card's can_view is checked here.
   fastify.get<{ Params: { name: string } }>(
     '/learn/clips/:name',
     {
-      config: { public: true },
-      onRequest: requireReader,
+      config: { authorize: loggedIn },
       schema: { params: { type: 'object', required: ['name'], properties: { name: audioNameSchema } } },
     },
     async (request, reply) => {
-      const [card] = await sql`SELECT 1 FROM learn_cards WHERE clip_file = ${request.params.name} AND user_id = ${readerId(request)}`;
+      const [card] = await sql`SELECT 1 FROM learn_cards c WHERE c.clip_file = ${request.params.name} AND ${cardsAllowed(request, 'can_view')}`;
       if (!card) return reply.notFound('No such clip');
       return sendAudio(reply, request.params.name, CLIPS_DIR);
     },
@@ -506,24 +490,25 @@ export default async function (fastify: FastifyInstance) {
 
   // ---- Reviews -------------------------------------------------------------
 
-  /** Cards with any of the labels; every card without a filter. */
+  /** Cards (as `c`) with any of the labels; every card without a filter. */
   const withLabels = (labels: number[] | null) =>
-    labels ? sql`id IN (SELECT card_id FROM learn_card_labels WHERE label_id = ANY(${sql.array(labels)}::int[]))` : sql`TRUE`;
+    labels ? sql`c.id IN (SELECT card_id FROM learn_card_labels WHERE label_id = ANY(${sql.array(labels)}::int[]))` : sql`TRUE`;
 
   // Due cards first (longest overdue first), then all new cards: no daily
-  // limit, the user learns as much as they like (ADR 0009)
+  // limit, the user learns as much as they like (ADR 0009). Only cards of
+  // the caller's sets, with the caller's own progress (ADR 0013).
   fastify.get<{ Querystring: { labels?: string } }>(
     '/learn/review-queue',
-    { config: { authorize: learnOnSet }, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
+    { config: { authorize: loggedIn }, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
     async request => {
-      const user = userId(request);
       const labels = labelFilter(request.query.labels);
-      const rows = await sql<(LearnCardDto & FsrsState)[]>`
-        (SELECT ${cardColumns}, ${fsrsColumns} FROM learn_cards
-          WHERE user_id = ${user} AND fsrs_state <> 0 AND due <= now() AND ${withLabels(labels)} ORDER BY due)
+      const learnable = sql`${cardsAllowed(request, 'can_learn')} AND ${withLabels(labels)}`;
+      const rows = await sql<QueueRow[]>`
+        (SELECT ${cardColumns}, ${progressColumns} FROM ${cardsWithProgress(request)}
+          WHERE p.fsrs_state <> 0 AND p.due <= now() AND ${learnable} ORDER BY p.due)
         UNION ALL
-        (SELECT ${cardColumns}, ${fsrsColumns} FROM learn_cards
-          WHERE user_id = ${user} AND fsrs_state = 0 AND ${withLabels(labels)} ORDER BY created_at)
+        (SELECT ${cardColumns}, ${progressColumns} FROM ${cardsWithProgress(request)}
+          WHERE coalesce(p.fsrs_state, 0) = 0 AND ${learnable} ORDER BY c.created_at)
       `;
       const now = new Date();
       return { cards: await Promise.all(rows.map(row => toQueueCard(row, now))) };
@@ -533,12 +518,12 @@ export default async function (fastify: FastifyInstance) {
   // Practice whether due or not; the app does not send these ratings (ADR 0009)
   fastify.get<{ Querystring: { labels?: string } }>(
     '/learn/practice',
-    { config: { authorize: learnOnSet }, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
+    { config: { authorize: loggedIn }, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
     async request => {
       const labels = labelFilter(request.query.labels);
-      const rows = await sql<(LearnCardDto & FsrsState)[]>`
-        SELECT ${cardColumns}, ${fsrsColumns} FROM learn_cards
-        WHERE user_id = ${userId(request)} AND ${withLabels(labels)}
+      const rows = await sql<QueueRow[]>`
+        SELECT ${cardColumns}, ${progressColumns} FROM ${cardsWithProgress(request)}
+        WHERE ${cardsAllowed(request, 'can_learn')} AND ${withLabels(labels)}
         ORDER BY random() LIMIT ${PRACTICE_ROUND}
       `;
       const now = new Date();
@@ -550,12 +535,12 @@ export default async function (fastify: FastifyInstance) {
   // like a practice round (ADR 0009), and no round limit
   fastify.get<{ Querystring: { labels?: string } }>(
     '/learn/browse',
-    { config: { public: true }, onRequest: requireReader, schema: { querystring: labelFilterQuerySchema, response: { 200: browseSchema } } },
+    { config: { authorize: loggedIn }, schema: { querystring: labelFilterQuerySchema, response: { 200: browseSchema } } },
     async request => {
       const labels = labelFilter(request.query.labels);
       const cards = await sql<LearnCardDto[]>`
-        SELECT ${cardColumns} FROM learn_cards
-        WHERE user_id = ${readerId(request)} AND ${withLabels(labels)}
+        SELECT ${cardColumns} FROM ${cardsWithProgress(request)}
+        WHERE ${cardsAllowed(request, 'can_view')} AND ${withLabels(labels)}
         ORDER BY random()
       `;
       return { cards };
@@ -565,21 +550,22 @@ export default async function (fastify: FastifyInstance) {
   // Every card in the order of its word, to look through what is there
   // already; the recording's title comes along so the list can show and
   // search it without loading the recordings too
-  fastify.get('/learn/words', { config: { authorize: learnOnSet }, schema: { response: { 200: wordsSchema } } }, async request => {
+  fastify.get('/learn/words', { config: { authorize: loggedIn }, schema: { response: { 200: wordsSchema } } }, async request => {
     const words = await sql<LearnWordDto[]>`
       SELECT card.*, source.title AS "sourceTitle"
-      FROM (SELECT ${cardColumns} FROM learn_cards WHERE user_id = ${userId(request)}) AS card
+      FROM (SELECT ${cardColumns} FROM ${cardsWithProgress(request)} WHERE ${cardsAllowed(request, 'can_view')}) AS card
       LEFT JOIN learn_sources AS source ON source.id = card."sourceId"
       ORDER BY lower(card.front), card.front, card."createdAt"
     `;
     return { words };
   });
 
-  // The new state and the review log are written together or not at all
+  // The rater's new state and the review log are written together or not at
+  // all. Progress is the rater's own: another learner of the card keeps theirs.
   fastify.post<{ Params: { id: string }; Body: LearnReviewRequest }>(
     '/learn/cards/:id/review',
     {
-      config: { authorize: learnOnSet },
+      config: { authorize: authorize('card', 'can_learn', { param: 'id' }) },
       schema: {
         params: idParams,
         body: {
@@ -594,38 +580,44 @@ export default async function (fastify: FastifyInstance) {
     async (request, reply) => {
       const { id } = request.params;
       const { rating } = request.body;
+      const user = userId(request);
       const now = new Date();
       const saved = await sql.begin(async tx => {
-        const [before] = await tx<FsrsState[]>`
-          SELECT ${fsrsColumns} FROM learn_cards WHERE id = ${id} AND user_id = ${userId(request)} FOR UPDATE
+        // Deleted since the PEP asked: nothing to rate
+        const [card] = await tx`SELECT 1 FROM learn_cards WHERE id = ${id} FOR SHARE`;
+        if (!card) return undefined;
+        // A first rating starts from a new card's state. Inserted before it is
+        // locked, so two first ratings at once take turns instead of both
+        // starting from new.
+        await tx`
+          INSERT INTO learn_progress ${tx({ user_id: user, card_id: id, ...stateColumns(await newCardState(id, now)) })}
+          ON CONFLICT (user_id, card_id) DO NOTHING
         `;
-        if (!before) return undefined;
+        const [before] = await tx<FsrsState[]>`
+          SELECT ${fsrsColumns} FROM learn_progress WHERE user_id = ${user} AND card_id = ${id} FOR UPDATE
+        `;
         const after = await review(id, before, rating, now);
-        const [card] = await tx<(LearnCardDto & FsrsState)[]>`
-          UPDATE learn_cards SET ${tx({ ...stateColumns(after), updated_at: now })}
-          WHERE id = ${id}
-          RETURNING ${cardColumns}, ${fsrsColumns}
+        await tx`
+          UPDATE learn_progress SET ${tx({ ...stateColumns(after), updated_at: now })}
+          WHERE user_id = ${user} AND card_id = ${id}
         `;
         await tx`
-          INSERT INTO learn_reviews (card_id, rating, reviewed_at, was_new, state_before, state_after)
-          VALUES (${id}, ${rating}, ${now}, ${before.fsrsState === 0}, ${tx.json(toJson(before))}, ${tx.json(toJson(after))})
+          INSERT INTO learn_reviews (card_id, user_id, rating, reviewed_at, was_new, state_before, state_after)
+          VALUES (${id}, ${user}, ${rating}, ${now}, ${before.fsrsState === 0}, ${tx.json(toJson(before))}, ${tx.json(toJson(after))})
         `;
-        return card;
+        const [rated] = await tx<QueueRow[]>`SELECT ${cardColumns}, ${progressColumns} FROM ${cardsWithProgress(request)} WHERE c.id = ${id}`;
+        return rated;
       });
       if (!saved) return reply.notFound('No such card');
       return toQueueCard(saved, now);
     },
   );
 
-  // Labels (ADR 0009). The app has one user: labels are everyone's who may log
-  // in, and visitors see them to filter the shared cards
-  fastify.get(
-    '/learn/labels',
-    { config: { public: true }, onRequest: requireReader, schema: { response: { 200: { type: 'array', items: labelSchema } } } },
-    async () => {
-      return sql<LearnLabelDto[]>`SELECT ${labelColumns} FROM learn_labels ORDER BY lower(name)`;
-    },
-  );
+  // Labels (ADR 0009) are shared by all sets: every account sees them to
+  // filter its cards, only admins change them
+  fastify.get('/learn/labels', { config: { authorize: loggedIn }, schema: { response: { 200: { type: 'array', items: labelSchema } } } }, async () => {
+    return sql<LearnLabelDto[]>`SELECT ${labelColumns} FROM learn_labels ORDER BY lower(name)`;
+  });
 
   fastify.post<{ Body: LearnLabelInput }>(
     '/learn/labels',
@@ -702,7 +694,7 @@ export default async function (fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string }; Body: LearnSourceCardLabelsRequest }>(
     '/learn/sources/:id/card-labels',
     {
-      config: { authorize: captureOnSet },
+      config: { authorize: editSource },
       schema: {
         params: idParams,
         body: {
@@ -719,7 +711,7 @@ export default async function (fastify: FastifyInstance) {
       if (add.some(id => remove.includes(id))) return reply.badRequest('A label cannot be added and removed at once');
       const result = await sql.begin(async tx => {
         // FOR UPDATE: a card cut meanwhile waits, and then gets nothing from this
-        const [source] = await tx`SELECT id FROM learn_sources WHERE id = ${request.params.id} AND user_id = ${userId(request)} FOR UPDATE`;
+        const [source] = await tx`SELECT id FROM learn_sources WHERE id = ${request.params.id} FOR UPDATE`;
         if (!source) return 'no-source' as const;
         if (!(await labelsExist(tx, add))) return 'no-label' as const;
         if (add.length > 0) {
@@ -803,7 +795,7 @@ function emptyToNull(value: string | null | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
-/** FsrsState as learn_cards columns, for INSERT and UPDATE. */
+/** FsrsState as learn_progress columns, for INSERT and UPDATE. */
 function stateColumns(state: FsrsState) {
   return {
     due: state.due,
@@ -824,6 +816,29 @@ function toJson(state: FsrsState) {
   return { ...state, due: state.due.toISOString(), lastReviewAt: state.lastReviewAt?.toISOString() ?? null };
 }
 
-async function toQueueCard(row: LearnCardDto & FsrsState, now: Date): Promise<LearnQueueCardDto> {
-  return { ...row, nextDue: await nextDue(row.id, row, now) };
+/**
+ * A card with the caller's progress columns (CARD_COLUMNS and PROGRESS_COLUMNS):
+ * the FSRS fields are null while the card is new to the caller.
+ */
+type QueueRow = LearnCardDto & { [K in Exclude<keyof FsrsState, 'reps' | 'lapses'>]: FsrsState[K] | null } & Pick<FsrsState, 'reps' | 'lapses'>;
+
+async function toQueueCard(row: QueueRow, now: Date): Promise<LearnQueueCardDto> {
+  const { stability, stabilityFast, difficulty, fsrsState, scheduleStatus, scheduledDays, learningStep, ...card } = row;
+  const state: FsrsState =
+    fsrsState === null
+      ? await newCardState(card.id, now)
+      : {
+          due: new Date(card.due),
+          stability: stability as number,
+          stabilityFast: stabilityFast as number,
+          difficulty: difficulty as number,
+          fsrsState,
+          scheduleStatus: scheduleStatus as FsrsState['scheduleStatus'],
+          scheduledDays: scheduledDays as number,
+          learningStep: learningStep as number,
+          reps: card.reps,
+          lapses: card.lapses,
+          lastReviewAt: card.lastReviewAt === null ? null : new Date(card.lastReviewAt),
+        };
+  return { ...card, nextDue: await nextDue(card.id, state, now) };
 }

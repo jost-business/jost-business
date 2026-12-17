@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import type { LearnBrowseDto, LearnReviewQueueDto, SessionDto } from '@jost/models';
 import { LEAVE_APP } from '@jost/shared';
+import { ADMIN_ACCESS, answerAccess } from '@jost/shared/testing';
 import { RELOAD_APP } from '@jost/learn/state';
 import { SwUpdate, type VersionEvent } from '@angular/service-worker';
 import { Subject } from 'rxjs';
@@ -41,7 +42,11 @@ describe('learn app', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // The start page asks whether the account may capture
+    answerAccess(http, ADMIN_ACCESS);
+    http.verify();
+  });
 
   /** Answers a request once the app has made it. */
   async function answer(url: string, body: object): Promise<void> {
@@ -89,7 +94,12 @@ describe('learn app', () => {
   });
 
   it('loads the recordings on the capture page', async () => {
-    await start('/capture', LOGGED_IN);
+    const fixture = TestBed.createComponent(App);
+    const navigation = TestBed.inject(Router).navigateByUrl('/capture');
+    await answer('/api/auth/session', LOGGED_IN);
+    await vi.waitFor(() => expect(answerAccess(http, ADMIN_ACCESS)).toBe(1));
+    await navigation;
+    await fixture.whenStable();
     await answer('/api/learn/labels', []);
     await answer('/api/learn/sources', []);
     await answer('/api/learn/cards', []);
@@ -98,13 +108,23 @@ describe('learn app', () => {
     await expect.element(page.getByText('No recordings yet. Record a tab or choose a file above.')).toBeVisible();
   });
 
-  it("sends visitors to the site's login page, with the way back", async () => {
+  it("sends visitors to the site's login page, with the way back, from every page", async () => {
     TestBed.createComponent(App);
     // The navigation stays open while the page is left, so it is not awaited
-    void TestBed.inject(Router).navigateByUrl('/capture');
+    void TestBed.inject(Router).navigateByUrl('/');
     await answer('/api/auth/session', { user: null });
 
-    await vi.waitFor(() => expect(leaveApp).toHaveBeenCalledWith('/login?returnUrl=%2Fcapture'));
+    await vi.waitFor(() => expect(leaveApp).toHaveBeenCalledWith('/login?returnUrl=%2F'));
+  });
+
+  it('keeps a learner who may not capture out of the capture page', async () => {
+    TestBed.createComponent(App);
+    void TestBed.inject(Router).navigateByUrl('/capture');
+    await answer('/api/auth/session', LOGGED_IN);
+    await vi.waitFor(() => expect(answerAccess(http, ['can_view set:darija'])).toBe(1));
+
+    await vi.waitFor(() => expect(leaveApp).toHaveBeenCalledWith('/'));
+    expect(http.match('/api/learn/sources')).toEqual([]);
   });
 
   it('sends unknown paths to the start page', async () => {

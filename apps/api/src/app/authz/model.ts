@@ -1,5 +1,5 @@
 import type { Fragment, Sql } from 'postgres';
-import { AUTHZ_ACTIONS, type ResourceType, SITE } from '@jost/models';
+import { AUTHZ_ACTIONS, LEARN_LANGUAGE_CODES, type ResourceType, SITE } from '@jost/models';
 
 /**
  * How a relation or permission is derived, as OpenFGA's modelling language
@@ -48,9 +48,6 @@ export type AuthzModel = Record<ResourceType, TypeModel>;
 /** The apps a menu entry and a route guard can ask about. */
 export const APPS = ['playground', 'admin'] as const;
 
-/** Languages with a card set. Becomes the language catalog in step 2. */
-export const SETS = ['darija'] as const;
-
 /**
  * The site's authorization model (ADR 0012). In OpenFGA's DSL:
  *
@@ -75,13 +72,35 @@ export const SETS = ['darija'] as const;
  *   type set
  *     relations
  *       define parent: [site]
+ *       define learner: [user]
  *       define editor: admin from parent
- *       define can_view: editor
+ *       define can_view: learner or editor
+ *       define can_choose: learner or editor
  *       define can_capture: editor
+ *   type source
+ *     relations
+ *       define parent: [set]
+ *       define can_edit: editor from parent
+ *   type card
+ *     relations
+ *       define parent: [set]
+ *       define can_view: can_view from parent
+ *       define can_learn: learner from parent
+ *       define can_edit: editor from parent
+ *
+ * A set is a language (ADR 0013): its learners are learn_set_members, and a
+ * card's or a recording's set is its language column.
  */
 export function createModel(sql: Sql): AuthzModel {
   const site = { type: 'site', id: () => sql`${SITE.id}::text` } as const;
   const adminOfSite: Rewrite = { from: 'parent', relation: 'admin' };
+  // Ids reach the PDP unchecked (the PEP runs before the schema): anything
+  // but a UUID becomes NULL, which matches no row, instead of a cast error.
+  // In a list filter it is an expression of the outer row: each lookup uses
+  // the primary key, but per row (ADR 0013 notes the cost).
+  const uuid = (object: Fragment) =>
+    sql`(CASE WHEN ${object}::text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN ${object}::text::uuid END)`;
+  const learnerOrEditor: Rewrite = { anyOf: [{ computed: 'learner' }, { computed: 'editor' }] };
 
   return {
     site: {
@@ -118,13 +137,32 @@ export function createModel(sql: Sql): AuthzModel {
       },
     },
     set: {
-      exists: object => sql`${object}::text = ANY(${SETS as unknown as string[]}::text[])`,
+      exists: object => sql`${object}::text = ANY(${LEARN_LANGUAGE_CODES}::text[])`,
       relations: {
+        learner: { direct: true },
         editor: adminOfSite,
-        can_view: { computed: 'editor' },
+        can_view: learnerOrEditor,
+        can_choose: learnerOrEditor,
         can_capture: { computed: 'editor' },
       },
+      sources: {
+        learner: (object, subject) => sql`EXISTS (SELECT 1 FROM learn_set_members WHERE user_id = ${subject}::uuid AND language = ${object}::text)`,
+      },
       parents: { parent: site },
+    },
+    source: {
+      exists: object => sql`EXISTS (SELECT 1 FROM learn_sources WHERE id = ${uuid(object)})`,
+      relations: { can_edit: { from: 'parent', relation: 'editor' } },
+      parents: { parent: { type: 'set', id: object => sql`(SELECT language FROM learn_sources WHERE id = ${uuid(object)})` } },
+    },
+    card: {
+      exists: object => sql`EXISTS (SELECT 1 FROM learn_cards WHERE id = ${uuid(object)})`,
+      relations: {
+        can_view: { from: 'parent', relation: 'can_view' },
+        can_learn: { from: 'parent', relation: 'learner' },
+        can_edit: { from: 'parent', relation: 'editor' },
+      },
+      parents: { parent: { type: 'set', id: object => sql`(SELECT language FROM learn_cards WHERE id = ${uuid(object)})` } },
     },
   };
 }

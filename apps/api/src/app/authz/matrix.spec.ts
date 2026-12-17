@@ -16,12 +16,16 @@ describe('permission matrix (ADR 0012)', () => {
 
   beforeAll(async () => {
     test = await createTestApp();
-    const user = await test.login();
-    const admin = await test.login({ admin: true });
-    cookies.user = user.cookie;
-    cookies.admin = admin.cookie;
-    subjects.user = user.userId;
-    subjects.admin = admin.userId;
+    for (const [who, options] of [
+      ['user', {}],
+      ['learner', { sets: ['darija'] }],
+      ['admin', { admin: true }],
+    ] as const) {
+      const account = await test.login(options);
+      cookies[who] = account.cookie;
+      subjects[who] = account.userId;
+    }
+    await seedLearn();
     await test.app.sql`
       INSERT INTO trips (id, destination, starts_at, ends_at, route_map) VALUES
         (${FIXTURES.trip}, 'Nowhere', '2030-01-01', '2030-01-02', NULL),
@@ -30,6 +34,18 @@ describe('permission matrix (ADR 0012)', () => {
   });
 
   afterAll(() => test?.close());
+
+  /** The Darija recording and card the learn rows ask about; again before each route, which may delete them. */
+  async function seedLearn() {
+    await test.app.sql`
+      INSERT INTO learn_sources (id, language, title, audio_file, duration_ms)
+      VALUES (${FIXTURES.source}, 'darija', 'Matrix', 'matrix-source.m4a', 4000) ON CONFLICT DO NOTHING
+    `;
+    await test.app.sql`
+      INSERT INTO learn_cards (id, language, front, back, source_id, start_ms, end_ms, clip_file)
+      VALUES (${FIXTURES.card}, 'darija', 'wakha', 'okay', ${FIXTURES.source}, 0, 1000, 'matrix-card.m4a') ON CONFLICT DO NOTHING
+    `;
+  }
 
   /** What the PDP answers this caller; visitors are never asked. */
   async function decision(who: Who, action: string, resource: { type: string; id: string }): Promise<boolean> {
@@ -57,6 +73,9 @@ describe('permission matrix (ADR 0012)', () => {
     expect(await decision('admin', 'can_view', { type: 'app', id: 'no-such-app' })).toBe(false);
     expect(await decision('admin', 'can_view', { type: 'nothing', id: 'x' })).toBe(false);
     expect(await decision('admin', 'can_fly', { type: 'trip', id: FIXTURES.trip })).toBe(false);
+    expect(await decision('admin', 'can_edit', { type: 'card', id: 'not-a-uuid' })).toBe(false);
+    expect(await decision('learner', 'can_view', { type: 'card', id: '00000000-0000-4000-8000-000000000000' })).toBe(false);
+    expect(await decision('admin', 'can_capture', { type: 'set', id: 'klingon' })).toBe(false);
   });
 
   it('every authorized route has its permission in the matrix', () => {
@@ -69,6 +88,7 @@ describe('permission matrix (ADR 0012)', () => {
   it('every authorized route enforces its decision for every caller', async () => {
     expect(test.app.authorizedRoutes.length).toBeGreaterThan(20);
     for (const route of test.app.authorizedRoutes) {
+      await seedLearn();
       const resource = { type: route.authorize.type, id: resourceId(route) };
       const url = urlOf(route);
       for (const who of EVERYONE) {
@@ -106,6 +126,16 @@ describe('permission matrix (ADR 0012)', () => {
     expect(await ids('user', 'can_view')).toEqual([FIXTURES.trip, FIXTURES.tripWithRouteMap]);
     expect(await ids('user', 'can_edit')).toEqual([]);
     expect(await ids('visitor', 'can_view')).toEqual([]);
+
+    await seedLearn();
+    const cards = async (who: Who, action: 'can_view' | 'can_learn' | 'can_edit') => {
+      const subject = subjects[who] ? { type: 'user' as const, id: subjects[who] as string } : null;
+      return (await sql`SELECT c.id FROM learn_cards c WHERE ${pdp.filter(subject, action, 'card', sql`c.id`)}`).map(row => row['id']);
+    };
+    expect(await cards('learner', 'can_learn')).toEqual([FIXTURES.card]);
+    expect(await cards('admin', 'can_learn')).toEqual([]);
+    expect(await cards('admin', 'can_edit')).toEqual([FIXTURES.card]);
+    expect(await cards('user', 'can_view')).toEqual([]);
   });
 
   // UPDATE_AUTHZ_MATRIX=1 npx nx test api writes the table instead, like updating a snapshot
@@ -152,7 +182,10 @@ function actionsOf(route: AuthorizedRoute): string[] {
 function resourceId(route: AuthorizedRoute): string {
   const { id, type } = route.authorize;
   if (typeof id === 'string') return id;
-  return type === 'trip' ? FIXTURES.trip : randomUUID();
+  if (type === 'trip') return FIXTURES.trip;
+  if (type === 'card') return FIXTURES.card;
+  if (type === 'source') return FIXTURES.source;
+  return randomUUID();
 }
 
 /** The route's URL with its resource and some harmless values for the other params. */

@@ -168,6 +168,16 @@ character. `--admin` makes the account an admin (ADR 0012): admins edit
 trips, capture cards and open the playground; every other account only sees
 and learns. Accounts that existed before migration 013 all became admins.
 
+What an account learns are the language sets it is a member of
+(`learn_set_members`, ADR 0013); admins edit every set but learn only their
+own. Accounts that had cards before migration 014 learn Darija. Until the
+admin page assigns sets, a member is added in the database:
+
+```bash
+echo "INSERT INTO learn_set_members (user_id, language) SELECT id, 'darija' FROM users WHERE email = 'someone@example.com'" |
+  docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
 ## Deploying a new version
 
 ```bash
