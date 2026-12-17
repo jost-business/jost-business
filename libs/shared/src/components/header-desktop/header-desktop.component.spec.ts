@@ -24,6 +24,14 @@ describe('HeaderDesktopComponent', () => {
     await fixture.whenStable();
   }
 
+  it('links home with the logo, which has a name without its text', async () => {
+    await render(LOGGED_IN);
+
+    const home = page.getByRole('link', { name: 'Jost home' });
+    await expect.element(home).toHaveAttribute('href', '/about-me/');
+    expect(home.element().querySelector('img')?.getAttribute('src')).toBe('/components/header/jost-logo.webp');
+  });
+
   it('links to the learn app right before Logout when logged in', async () => {
     await render(LOGGED_IN);
 

@@ -1,42 +1,40 @@
 <header class="app-toolbar">
   <a class="app-title" href="/about-me/" aria-label="Jost home">
-    <span class="brand-mark">J</span>
-    <span>Jost</span>
+    <!-- Served with the header itself, so every app shows the same file -->
+    <img class="brand-logo" src="/components/header/jost-logo.webp" alt="" width="131" height="56" />
   </a>
   <span class="spacer"></span>
-  <div class="nav-pill">
-    <nav class="nav-menu">
-      <a href="/about-me/" class="nav-link"><span aria-hidden="true">01</span>Home</a>
+  <nav class="nav-menu">
+    <a href="/about-me/" class="nav-link"><span aria-hidden="true">01</span>Home</a>
+    <div class="nav-item dropdown">
+      <a href="/travel/" class="nav-link dropdown-toggle"><span aria-hidden="true">02</span>Travel<i aria-hidden="true"></i></a>
+      <div class="dropdown-menu">
+        <a href="/travel/dashboard" class="dropdown-link"><span aria-hidden="true">01</span>Dashboard</a>
+        <a href="/travel/gallery" class="dropdown-link"><span aria-hidden="true">02</span>Gallery</a>
+        <a href="/travel/visa-free" class="dropdown-link"><span aria-hidden="true">03</span>Visa Free</a>
+        <a href="/travel/e-visa" class="dropdown-link"><span aria-hidden="true">04</span>E-Visa</a>
+      </div>
+    </div>
+    @if (auth.isLoggedIn()) {
+      <a href="/playground/dashboard" class="nav-link"><span aria-hidden="true">03</span>Playground</a>
       <div class="nav-item dropdown">
-        <a href="/travel/" class="nav-link dropdown-toggle"><span aria-hidden="true">02</span>Travel<i aria-hidden="true"></i></a>
+        <a href="/learn/" class="nav-link dropdown-toggle"><span aria-hidden="true">04</span>Learn<i aria-hidden="true"></i></a>
         <div class="dropdown-menu">
-          <a href="/travel/dashboard" class="dropdown-link"><span aria-hidden="true">01</span>Dashboard</a>
-          <a href="/travel/gallery" class="dropdown-link"><span aria-hidden="true">02</span>Gallery</a>
-          <a href="/travel/visa-free" class="dropdown-link"><span aria-hidden="true">03</span>Visa Free</a>
-          <a href="/travel/e-visa" class="dropdown-link"><span aria-hidden="true">04</span>E-Visa</a>
+          <a href="/learn/" class="dropdown-link"><span aria-hidden="true">01</span>Cards</a>
+          <a href="/learn/srs" class="dropdown-link"><span aria-hidden="true">02</span>Learn SRS</a>
+          <a href="/learn/capture" class="dropdown-link"><span aria-hidden="true">03</span>Capture</a>
+          <a href="/learn/words" class="dropdown-link"><span aria-hidden="true">04</span>Words</a>
         </div>
       </div>
-      @if (auth.isLoggedIn()) {
-        <a href="/playground/dashboard" class="nav-link"><span aria-hidden="true">03</span>Playground</a>
-        <div class="nav-item dropdown">
-          <a href="/learn/" class="nav-link dropdown-toggle"><span aria-hidden="true">04</span>Learn<i aria-hidden="true"></i></a>
-          <div class="dropdown-menu">
-            <a href="/learn/" class="dropdown-link"><span aria-hidden="true">01</span>Cards</a>
-            <a href="/learn/srs" class="dropdown-link"><span aria-hidden="true">02</span>Learn SRS</a>
-            <a href="/learn/capture" class="dropdown-link"><span aria-hidden="true">03</span>Capture</a>
-            <a href="/learn/words" class="dropdown-link"><span aria-hidden="true">04</span>Words</a>
-          </div>
-        </div>
+    }
+    <!-- Nothing until the session is known, so it does not flash "Login" for a logged-in user -->
+    @if (auth.isResolved()) {
+      <span class="nav-divider" aria-hidden="true"></span>
+      @if (auth.user(); as user) {
+        <button type="button" class="nav-link auth-link" (click)="logOut()" [title]="'Logged in as ' + user.name">Logout</button>
+      } @else {
+        <a href="/login" class="nav-link auth-link" (click)="logIn($event)">Login</a>
       }
-      <!-- Nothing until the session is known, so it does not flash "Login" for a logged-in user -->
-      @if (auth.isResolved()) {
-        <span class="nav-divider" aria-hidden="true"></span>
-        @if (auth.user(); as user) {
-          <button type="button" class="nav-link auth-link" (click)="logOut()" [title]="'Logged in as ' + user.name">Logout</button>
-        } @else {
-          <a href="/login" class="nav-link auth-link" (click)="logIn($event)">Login</a>
-        }
-      }
-    </nav>
-  </div>
+    }
+  </nav>
 </header>

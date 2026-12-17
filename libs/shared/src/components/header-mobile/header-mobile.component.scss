@@ -1,10 +1,10 @@
 @use 'sass:string';
 
 :host {
-  --header-mint: var(--jost-color-mint);
-  --header-coral: var(--jost-color-coral);
-  // The pages behind the header are light: the brand is dark to stand out
-  --header-brand: var(--jost-color-petrol-deep);
+  // The green and gold of the logo, so it sits on the band without an edge
+  --header-bg: var(--jost-color-forest);
+  --header-gold: var(--jost-color-gold);
+  --header-ivory: var(--jost-color-ivory);
   display: block;
 }
 
@@ -14,7 +14,9 @@
   display: flex;
   align-items: center;
   min-height: 68px;
-  padding: 12px 20px;
+  padding: 10px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--header-gold) 35%, transparent);
+  background: var(--header-bg);
 }
 
 // Above the open menu, which lies inside the toolbar: the menu can be closed again
@@ -24,29 +26,19 @@
   z-index: 1001;
 }
 
-// The open menu is dark: the brand turns light again
-.app-toolbar.menu-open {
-  --header-brand: white;
-}
-
 .app-title {
   display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--header-brand);
-  font-size: 20px;
-  font-weight: 700;
-  text-decoration: none;
+  border-radius: 4px;
+
+  &:focus-visible {
+    outline: 2px solid var(--header-gold);
+    outline-offset: 4px;
+  }
 }
-.brand-mark {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border: 1.5px solid var(--header-coral);
-  border-radius: 50%;
-  color: var(--header-brand);
-  font-size: 14px;
+.brand-logo {
+  display: block;
+  width: auto;
+  height: 46px;
 }
 .spacer {
   flex: 1 1 auto;
@@ -58,16 +50,16 @@
   justify-content: center;
   gap: 5px;
   padding: 10px;
-  border: 1px solid rgba(184, 242, 220, 0.28);
+  border: 1px solid color-mix(in srgb, var(--header-gold) 40%, transparent);
   border-radius: 10px;
-  background: rgba(16, 42, 46, 0.7);
+  background: transparent;
   cursor: pointer;
 }
 .hamburger span {
   display: block;
   width: 21px;
   height: 2px;
-  background: white;
+  background: var(--header-gold);
   transition:
     transform 180ms ease,
     opacity 180ms ease;
@@ -89,17 +81,20 @@
   display: flex;
   flex-direction: column;
   padding: 112px 28px 28px;
-  background: radial-gradient(circle at 80% 12%, rgba(255, 118, 95, 0.24), transparent 26%), linear-gradient(145deg, #102a2e, #17464a);
+  // Plain green behind the logo, whose picture has that green as background
+  background: linear-gradient(180deg, var(--header-bg) 0 120px, var(--jost-color-forest-soft));
   transform: translateX(100%);
   transition: transform 320ms cubic-bezier(0.76, 0, 0.24, 1);
 }
 .nav-menu::before {
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(rgba(184, 242, 220, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(184, 242, 220, 0.08) 1px, transparent 1px);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--header-gold) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--header-gold) 8%, transparent) 1px, transparent 1px);
   background-size: 36px 36px;
   content: '';
-  mask-image: linear-gradient(to bottom, black, transparent);
+  mask-image: linear-gradient(to bottom, transparent 120px, black 180px, transparent);
   pointer-events: none;
 }
 .nav-menu.open {
@@ -110,7 +105,7 @@
   display: flex;
   justify-content: space-between;
   margin-bottom: 28px;
-  color: var(--header-mint);
+  color: var(--header-gold);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.7px;
@@ -122,14 +117,14 @@
   align-items: center;
   gap: 12px;
   padding: 16px 0;
-  border-bottom: 1px solid rgba(184, 242, 220, 0.16);
-  color: white;
+  border-bottom: 1px solid color-mix(in srgb, var(--header-gold) 16%, transparent);
+  color: var(--header-ivory);
   font-size: 28px;
   font-weight: 600;
   text-decoration: none;
 }
 .nav-link::before {
-  color: var(--header-coral);
+  color: var(--header-gold);
   // Empty alt text: decoration, not part of the link's name
   content: string.unquote("'->' / ''");
   font-size: 17px;
@@ -147,12 +142,12 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   padding: 0 0 10px 30px;
-  border-bottom: 1px solid rgba(184, 242, 220, 0.16);
+  border-bottom: 1px solid color-mix(in srgb, var(--header-gold) 16%, transparent);
 }
 .mobile-submenu .nav-link {
   padding: 11px 0;
   border: 0;
-  color: rgba(255, 255, 255, 0.68);
+  color: color-mix(in srgb, var(--header-ivory) 70%, transparent);
   font-size: 15px;
 }
 .mobile-submenu .nav-link::before {
@@ -181,7 +176,7 @@
 }
 .auth-user {
   margin-left: auto;
-  color: rgba(255, 255, 255, 0.55);
+  color: color-mix(in srgb, var(--header-ivory) 55%, transparent);
   font-size: 15px;
   font-weight: 400;
 }

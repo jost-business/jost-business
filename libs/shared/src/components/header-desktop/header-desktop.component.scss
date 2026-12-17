@@ -1,8 +1,8 @@
 :host {
-  --header-mint: var(--jost-color-mint);
-  --header-coral: var(--jost-color-coral);
-  // The pages behind the header are light: the brand is dark to stand out
-  --header-brand: var(--jost-color-petrol-deep);
+  // The green and gold of the logo, so it sits on the band without an edge
+  --header-bg: var(--jost-color-forest);
+  --header-gold: var(--jost-color-gold);
+  --header-ivory: var(--jost-color-ivory);
   display: block;
 }
 
@@ -13,54 +13,28 @@
   align-items: center;
   min-height: 80px;
   padding: 12px 28px;
+  border-bottom: 1px solid color-mix(in srgb, var(--header-gold) 35%, transparent);
+  background: var(--header-bg);
 }
 
 .app-title {
   display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--header-brand);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-decoration: none;
+  border-radius: 4px;
+
+  &:focus-visible {
+    outline: 2px solid var(--header-gold);
+    outline-offset: 4px;
+  }
 }
 
-.brand-mark {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 1.5px solid var(--header-coral);
-  border-radius: 50%;
-  color: var(--header-brand);
-  font-size: 15px;
+.brand-logo {
+  display: block;
+  width: auto;
+  height: 56px;
 }
 
 .spacer {
   flex: 1 1 auto;
-}
-
-.nav-pill {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding: 7px;
-  border: 1px solid rgba(184, 242, 220, 0.22);
-  border-radius: 16px;
-  background: rgba(16, 42, 46, 0.82);
-  box-shadow: 0 14px 35px rgba(16, 42, 46, 0.22);
-  backdrop-filter: blur(14px) saturate(130%);
-}
-
-.nav-pill::before {
-  position: absolute;
-  top: -1px;
-  left: 24px;
-  width: 32px;
-  height: 2px;
-  background: var(--header-coral);
-  content: '';
 }
 
 .nav-menu {
@@ -75,7 +49,7 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  color: rgba(255, 255, 255, 0.82);
+  color: color-mix(in srgb, var(--header-ivory) 82%, transparent);
   text-decoration: none;
   transition:
     color 180ms ease,
@@ -85,13 +59,15 @@
 .nav-link {
   padding: 11px 14px;
   border-radius: 10px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .nav-link > span,
 .dropdown-link > span {
-  color: var(--header-coral);
+  color: var(--header-gold);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -103,7 +79,7 @@
   bottom: 6px;
   left: 14px;
   height: 1px;
-  background: var(--header-mint);
+  background: var(--header-gold);
   content: '';
   transform: scaleX(0);
   transform-origin: right;
@@ -114,7 +90,7 @@
 .nav-link:focus-visible,
 .dropdown-link:hover,
 .dropdown-link:focus-visible {
-  color: white;
+  color: var(--header-gold);
   outline: none;
 }
 
@@ -128,8 +104,8 @@
   width: 7px;
   height: 7px;
   margin-left: 2px;
-  border-right: 1px solid var(--header-mint);
-  border-bottom: 1px solid var(--header-mint);
+  border-right: 1px solid var(--header-gold);
+  border-bottom: 1px solid var(--header-gold);
   transform: rotate(45deg) translateY(-2px);
 }
 
@@ -146,10 +122,10 @@
   padding: 8px;
   flex-direction: column;
   gap: 3px;
-  border: 1px solid rgba(184, 242, 220, 0.2);
+  border: 1px solid color-mix(in srgb, var(--header-gold) 30%, transparent);
   border-radius: 12px;
-  background: rgba(16, 42, 46, 0.97);
-  box-shadow: 0 18px 40px rgba(16, 42, 46, 0.3);
+  background: var(--header-bg);
+  box-shadow: 0 18px 40px rgba(10, 18, 15, 0.35);
 }
 
 .dropdown-menu::before {
@@ -169,12 +145,18 @@
 .dropdown-link {
   padding: 11px 12px;
   border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.dropdown-link:focus-visible {
+  outline: 2px solid var(--header-gold);
+  outline-offset: -2px;
 }
 .dropdown-link:hover,
 .dropdown-link:focus-visible {
-  background: rgba(184, 242, 220, 0.1);
+  background: color-mix(in srgb, var(--header-gold) 10%, transparent);
 }
 
 @media (max-width: 800px) {
@@ -187,7 +169,7 @@
   width: 1px;
   height: 22px;
   margin: 0 6px;
-  background: rgba(184, 242, 220, 0.22);
+  background: color-mix(in srgb, var(--header-gold) 30%, transparent);
 }
 
 // The logout is a button (it does something); it looks like the links

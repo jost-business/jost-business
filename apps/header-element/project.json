@@ -14,6 +14,7 @@
         "browser": "apps/header-element/src/main.ts",
         "index": "apps/header-element/src/index.html",
         "tsConfig": "apps/header-element/tsconfig.app.json",
+        "assets": [{ "glob": "**/*", "input": "apps/header-element/public" }],
         "styles": ["libs/shared/src/styles/index.scss"],
         "stylePreprocessorOptions": {
           "includePaths": ["libs/shared/src/styles"]

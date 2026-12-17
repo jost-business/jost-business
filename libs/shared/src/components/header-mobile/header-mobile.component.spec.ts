@@ -27,6 +27,14 @@ describe('HeaderMobileComponent', () => {
     await userEvent.click(page.getByRole('button', { name: 'Toggle navigation' }));
   }
 
+  it('links home with the logo, which has a name without its text', async () => {
+    await openMenu(LOGGED_IN);
+
+    const home = page.getByRole('link', { name: 'Jost home' });
+    await expect.element(home).toHaveAttribute('href', '/about-me/');
+    expect(home.element().querySelector('img')?.getAttribute('src')).toBe('/components/header/jost-logo.webp');
+  });
+
   it('lists the learn app and its pages right before Logout when logged in', async () => {
     await openMenu(LOGGED_IN);
 

@@ -1,7 +1,7 @@
 <header class="app-toolbar" [class.menu-open]="menuOpen()">
   <a class="app-title" href="/about-me/" aria-label="Jost home">
-    <span class="brand-mark">J</span>
-    <span>Jost</span>
+    <!-- Served with the header itself, so every app shows the same file -->
+    <img class="brand-logo" src="/components/header/jost-logo.webp" alt="" width="131" height="56" />
   </a>
   <span class="spacer"></span>
   <button class="hamburger" type="button" (click)="toggleMenu()" [class.open]="menuOpen()" [attr.aria-expanded]="menuOpen()" aria-label="Toggle navigation">
