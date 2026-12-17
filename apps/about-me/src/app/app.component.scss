@@ -9,7 +9,6 @@
 :host {
   display: block;
   min-height: 100%;
-  background: var(--jost-color-page);
 }
 
 .content {
@@ -17,10 +16,8 @@
   max-width: 1200px;
   margin: 0 auto;
   overflow: hidden;
-  background: var(--jost-color-page);
-  box-shadow:
-    0 0 0 1px var(--jost-color-border),
-    0 24px 80px var(--jost-color-shadow);
+  // No paper or shadow of its own: the page lies on the site's sheet
+  // (_page.scss in libs/shared/src/styles)
 
   &::before {
     position: absolute;

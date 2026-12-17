@@ -3,6 +3,7 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/learn/ui/src",
   "projectType": "library",
+  "implicitDependencies": ["shared"],
   "tags": ["type:ui", "scope:learn"],
   "targets": {
     "typecheck": {

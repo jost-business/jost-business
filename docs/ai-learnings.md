@@ -306,3 +306,11 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   treffen (Layout, Ebenen, Theme), Claude die gebauten Apps durchmessen
   lassen und gezielt nach allen Stellen suchen lassen, die dieselbe Annahme
   hart codiert haben. (2026-12-17)
+- **Abhängigkeiten, die das Build-Tool nicht sieht, ausdrücklich angeben.**
+  Monorepo-Tools leiten den Projektgraphen aus Imports ab. Hängt ein Projekt
+  nur über einen Pfad in der Konfiguration an einem anderen (gemeinsame
+  Styles, Assets, Skripte), fehlt die Kante: Der Cache liefert dann still
+  einen alten Build, und „nur Betroffenes prüfen“ überspringt das Projekt.
+  Aufgefallen ist es nur, weil Claude das Ergebnis im Browser ansah statt
+  dem grünen Build zu glauben. Bei geteilter Konfiguration nachfragen, ob
+  der Graph die Verbindung kennt. (2026-12-17)

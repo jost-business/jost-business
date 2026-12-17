@@ -3,6 +3,7 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/learn/capture/src",
   "projectType": "library",
+  "implicitDependencies": ["shared"],
   "tags": ["type:feature", "scope:learn"],
   "targets": {
     "typecheck": {

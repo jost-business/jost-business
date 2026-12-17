@@ -8,6 +8,8 @@
   height: 100%;
   min-height: calc(100dvh - var(--jost-header-height));
   position: relative;
+  // Flat paper on purpose: a workspace the full width of the window, which
+  // the site's sheet and table (_page.scss) would cut through
   background: var(--jost-color-page);
 }
 

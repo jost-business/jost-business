@@ -1,0 +1,59 @@
+// The page surface: a sheet of paper on a warm table. Daylight falls on it
+// from below the header and fades towards the edges, a fine grain takes away
+// the flat screen look, and on screens wider than the content the sheet ends
+// in a gold hairline and lies on the table with a soft shadow. On narrower
+// screens the sheet fills the window and only light and grain show.
+//
+// On its own fixed layer behind everything rather than as the body's
+// background with background-attachment: fixed, which iOS ignores (the
+// light would stretch over the whole height of the page). Below the learn
+// app's scene (z-index -1), which lies on this sheet like a picture.
+// Decoration only: text never relies on it. The darkest tone a page's text
+// can sit on is linen with the grain on it, where soft text still has 4.5:1;
+// nothing with text lies on the table. A page as wide as the window (the
+// playground dashboard) keeps flat paper of its own instead.
+// Its colours are all theme tokens, mixes included: a color-mix() written
+// here would make the build add a fallback copy of the whole rule.
+
+$sheet-edge: calc(var(--jost-sheet-width) / 2);
+$shadow: 40px;
+
+// Fractal noise in brass, its alpha taken from the noise itself: specks of
+// at most about 12 %, mostly far less, tiled seamlessly
+$grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .48 0 0 0 0 .36 0 0 0 0 .13 0 0 0 .18 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+body::after {
+  content: '';
+  position: fixed;
+  // As high as the window with the address bar hidden, so iOS shows no strip
+  // of bare canvas while the bar slides away
+  inset: 0 0 auto;
+  height: 100lvh;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    $grain,
+    // The table beside the sheet, darkening into its shadow, and the sheet's gold edge
+    linear-gradient(
+        90deg,
+        var(--jost-color-table-fade) 0 calc(50% - #{$sheet-edge} - #{$shadow}),
+        var(--jost-color-table-shadow) calc(50% - #{$sheet-edge} - 1px),
+        var(--jost-color-accent-line) calc(50% - #{$sheet-edge} - 1px) calc(50% - #{$sheet-edge}),
+        transparent calc(50% - #{$sheet-edge}) calc(50% + #{$sheet-edge}),
+        var(--jost-color-accent-line) calc(50% + #{$sheet-edge}) calc(50% + #{$sheet-edge} + 1px),
+        var(--jost-color-table-shadow) calc(50% + #{$sheet-edge} + 1px),
+        var(--jost-color-table-fade) calc(50% + #{$sheet-edge} + #{$shadow})
+      ),
+    // Daylight from below the header, and the edges falling off into shade
+    radial-gradient(ellipse 60% 70% at 50% 0%, var(--jost-color-page-light), var(--jost-color-page-light-fade) 45%, transparent 75%),
+    radial-gradient(ellipse 110% 100% at 50% 20%, transparent 50%, var(--jost-color-page-shade)),
+    var(--jost-color-page);
+}
+
+// Plain paper for whoever asks for more contrast or less going on, in
+// forced colours, and on paper itself
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active), print {
+  body::after {
+    content: none;
+  }
+}

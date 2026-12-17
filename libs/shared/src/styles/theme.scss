@@ -26,6 +26,14 @@
 
   // Areas
   --jost-color-page: var(--jost-palette-paper);
+  // The page's light and shade (_page.scss): text may sit on either
+  --jost-color-page-light: var(--jost-palette-cream);
+  --jost-color-page-shade: var(--jost-palette-linen);
+  // Beside the sheet on wide screens; decoration, no text on it
+  --jost-color-table: color-mix(in srgb, var(--jost-palette-linen) 85%, var(--jost-palette-gold));
+  --jost-color-table-shadow: color-mix(in srgb, var(--jost-color-table) 78%, var(--jost-palette-brass));
+  --jost-color-table-fade: color-mix(in srgb, var(--jost-color-table) 70%, transparent);
+  --jost-color-page-light-fade: color-mix(in srgb, var(--jost-color-page-light) 40%, transparent);
   --jost-color-surface: var(--jost-palette-cream);
   --jost-color-surface-muted: var(--jost-palette-linen);
   --jost-color-surface-dark: var(--jost-palette-forest);
@@ -36,6 +44,8 @@
   --jost-color-border-strong: color-mix(in srgb, var(--jost-palette-forest) 28%, transparent);
   --jost-color-border-on-dark: color-mix(in srgb, var(--jost-palette-gold) 35%, transparent);
   --jost-color-shadow: color-mix(in srgb, var(--jost-palette-forest) 10%, transparent);
+  // A large surface lying on another (the learn scene on the page)
+  --jost-color-shadow-strong: color-mix(in srgb, var(--jost-palette-forest) 22%, transparent);
   --jost-color-backdrop: color-mix(in srgb, var(--jost-palette-forest) 55%, transparent);
 
   // Actions are green; gold only marks things out, so it stays rare
@@ -79,6 +89,8 @@
   // How wide the apps' content grows, and how far it is indented inside
   --jost-content-width: 1200px;
   --jost-content-inset: 24px;
+  // The sheet the content lies on: the content and its inset on both sides
+  --jost-sheet-width: calc(var(--jost-content-width) + 2 * var(--jost-content-inset));
 
   // The site header sticks to the top of every app. It measures itself and
   // sets its height here (jost-header), so whatever must stay clear of it

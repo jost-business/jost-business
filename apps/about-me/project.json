@@ -4,6 +4,7 @@
   "sourceRoot": "apps/about-me/src",
   "projectType": "application",
   "prefix": "app",
+  "implicitDependencies": ["shared"],
   "tags": ["type:app", "scope:about-me"],
   "targets": {
     "build": {

@@ -4,6 +4,7 @@
   "sourceRoot": "apps/shell/src",
   "projectType": "application",
   "prefix": "app",
+  "implicitDependencies": ["shared"],
   "tags": ["type:app", "scope:shell"],
   "targets": {
     "build": {
