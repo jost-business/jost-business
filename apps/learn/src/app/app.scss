@@ -16,21 +16,6 @@
   // Focus rings sit on the scene too, where moss falls below 3:1; inside
   // surfaces the dark ring reads just as well
   --jost-color-focus: var(--jost-color-text);
-  // Frosted paper over the scene (styles.scss): text that lies on the page
-  // itself, like counters and hints, stays readable on any part of the picture
-  background: color-mix(in srgb, var(--jost-color-page) 50%, transparent);
-  backdrop-filter: blur(3px);
-
-  @media (min-width: 48rem) {
-    background: color-mix(in srgb, var(--jost-color-page) 62%, transparent);
-    backdrop-filter: blur(12px);
-  }
-
-  // Who asks the system for less transparency or more contrast gets plain paper
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    background: var(--jost-color-page);
-    backdrop-filter: none;
-  }
 }
 
 // About as high as the notice when it wraps on a narrow phone

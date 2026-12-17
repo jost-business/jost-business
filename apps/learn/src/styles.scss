@@ -8,7 +8,7 @@ body {
 // A scene of the language being learnt behind every page; for now every card
 // is Darija. On its own fixed layer rather than background-attachment: fixed,
 // which iOS ignores (the picture would stretch over the whole page height).
-// Decoration only: the content lies on frosted paper (app.scss), and without
+// Decoration only: each page lies on a frosted panel (below), and without
 // the picture the page colour is left. html must not get a background of its
 // own: then body's would no longer go to the canvas and would cover this layer.
 body::before {
@@ -26,4 +26,22 @@ body::before {
     linear-gradient(color-mix(in srgb, var(--jost-color-page) 15%, transparent), color-mix(in srgb, var(--jost-color-page) 40%, transparent)),
     url('./backgrounds/darija.webp') center 30% / cover no-repeat,
     var(--jost-color-page);
+}
+
+// Each page lies on a frosted panel as high as its content: text on the page
+// itself (counters, hints, headings) stays readable on any part of the
+// picture, and around and below the panel the scene stays clear. The page is
+// the element the router puts next to its outlet in main.content (app.html);
+// global here, since the app's own styles do not reach a routed component.
+main.content > :not(router-outlet) {
+  padding: var(--jost-space-4);
+  border-radius: var(--jost-radius-lg);
+  background: color-mix(in srgb, var(--jost-color-page) 70%, transparent);
+  backdrop-filter: blur(8px);
+
+  // Who asks the system for less transparency or more contrast gets plain paper
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background: var(--jost-color-page);
+    backdrop-filter: none;
+  }
 }
