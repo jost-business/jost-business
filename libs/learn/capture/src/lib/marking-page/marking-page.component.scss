@@ -1,3 +1,5 @@
+@use 'scene';
+
 :host {
   display: grid;
   // Never wider than the screen: a long line that cannot wrap (the chosen
@@ -122,4 +124,12 @@ dialog {
 #cards:focus,
 #done-note:focus {
   outline: none;
+}
+
+// On a phone the page lies on the language's scene itself
+.back,
+h1,
+.section-title,
+.status {
+  @include scene.on-scene;
 }

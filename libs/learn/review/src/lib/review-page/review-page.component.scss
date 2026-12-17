@@ -1,3 +1,5 @@
+@use 'scene';
+
 :host {
   display: grid;
   // Never wider than the screen: a long line that cannot wrap (the chosen
@@ -121,4 +123,15 @@ kbd {
   border-radius: var(--jost-radius-sm);
   background: var(--jost-color-surface);
   font: inherit;
+}
+
+// On a phone the page lies on the language's scene itself
+.progress,
+.keys,
+.status {
+  @include scene.on-scene;
+}
+
+.message {
+  @include scene.on-scene(var(--jost-space-3) var(--jost-space-4));
 }

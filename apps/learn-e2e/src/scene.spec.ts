@@ -26,3 +26,32 @@ test.describe('on a very wide screen', () => {
     expect(scene).toBe('1248px');
   });
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 402, height: 874 } });
+
+  test('lays the page on the scene itself, with a pill behind text that has no surface', async ({ page, learnApi }) => {
+    learnApi.notDue = [queueCard('a', 'shukran', 'Thank you')];
+
+    await page.goto('/');
+    const progress = page.getByText('1 of 1');
+    await expect(progress).toBeVisible();
+
+    const pill = await progress.evaluate(element => getComputedStyle(element).backgroundColor);
+    expect(pill).not.toBe('rgba(0, 0, 0, 0)');
+    const panel = await page.locator('main.content > :not(router-outlet)').evaluate(element => getComputedStyle(element).backdropFilter);
+    expect(panel).toBe('none');
+  });
+});
+
+test('lays the page on a frosted panel from tablet width, without pills', async ({ page, learnApi }) => {
+  learnApi.notDue = [queueCard('a', 'shukran', 'Thank you')];
+
+  await page.goto('/');
+  const progress = page.getByText('1 of 1');
+  await expect(progress).toBeVisible();
+
+  expect(await progress.evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  const panel = await page.locator('main.content > :not(router-outlet)').evaluate(element => getComputedStyle(element).backdropFilter);
+  expect(panel).toContain('blur');
+});

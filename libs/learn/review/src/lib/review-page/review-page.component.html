@@ -38,7 +38,7 @@
       </div>
       <p class="keys">Keys: <kbd>Space</kbd> plays the clip again, <kbd>5</kbd> shows the answer, <kbd>1</kbd>–<kbd>4</kbd> rate it.</p>
     } @else if (store.isSaving()) {
-      <p role="status">Saving…</p>
+      <p class="status" role="status">Saving…</p>
     } @else if (store.reviewedCount() > 0) {
       <div class="message">
         <h2 #endHeading tabindex="-1">{{ practising ? 'Practice round done' : store.labelIds().length > 0 ? 'Done with these labels' : 'All caught up' }}</h2>
@@ -74,6 +74,6 @@
     }
   }
   @default {
-    <p role="status">Loading…</p>
+    <p class="status" role="status">Loading…</p>
   }
 }

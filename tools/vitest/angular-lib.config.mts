@@ -29,6 +29,9 @@ export function angularLibTestConfig(projectDir: string): ViteUserConfig {
     // it, it finds them while tests run and reloads the page in the middle,
     // which fails every test of that file (always so in CI, whose cache is empty)
     optimizeDeps: { entries: ['src/**/*.spec.ts'] },
+    // Like the apps' stylePreprocessorOptions.includePaths, so component
+    // styles can @use the shared partials (breakpoints, scene) in tests too
+    css: { preprocessorOptions: { scss: { loadPaths: [join(workspaceRoot, 'libs/shared/src/styles')] } } },
     // There is no Vite build for a library, so Analog compiles with the spec tsconfig
     plugins: [angular({ tsconfig: join(root, 'tsconfig.spec.json') })],
     test: {

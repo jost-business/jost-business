@@ -64,7 +64,7 @@
 </section>
 
 <section aria-labelledby="recordings">
-  <h2 id="recordings" #recordingsHeading tabindex="-1">Recordings</h2>
+  <h2 id="recordings" class="section-title" #recordingsHeading tabindex="-1">Recordings</h2>
   @if (listError(); as error) {
     <p class="error" role="alert">{{ error }}</p>
   }
@@ -112,10 +112,10 @@
       />
     }
     @case ('failed') {
-      <button type="button" (click)="dispatch.opened()">Try again</button>
+      <button type="button" class="primary" (click)="dispatch.opened()">Try again</button>
     }
     @default {
-      <p role="status" aria-busy="true">Loading…</p>
+      <p class="status" role="status" aria-busy="true">Loading…</p>
     }
   }
 </section>

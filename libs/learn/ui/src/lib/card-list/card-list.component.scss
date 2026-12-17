@@ -1,3 +1,5 @@
+@use 'scene';
+
 .empty {
   // On the language's scene (apps/learn styles), where the soft grey is too faint to read
   color: var(--jost-color-text);
@@ -109,4 +111,9 @@ dialog {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+// Outside the list's cards: on a phone it lies on the language's scene itself
+.empty {
+  @include scene.on-scene;
 }

@@ -1,0 +1,21 @@
+@use 'breakpoints';
+
+// Text that lies on a background picture instead of on a surface (the learn
+// app's language scene): on a phone, where the page lies on the picture
+// itself, it wears a small cream pill so it reads on any part of it. From
+// tablet width the app puts each page on a frosted panel instead. Who asks
+// the system for less transparency or more contrast sees no picture there,
+// so no pill either.
+//
+// $padding: the default suits a line of text; a block with a heading and
+// buttons needs more room.
+@mixin on-scene($padding: var(--jost-space-1) var(--jost-space-2)) {
+  @include breakpoints.below-md {
+    @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+      width: fit-content;
+      padding: $padding;
+      border-radius: var(--jost-radius-md);
+      background: color-mix(in srgb, var(--jost-color-surface) 88%, transparent);
+    }
+  }
+}

@@ -1,3 +1,5 @@
+@use 'scene';
+
 :host {
   display: grid;
   // Never wider than the screen: a long line that cannot wrap (the chosen
@@ -79,4 +81,17 @@ p {
     outline: 3px solid var(--jost-color-focus);
     outline-offset: 2px;
   }
+}
+
+// On a phone the page lies on the language's scene itself
+h1,
+.search > span,
+.count,
+.empty,
+.status {
+  @include scene.on-scene;
+}
+
+.message {
+  @include scene.on-scene(var(--jost-space-3) var(--jost-space-4));
 }

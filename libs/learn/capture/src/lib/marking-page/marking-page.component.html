@@ -36,7 +36,7 @@
     <button type="button" (click)="dispatch.opened({ sourceId: sourceId() })">Try again</button>
   }
   @default {
-    <p role="status" aria-busy="true">Loading the sound…</p>
+    <p class="status" role="status" aria-busy="true">Loading the sound…</p>
   }
 }
 
@@ -67,7 +67,7 @@
 }
 
 <section aria-labelledby="cards">
-  <h2 id="cards" tabindex="-1">Cards from this recording</h2>
+  <h2 id="cards" class="section-title" tabindex="-1">Cards from this recording</h2>
   @switch (library.status()) {
     @case ('ready') {
       <jost-card-list
@@ -85,7 +85,7 @@
       <button type="button" (click)="dispatch.opened({ sourceId: sourceId() })">Try again</button>
     }
     @default {
-      <p role="status" aria-busy="true">Loading the cards…</p>
+      <p class="status" role="status" aria-busy="true">Loading the cards…</p>
     }
   }
 </section>
