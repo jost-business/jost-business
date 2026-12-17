@@ -5,8 +5,9 @@
   "theme_color": "#0d0610",
   "background_color": "#0d0610",
   "display": "standalone",
-  "scope": "/",
-  "start_url": "/",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
   "orientation": "portrait",
   "icons": [
     { "src": "icons/icon-72x72.png", "sizes": "72x72", "type": "image/png", "purpose": "maskable any" },
