@@ -79,6 +79,21 @@
   // How wide the apps' content grows, and how far it is indented inside
   --jost-content-width: 1200px;
   --jost-content-inset: 24px;
+
+  // The site header sticks to the top of every app. It measures itself and
+  // sets its height here (jost-header), so whatever must stay clear of it
+  // can: sticky headings, fixed buttons, scrolling to a focused element.
+  // 0 until the header has rendered.
+  --jost-header-height: 0px;
+  // The header's layer. Page content stays below it, so nothing covers the
+  // header or its open menu; a part with layers of its own (a map) gets
+  // isolation: isolate so they stay inside it.
+  --jost-z-header: 100;
+}
+
+// Focusing or jumping to something scrolls it below the sticky header, not under it
+html {
+  scroll-padding-top: calc(var(--jost-header-height) + var(--jost-space-2));
 }
 
 body {

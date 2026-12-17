@@ -2,7 +2,7 @@
   padding: 24px;
   max-width: 1200px;
   margin: 0 auto;
-  min-height: calc(100vh - 64px);
+  min-height: calc(100dvh - var(--jost-header-height));
 
   h2 {
     color: var(--jost-color-text);

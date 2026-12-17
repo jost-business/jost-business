@@ -6,7 +6,7 @@
 .dashboard-layout {
   display: flex;
   height: 100%;
-  min-height: calc(100dvh - 104px); // the site header: 80px plus its 12px padding top and bottom
+  min-height: calc(100dvh - var(--jost-header-height));
   position: relative;
   background: var(--jost-color-page);
 }
@@ -26,9 +26,11 @@
 /* Sidebar toggle floating button */
 .sidebar-toggle {
   position: fixed;
-  top: 116px;
+  // Just below the sticky header, whatever its height
+  top: calc(var(--jost-header-height) + 12px);
   left: 240px;
-  z-index: 100;
+  // Below the header, so its open menu covers this button
+  z-index: 10;
   width: 24px;
   height: 48px;
   background: var(--jost-color-surface);

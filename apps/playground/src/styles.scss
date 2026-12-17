@@ -2,10 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
-body {
+// min-height, not height: the page grows with its content, and the sticky
+// header stays at the top all the way down instead of leaving with a body of
+// one screen height
+html {
   height: 100%;
+}
+
+body {
   width: 100%;
+  min-height: 100%;
 }
 
 body {

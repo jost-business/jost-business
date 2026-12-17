@@ -80,9 +80,10 @@
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  padding: 112px 28px 28px;
+  // Below the toolbar, which reaches behind the notch in an installed app
+  padding: calc(112px + env(safe-area-inset-top)) 28px 28px;
   // Plain green behind the logo, whose picture has that green as background
-  background: linear-gradient(180deg, var(--header-bg) 0 120px, var(--jost-color-surface-dark-raised));
+  background: linear-gradient(180deg, var(--header-bg) 0 calc(120px + env(safe-area-inset-top)), var(--jost-color-surface-dark-raised));
   transform: translateX(100%);
   transition: transform 320ms cubic-bezier(0.76, 0, 0.24, 1);
 }

@@ -4,13 +4,19 @@
   box-sizing: border-box;
 }
 
-html,
-body {
+// min-height, not height: the page grows with its content, and the sticky
+// header stays at the top all the way down instead of leaving with a box of
+// one screen height
+html {
   height: 100%;
+}
+
+body {
+  min-height: 100%;
 }
 
 app-root {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100dvh;
 }

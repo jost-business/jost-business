@@ -1,3 +1,14 @@
+// Stays at the top while the page scrolls, in every app. Sticky rather than
+// fixed: it keeps its place in the flow, so no app has to make room for it.
+// Above the page's content; dialogs (top layer) still lie above it.
 :host {
+  position: sticky;
+  top: 0;
+  z-index: var(--jost-z-header);
   display: block;
+  // An app installed on a phone runs edge to edge (viewport-fit=cover): the
+  // header's band reaches up behind the notch and keeps its links below it,
+  // so nothing scrolls by under the status bar. 0 in a normal browser tab.
+  padding-top: env(safe-area-inset-top);
+  background: var(--jost-color-surface-dark);
 }

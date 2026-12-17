@@ -43,6 +43,9 @@
 }
 
 .map-wrapper {
+  // Leaflet stacks its panes up to z-index 1000: keep them inside the map,
+  // below the sticky header and its open menu
+  isolation: isolate;
   border-radius: 8px;
   overflow: hidden;
   min-height: 350px;

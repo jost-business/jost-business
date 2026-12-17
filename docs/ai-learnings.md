@@ -298,3 +298,11 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   dem Server sei „erledigt“, obwohl sie noch gar nicht gemacht war; die
   Leitplanke hielt das an. Offene Prüfungen gehören als Folgeschritt in die
   Doku, nie als Tatsache. (2026-12-16)
+- **Globale Änderungen im echten Umfeld messen, nicht nur isoliert testen.**
+  Ein „Sticky Header“ war mit einem Unit-Test belegt, der den Header allein
+  auf einer leeren Seite prüfte – grün. Das Review mit frischem Kontext fand,
+  dass er in vier anderen Apps trotzdem wegscrollte (feste Seitenhöhen) und
+  Karten und Buttons nun über dem Menü lagen. Bei Änderungen, die jede Seite
+  treffen (Layout, Ebenen, Theme), Claude die gebauten Apps durchmessen
+  lassen und gezielt nach allen Stellen suchen lassen, die dieselbe Annahme
+  hart codiert haben. (2026-12-17)

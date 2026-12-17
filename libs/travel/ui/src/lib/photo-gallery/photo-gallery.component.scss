@@ -5,12 +5,12 @@
   border-top: 1px solid var(--jost-color-border);
 }
 
-// The heading sticks to the top of the window while its photos scroll by, and
+// The heading sticks below the site header while its photos scroll by, and
 // the next gallery's heading pushes it away: on a long page it always says
 // whose photos these are. Frosted glass so the photos shine through.
 .gallery-title {
   position: sticky;
-  top: 0;
+  top: var(--jost-header-height);
   z-index: 5;
   display: flex;
   align-items: center;
@@ -227,6 +227,9 @@
 // Photo sizes are unknown, so each tile is a positioned frame and the image fills it.
 // With a mouse it tilts towards the pointer (TiltDirective) and a soft light follows it.
 .gallery-item {
+  // A focused photo scrolls below the sticky gallery heading too, not only
+  // below the site header (html's scroll-padding)
+  scroll-margin-top: 4rem;
   position: relative;
   width: 100%;
   height: 210px;
