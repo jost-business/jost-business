@@ -93,6 +93,19 @@ describe('BrowsePageComponent', () => {
     await expect.element(page.getByText('Thank you')).not.toBeInTheDocument();
   });
 
+  it('makes the buttons the same width, before the answer and after it', async () => {
+    const { fixture } = await open([SHUKRAN, BZAF]);
+    const widths = () => [...fixture.nativeElement.querySelectorAll('.actions button')].map(button => Math.round(button.getBoundingClientRect().width));
+
+    expect(widths()).toHaveLength(3);
+    expect(new Set(widths()).size).toBe(1);
+
+    await userEvent.click(page.getByRole('button', { name: 'Show answer' }));
+    await fixture.whenStable();
+    expect(widths()).toHaveLength(2);
+    expect(new Set(widths()).size).toBe(1);
+  });
+
   it('has no rating: nothing is sent', async () => {
     await open([SHUKRAN]);
 
