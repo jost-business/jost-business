@@ -56,8 +56,17 @@
     } @else {
       <div class="message">
         <h2 #endHeading tabindex="-1">No cards to browse</h2>
-        <p>{{ store.labelIds().length > 0 ? 'No cards have these labels yet.' : 'Cards come from words you mark in a recording.' }}</p>
-        <a routerLink="/capture" class="primary">Capture words</a>
+        @if (store.labelIds().length > 0) {
+          <p>No cards have these labels yet.</p>
+        } @else if (auth.isResolved() && !auth.isLoggedIn()) {
+          <p>There are no cards to show yet.</p>
+        } @else {
+          <p>Cards come from words you mark in a recording.</p>
+        }
+        <!-- Capturing needs a login; visitors only go through the cards -->
+        @if (auth.isLoggedIn()) {
+          <a routerLink="/capture" class="primary">Capture words</a>
+        }
       </div>
     }
   }

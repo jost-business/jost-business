@@ -3,9 +3,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
-import type { LearnCardDto, LearnLabelDto } from '@jost/models';
+import type { LearnCardDto, LearnLabelDto, SessionDto } from '@jost/models';
 import { SWIPED_KEY } from '@jost/learn/state';
 import { BrowsePageComponent } from './browse-page.component';
+
+const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
 
 const at = (offset: number) => new Date(Date.now() + offset).toISOString();
 
@@ -55,9 +57,15 @@ describe('BrowsePageComponent', () => {
     localStorage.removeItem(SWIPED_KEY);
   });
 
-  async function open(cards: LearnCardDto[], url = '/') {
+  /** The page asks who is there (visitors see the shared cards, ADR 0011); open requests keep it from being stable. */
+  async function answerSession(session: SessionDto = LOGGED_IN): Promise<void> {
+    (await vi.waitFor(() => http.expectOne('/api/auth/session'))).flush(session);
+  }
+
+  async function open(cards: LearnCardDto[], url = '/', session: SessionDto = LOGGED_IN) {
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(BrowsePageComponent);
+    await answerSession(session);
     http.expectOne('/api/learn/labels').flush(LABELS);
     const request = http.expectOne(req => req.url === '/api/learn/browse');
     request.flush({ cards });
@@ -208,8 +216,23 @@ describe('BrowsePageComponent', () => {
     await expect.element(page.getByText('No cards have these labels yet.')).toBeVisible();
   });
 
+  it('tells a visitor there are no cards yet, without sending them to capture', async () => {
+    await open([], '/', { user: null });
+
+    await expect.element(page.getByRole('heading', { name: 'No cards to browse' })).toBeVisible();
+    await expect.element(page.getByText('There are no cards to show yet.')).toBeVisible();
+    expect(page.getByRole('link', { name: 'Capture words' }).elements()).toHaveLength(0);
+  });
+
+  it('sends a logged-in user without cards to capture', async () => {
+    await open([]);
+
+    await expect.element(page.getByRole('link', { name: 'Capture words' })).toBeVisible();
+  });
+
   it('offers to try again when the cards could not be loaded', async () => {
     const fixture = TestBed.createComponent(BrowsePageComponent);
+    await answerSession();
     http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/browse').flush({ message: 'Server down' }, { status: 502, statusText: 'Bad Gateway' });
     await fixture.whenStable();
@@ -222,6 +245,7 @@ describe('BrowsePageComponent', () => {
 
   it('gives the keyboard to what shows after trying again, and leaves it on the filter later', async () => {
     const fixture = TestBed.createComponent(BrowsePageComponent);
+    await answerSession();
     http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/browse').flush({ message: 'Server down' }, { status: 502, statusText: 'Bad Gateway' });
     await fixture.whenStable();

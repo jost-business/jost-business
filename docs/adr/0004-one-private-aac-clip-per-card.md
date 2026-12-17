@@ -1,6 +1,6 @@
 # 0004. One private AAC clip per card, cut by the server with ffmpeg
 
-- **Status:** Accepted
+- **Status:** Accepted; visitors hear the clips of the shared account since [ADR-0011](0011-visitors-browse-the-shared-cards.md)
 - **Date:** 2026-12-13
 - **Deciders:** Jost
 - **Scope:** `apps/api` (learn module, Dockerfile), docker-compose (volume

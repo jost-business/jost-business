@@ -52,10 +52,13 @@ describe('HeaderDesktopComponent', () => {
     await expect.element(page.getByRole('link', { name: 'Words' })).toHaveAttribute('href', '/learn/words');
   });
 
-  it('has no Learn link when logged out', async () => {
+  it('links visitors to the cards of the learn app, without its menu or the playground', async () => {
     await render({ user: null });
 
+    await expect.element(page.getByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/learn/');
+    await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
+    expect(page.getByRole('link', { name: 'Learn SRS' }).elements()).toHaveLength(0);
+    expect(page.getByRole('link', { name: 'Playground' }).elements()).toHaveLength(0);
     await expect.element(page.getByRole('link', { name: 'Login' })).toBeVisible();
-    expect(page.getByRole('link', { name: 'Learn' }).elements()).toHaveLength(0);
   });
 });

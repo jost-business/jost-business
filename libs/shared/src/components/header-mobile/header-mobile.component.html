@@ -35,6 +35,9 @@
           <a href="/learn/words" class="nav-link" (click)="closeMenu()">Words</a>
         </div>
       </div>
+    } @else if (auth.isResolved()) {
+      <!-- Visitors may go through the cards (ADR 0011); the rest of Learn needs a login. Not before the session is known, so a logged-in user does not see it first -->
+      <a href="/learn/" class="nav-link" (click)="closeMenu()">Learn</a>
     }
     @if (auth.isResolved()) {
       @if (auth.user(); as user) {

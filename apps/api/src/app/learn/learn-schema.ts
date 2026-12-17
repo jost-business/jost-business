@@ -90,11 +90,19 @@ export const cardRoundSchema = {
 } as const;
 
 /** GET /learn/browse: cards to look at, no schedule needed. */
+// Without the schedule: visitors get these too (ADR 0011), and the
+// serializer sends only what is listed here
+const { id, language, front, back, usage, example, clip, labelIds } = cardProperties;
+const browseCardProperties = { id, language, front, back, usage, example, clip, labelIds };
+
 export const browseSchema = {
   type: 'object',
   required: ['cards'],
   properties: {
-    cards: { type: 'array', items: cardSchema },
+    cards: {
+      type: 'array',
+      items: { type: 'object', required: Object.keys(browseCardProperties), properties: browseCardProperties, additionalProperties: false },
+    },
   },
 } as const;
 

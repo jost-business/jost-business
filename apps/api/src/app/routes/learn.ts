@@ -102,6 +102,13 @@ function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
 }
 
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Whose cards a reading route shows: set by requireReader. */
+    learnReaderId: string | null;
+  }
+}
+
 /**
  * The learning app (ADR 0002–0005): sources recorded from reels, cards cut
  * from them, and reviews scheduled with FSRS. Everything needs a login and
@@ -111,6 +118,9 @@ function isUniqueViolation(error: unknown): boolean {
  * The login is checked onRequest, before the body is read and validated: a
  * caller without one gets 401, not a schema error, and an upload without
  * one is never streamed in.
+ *
+ * Going through cards without rating needs no login (ADR 0011): browse,
+ * labels and clips answer visitors with the cards of the shared account.
  */
 export default async function (fastify: FastifyInstance) {
   const { sql } = fastify;
@@ -119,6 +129,26 @@ export default async function (fastify: FastifyInstance) {
   const fsrsColumns = sql.unsafe(FSRS_COLUMNS);
   const labelColumns = sql.unsafe(LABEL_COLUMNS);
   const userId = (request: FastifyRequest) => (request.user as NonNullable<FastifyRequest['user']>).id;
+
+  fastify.decorateRequest('learnReaderId', null);
+
+  /**
+   * onRequest for the reading routes: a logged-in user reads their own
+   * cards, a visitor those of the account shared with share-learn, and
+   * without one gets 401 like everywhere else here.
+   */
+  async function requireReader(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+    await fastify.requireSameOrigin(request, reply);
+    if (reply.sent) return;
+    if (request.user) {
+      request.learnReaderId = request.user.id;
+      return;
+    }
+    const [shared] = await sql<{ id: string }[]>`SELECT id FROM users WHERE learn_public`;
+    if (!shared) return reply.unauthorized('Login required');
+    request.learnReaderId = shared.id;
+  }
+  const readerId = (request: FastifyRequest) => request.learnReaderId as string;
 
   /**
    * Cuts a clip, or answers null when the source was marked done meanwhile
@@ -444,11 +474,11 @@ export default async function (fastify: FastifyInstance) {
   fastify.get<{ Params: { name: string } }>(
     '/learn/clips/:name',
     {
-      onRequest: fastify.requireUser,
+      onRequest: requireReader,
       schema: { params: { type: 'object', required: ['name'], properties: { name: audioNameSchema } } },
     },
     async (request, reply) => {
-      const [card] = await sql`SELECT 1 FROM learn_cards WHERE clip_file = ${request.params.name} AND user_id = ${userId(request)}`;
+      const [card] = await sql`SELECT 1 FROM learn_cards WHERE clip_file = ${request.params.name} AND user_id = ${readerId(request)}`;
       if (!card) return reply.notFound('No such clip');
       return sendAudio(reply, request.params.name, CLIPS_DIR);
     },
@@ -500,12 +530,12 @@ export default async function (fastify: FastifyInstance) {
   // like a practice round (ADR 0009), and no round limit
   fastify.get<{ Querystring: { labels?: string } }>(
     '/learn/browse',
-    { onRequest: fastify.requireUser, schema: { querystring: labelFilterQuerySchema, response: { 200: browseSchema } } },
+    { onRequest: requireReader, schema: { querystring: labelFilterQuerySchema, response: { 200: browseSchema } } },
     async request => {
       const labels = labelFilter(request.query.labels);
       const cards = await sql<LearnCardDto[]>`
         SELECT ${cardColumns} FROM learn_cards
-        WHERE user_id = ${userId(request)} AND ${withLabels(labels)}
+        WHERE user_id = ${readerId(request)} AND ${withLabels(labels)}
         ORDER BY random()
       `;
       return { cards };
@@ -567,8 +597,9 @@ export default async function (fastify: FastifyInstance) {
     },
   );
 
-  // Labels (ADR 0009). The app has one user: labels are everyone's who may log in
-  fastify.get('/learn/labels', { onRequest: fastify.requireUser, schema: { response: { 200: { type: 'array', items: labelSchema } } } }, async () => {
+  // Labels (ADR 0009). The app has one user: labels are everyone's who may log
+  // in, and visitors see them to filter the shared cards
+  fastify.get('/learn/labels', { onRequest: requireReader, schema: { response: { 200: { type: 'array', items: labelSchema } } } }, async () => {
     return sql<LearnLabelDto[]>`SELECT ${labelColumns} FROM learn_labels ORDER BY lower(name)`;
   });
 

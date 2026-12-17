@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Dispatcher } from '@ngrx/signals/events';
+import { LEAVE_APP } from '@jost/shared';
 import { BrowseStore, SWIPED_KEY } from './browse.store';
 import { browsePageEvents, capturePageEvents } from './learn-events';
 import { cardDto } from './test-data';
@@ -11,10 +12,14 @@ describe('BrowseStore', () => {
   let store: InstanceType<typeof BrowseStore>;
   let http: HttpTestingController;
   let dispatcher: Dispatcher;
+  let leaveApp: ReturnType<typeof vi.fn<(href: string) => void>>;
 
   beforeEach(() => {
     localStorage.removeItem(SWIPED_KEY);
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    leaveApp = vi.fn<(href: string) => void>();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: LEAVE_APP, useValue: leaveApp }],
+    });
     store = TestBed.inject(BrowseStore);
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
@@ -75,10 +80,20 @@ describe('BrowseStore', () => {
 
   it('says why the cards could not be loaded', () => {
     dispatcher.dispatch(browsePageEvents.opened({ labelIds: [] }));
-    http.expectOne('/api/learn/browse').flush({ message: 'Login required' }, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/learn/browse').flush({ message: 'Database down' }, { status: 503, statusText: 'Service Unavailable' });
 
     expect(store.status()).toBe('failed');
-    expect(store.error()).toBe('Login required');
+    expect(store.error()).toBe('Database down');
+    expect(leaveApp).not.toHaveBeenCalled();
+  });
+
+  it('sends a visitor to the login, and back here, while no account is shared', () => {
+    dispatcher.dispatch(browsePageEvents.opened({ labelIds: [] }));
+    http.expectOne('/api/learn/browse').flush({ message: 'Login required' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(leaveApp).toHaveBeenCalledWith('/login?returnUrl=%2F');
+    // No error flashes up while the page leaves
+    expect(store.status()).toBe('loading');
   });
 
   it('keeps the filter in the address and drops labels that do not exist', async () => {

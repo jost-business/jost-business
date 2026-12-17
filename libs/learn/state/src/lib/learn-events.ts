@@ -1,7 +1,7 @@
 import { type } from '@ngrx/signals';
 import { eventGroup } from '@ngrx/signals/events';
 import type { LearnCardPatch, LearnLabelDto, LearnLabelInput, LearnRating, LearnSourceInput, NewLearnCard } from '@jost/models';
-import type { LearnCard, LearnQueueCard, LearnRange, LearnSource, LearnWord, NewLearnSource } from './learn-models';
+import type { LearnBrowseCard, LearnCard, LearnQueueCard, LearnRange, LearnSource, LearnWord, NewLearnSource } from './learn-models';
 
 // Events say what happened, from the view of where it happened, in the past
 // tense (ADR 0006). Pages dispatch what the user did; the stores' handlers
@@ -176,8 +176,10 @@ export const learnApiEvents = eventGroup({
   events: {
     queueLoaded: type<{ cards: LearnQueueCard[] }>(),
     practiceLoaded: type<{ cards: LearnQueueCard[] }>(),
-    browseLoaded: type<{ cards: LearnCard[] }>(),
+    browseLoaded: type<{ cards: LearnBrowseCard[] }>(),
     browseLoadFailed: type<{ message: string }>(),
+    /** A visitor, and no account is shared (ADR 0011): the page goes to the login. */
+    browseLoginRequired: type<void>(),
     wordsLoaded: type<{ words: LearnWord[] }>(),
     wordsLoadFailed: type<{ message: string }>(),
     queueLoadFailed: type<{ message: string }>(),

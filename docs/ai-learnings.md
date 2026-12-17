@@ -201,6 +201,14 @@ jeweils am Ende ihres Abschnitts, mit Datum.
 - **`reviewer`** (read-only) ist der Agent mit dem grössten Nutzen. Grenze:
   er braucht Bash für `git diff`, „nur lesen“ ist dort eine Anweisung, keine
   Garantie. Hart absichern geht mit einem Hook. (2026-12-13)
+- **Wird eine Route für Anonyme geöffnet, dem Review gezielt die Frage
+  „was steht in der Antwort?“ mitgeben.** Claude hatte geprüft, _wer_ an
+  welche Route kommt, und alles war dicht. Erst der Reviewer sah, dass die
+  geöffnete Route noch Felder mitlieferte, die für eingeloggte Nutzer gedacht
+  waren (hier: wann der Besitzer lernt), und dass der Zustand „noch nichts
+  freigegeben“ in einer Fehlerseite endete. Abhilfe: ein eigenes, schmales
+  Antwortschema für das neue Publikum, das der Serializer durchsetzt.
+  (2026-12-17)
 
 ## 4. Skills
 

@@ -86,6 +86,11 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      `/learn/words`, and for all cards of a recording with its Labels button
      (`PATCH /learn/sources/:id/card-labels`, a label only some cards have
      shows half ticked and stays as it is unless changed).
+   - Done: visitors go through the cards (ADR 0011, decided 2026-12-17):
+     the header shows them Learn without its menu; `/learn/` needs no
+     login, and browse, labels and clips answer them with the cards of the
+     account shared with `share-learn` (migration `012`). The other pages
+     still send visitors to `/login`.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:
@@ -162,20 +167,20 @@ Notes from building step 4:
 
 ## Decisions
 
-| Topic          | Decision                                                                                                                                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Where          | Own Angular app at `jost.business/learn` (own container, manifest, service worker), not part of travel                                                                                                 |
-| Form           | Installable PWA                                                                                                                                                                                        |
-| Offline        | Online first. Offline learning (cache cards and clips, queue reviews) is slice 2                                                                                                                       |
-| Script         | Darija in **Arabizi only** (Latin letters with digits: `3afak`, `bzzaf`, `smahli`); no Arabic script field                                                                                             |
-| Users          | Personal use, behind the existing login (`authGuard`, session cookie)                                                                                                                                  |
-| Capture        | At the computer: record the reel's **tab audio** in the app (Chrome/Edge, `getDisplayMedia`) or upload an MP4 (Snipping Tool)                                                                          |
-| Marking        | Waveform of the whole recording; set start/end per word, loop the range, fill in the card, "save & next"                                                                                               |
-| Audio per card | **Exactly one AAC/M4A clip per card**, whatever the source; the server converts and cuts with ffmpeg; the source audio is kept so a range can be re-cut, until the recording is marked done (ADR 0008) |
-| Privacy        | Reel audio belongs to its creators: clips are served only behind the login (by the API, not by nginx like the photos); the source link and creator are stored                                          |
-| Scheduling     | Spaced repetition with **FSRS** (`ts-fsrs`) on the server; ratings Again/Hard/Good/Easy; review log kept                                                                                               |
-| Topics         | Labels on cards, set per word or for all cards of a recording (ADR 0010); filter with OR; practice rounds outside the FSRS schedule (ADR 0009)                                                         |
-| Gamification   | Light: later a daily goal and streak, short sessions                                                                                                                                                   |
+| Topic          | Decision                                                                                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where          | Own Angular app at `jost.business/learn` (own container, manifest, service worker), not part of travel                                                                                                      |
+| Form           | Installable PWA                                                                                                                                                                                             |
+| Offline        | Online first. Offline learning (cache cards and clips, queue reviews) is slice 2                                                                                                                            |
+| Script         | Darija in **Arabizi only** (Latin letters with digits: `3afak`, `bzzaf`, `smahli`); no Arabic script field                                                                                                  |
+| Users          | Personal use, behind the existing login (`authGuard`, session cookie); visitors may go through the shared cards (ADR 0011)                                                                                  |
+| Capture        | At the computer: record the reel's **tab audio** in the app (Chrome/Edge, `getDisplayMedia`) or upload an MP4 (Snipping Tool)                                                                               |
+| Marking        | Waveform of the whole recording; set start/end per word, loop the range, fill in the card, "save & next"                                                                                                    |
+| Audio per card | **Exactly one AAC/M4A clip per card**, whatever the source; the server converts and cuts with ffmpeg; the source audio is kept so a range can be re-cut, until the recording is marked done (ADR 0008)      |
+| Privacy        | Reel audio belongs to its creators: clips are served by the API, not by nginx like the photos, only behind the login, except those of the shared account (ADR 0011); the source link and creator are stored |
+| Scheduling     | Spaced repetition with **FSRS** (`ts-fsrs`) on the server; ratings Again/Hard/Good/Easy; review log kept                                                                                                    |
+| Topics         | Labels on cards, set per word or for all cards of a recording (ADR 0010); filter with OR; practice rounds outside the FSRS schedule (ADR 0009)                                                              |
+| Gamification   | Light: later a daily goal and streak, short sessions                                                                                                                                                        |
 
 ## Slice 1 (draft)
 

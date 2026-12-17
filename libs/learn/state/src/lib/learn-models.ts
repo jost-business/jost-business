@@ -1,4 +1,4 @@
-import type { LearnCardDto, LearnNextDue, LearnQueueCardDto, LearnSourceDto, LearnWordDto } from '@jost/models';
+import type { LearnBrowseCardDto, LearnCardDto, LearnNextDue, LearnQueueCardDto, LearnSourceDto, LearnWordDto } from '@jost/models';
 
 /** A source as the app uses it: dates as Date, the audio URL worked out. */
 export interface LearnSource extends Omit<LearnSourceDto, 'createdAt' | 'doneAt'> {
@@ -13,6 +13,11 @@ export interface LearnCard extends Omit<LearnCardDto, 'due' | 'lastReviewAt' | '
   due: Date;
   lastReviewAt: Date | null;
   createdAt: Date;
+  clipUrl: string;
+}
+
+/** A card to go through without rating, with the clip URL worked out. */
+export interface LearnBrowseCard extends LearnBrowseCardDto {
   clipUrl: string;
 }
 
@@ -75,4 +80,8 @@ export function toQueueCard(dto: LearnQueueCardDto, apiBaseUrl: string): LearnQu
 
 export function toWord(dto: LearnWordDto, apiBaseUrl: string): LearnWord {
   return { ...toCard(dto, apiBaseUrl), sourceTitle: dto.sourceTitle };
+}
+
+export function toBrowseCard(dto: LearnBrowseCardDto, apiBaseUrl: string): LearnBrowseCard {
+  return { ...dto, clipUrl: `${apiBaseUrl}/learn/clips/${encodeURIComponent(dto.clip)}` };
 }

@@ -76,6 +76,72 @@ describe('learn routes', () => {
     }
   });
 
+  describe('visitors (ADR 0011)', () => {
+    afterEach(async () => {
+      await test.app.sql`UPDATE users SET learn_public = false`;
+    });
+
+    it('lets visitors go through the cards of the shared account, its clips and the labels, and nothing else', async () => {
+      const owner = await test.login();
+      const other = await test.login();
+      const source = (await upload(owner.cookie)).json<LearnSourceDto>();
+      const card = await createCard(owner.cookie, source.id);
+      const otherCard = await createCard(other.cookie, (await upload(other.cookie)).json<LearnSourceDto>().id, 'other');
+      await test.app.sql`UPDATE users SET learn_public = true WHERE id = ${owner.userId}`;
+
+      const browse = await test.app.inject({ url: '/learn/browse' });
+      // What the card says and its clip, not when its owner learns
+      expect(browse.json<LearnBrowseDto>().cards).toEqual([
+        { id: card.id, language: card.language, front: card.front, back: card.back, usage: card.usage, example: card.example, clip: card.clip, labelIds: [] },
+      ]);
+      expect((await test.app.inject({ url: '/learn/labels' })).statusCode).toBe(200);
+      expect((await test.app.inject({ url: `/learn/clips/${card.clip}` })).statusCode).toBe(200);
+      expect((await test.app.inject({ url: `/learn/clips/${otherCard.clip}` })).statusCode).toBe(404);
+
+      // Everything else stays behind the login
+      for (const [method, url] of [
+        ['GET', '/learn/sources'],
+        ['GET', `/learn/sources/${source.id}/audio`],
+        ['GET', '/learn/cards'],
+        ['GET', '/learn/words'],
+        ['GET', '/learn/review-queue'],
+        ['GET', '/learn/practice'],
+        ['POST', `/learn/cards/${card.id}/review`],
+        ['PATCH', `/learn/cards/${card.id}`],
+        ['DELETE', `/learn/cards/${card.id}`],
+        ['POST', '/learn/labels'],
+      ] as const) {
+        expect((await test.app.inject({ method, url })).statusCode, `${method} ${url}`).toBe(401);
+      }
+    });
+
+    it('shows a logged-in user their own cards, not the shared ones', async () => {
+      const owner = await test.login();
+      const other = await test.login();
+      await createCard(owner.cookie, (await upload(owner.cookie)).json<LearnSourceDto>().id);
+      const own = await createCard(other.cookie, (await upload(other.cookie)).json<LearnSourceDto>().id, 'mine');
+      await test.app.sql`UPDATE users SET learn_public = true WHERE id = ${owner.userId}`;
+
+      const browse = await test.app.inject({ url: '/learn/browse', headers: { cookie: other.cookie } });
+      expect(browse.json<LearnBrowseDto>().cards.map(known => known.id)).toEqual([own.id]);
+    });
+
+    it('turns down cross-site requests from visitors', async () => {
+      const owner = await test.login();
+      await test.app.sql`UPDATE users SET learn_public = true WHERE id = ${owner.userId}`;
+
+      expect((await test.app.inject({ url: '/learn/browse', headers: { origin: 'https://evil.example' } })).statusCode).toBe(403);
+    });
+
+    it('shares one account at most', async () => {
+      const first = await test.login();
+      const second = await test.login();
+      await test.app.sql`UPDATE users SET learn_public = true WHERE id = ${first.userId}`;
+
+      await expect(test.app.sql`UPDATE users SET learn_public = true WHERE id = ${second.userId}`).rejects.toThrow();
+    });
+  });
+
   it('lets nobody but the owner change or delete a source or card', async () => {
     const owner = await test.login();
     const other = await test.login();

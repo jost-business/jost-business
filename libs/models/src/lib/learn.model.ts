@@ -109,8 +109,15 @@ export interface LearnReviewQueueDto {
 }
 
 /** GET /learn/browse: every card of the chosen labels, shuffled, to go through without rating. */
+/**
+ * A card to go through without rating: what it says and its clip, without
+ * its schedule. Visitors get these too (ADR 0011), and when the owner
+ * learns is none of their business.
+ */
+export type LearnBrowseCardDto = Pick<LearnCardDto, 'id' | 'language' | 'front' | 'back' | 'usage' | 'example' | 'clip' | 'labelIds'>;
+
 export interface LearnBrowseDto {
-  cards: LearnCardDto[];
+  cards: LearnBrowseCardDto[];
 }
 
 /** A card with the title of the recording it comes from. */

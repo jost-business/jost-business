@@ -26,6 +26,9 @@
           <a href="/learn/words" class="dropdown-link"><span aria-hidden="true">04</span>Words</a>
         </div>
       </div>
+    } @else if (auth.isResolved()) {
+      <!-- Visitors may go through the cards (ADR 0011); the rest of Learn needs a login. Not before the session is known, so a logged-in user does not see it first -->
+      <a href="/learn/" class="nav-link"><span aria-hidden="true">03</span>Learn</a>
     }
     <!-- Nothing until the session is known, so it does not flash "Login" for a logged-in user -->
     @if (auth.isResolved()) {

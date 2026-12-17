@@ -2,8 +2,9 @@ import { Route } from '@angular/router';
 import { authGuard } from '@jost/shared';
 
 /**
- * Everything here is personal, so every page needs a login. canMatch keeps
- * a page's code from loading for visitors; they go to the login page.
+ * Everything here is personal, so the pages need a login, except going
+ * through the cards: visitors see the shared ones there (ADR 0011). canMatch
+ * keeps a page's code from loading for visitors; they go to the login page.
  */
 export const LEARN_ROUTES: Route[] = [
   {
@@ -11,7 +12,6 @@ export const LEARN_ROUTES: Route[] = [
     // labels, shuffled, without rating. Rating has its own page, Learn SRS.
     path: '',
     pathMatch: 'full',
-    canMatch: [authGuard],
     title: 'Learn',
     loadComponent: () => import('@jost/learn/review').then(m => m.BrowsePageComponent),
   },
