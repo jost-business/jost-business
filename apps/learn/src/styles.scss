@@ -14,8 +14,14 @@ body {
 body::before {
   content: '';
   position: fixed;
-  inset: 0;
+  inset: 0 auto;
+  left: 50%;
   z-index: -1;
+  // As wide as the header's content at most: on a wide screen the picture
+  // would otherwise be scaled to the full width and show only a crop of it;
+  // beyond it the page colour of the body is left
+  width: min(100%, calc(var(--jost-content-width) + 2 * var(--jost-content-inset)));
+  translate: -50% 0;
   background:
     linear-gradient(color-mix(in srgb, var(--jost-color-page) 15%, transparent), color-mix(in srgb, var(--jost-color-page) 40%, transparent)),
     url('./backgrounds/darija.webp') center 30% / cover no-repeat,
