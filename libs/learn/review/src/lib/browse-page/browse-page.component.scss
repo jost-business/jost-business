@@ -32,7 +32,8 @@ p {
 
 .progress,
 .keys {
-  color: var(--jost-color-text-soft);
+  // On the language's scene (apps/learn styles), where the soft grey is too faint to read
+  color: var(--jost-color-text);
 }
 
 .error {
@@ -55,7 +56,8 @@ p {
 // Until the first swipe, and only where fingers swipe: keys and buttons speak for themselves
 .swipe-hint {
   display: none;
-  color: var(--jost-color-text-soft);
+  // On the scene, like the progress
+  color: var(--jost-color-text);
   font-size: 0.9rem;
   text-align: center;
 
@@ -111,7 +113,8 @@ p {
 
 .secondary {
   border: 1px solid var(--jost-color-primary);
-  background: transparent;
+  // Solid, so the label reads on the scene behind the page
+  background: var(--jost-color-surface);
   color: var(--jost-color-primary);
 }
 

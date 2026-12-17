@@ -91,6 +91,11 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      login, and browse, labels and clips answer them with the cards of the
      account shared with `share-learn` (migration `012`). The other pages
      still send visitors to `/login`.
+   - Done: a scene of the language behind every page (2026-12-17): the
+     Darija picture (`apps/learn/src/backgrounds/darija.webp`, original in
+     `libs/shared-assets/src/originals`, which no app copies) on a fixed layer, the content on frosted paper;
+     text on the page itself uses the full text colour. A second language
+     brings its own picture.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

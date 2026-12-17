@@ -32,7 +32,8 @@ p {
 
 .progress,
 .keys {
-  color: var(--jost-color-text-soft);
+  // On the language's scene (apps/learn styles), where the soft grey is too faint to read
+  color: var(--jost-color-text);
 }
 
 .error {
@@ -96,7 +97,8 @@ p {
 
 .secondary {
   border: 1px solid var(--jost-color-primary);
-  background: transparent;
+  // Solid, so the label reads on the scene behind the page
+  background: var(--jost-color-surface);
   color: var(--jost-color-primary);
 }
 

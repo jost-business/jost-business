@@ -17,7 +17,8 @@ h2 {
 
 .back {
   justify-self: start;
-  color: var(--jost-color-primary);
+  // On the scene behind the page, where only the darkest colour reads everywhere
+  color: var(--jost-color-text);
 }
 
 .panel {
@@ -47,7 +48,8 @@ button {
   border-radius: var(--jost-radius-md);
   font: inherit;
   font-weight: 500;
-  background: transparent;
+  // Solid, so the label reads on the scene behind the page
+  background: var(--jost-color-surface);
   cursor: pointer;
 
   &:focus-visible {
@@ -110,7 +112,11 @@ dialog {
 }
 
 .error {
+  // A box of its own, as on the other pages: the scene behind the page is too busy for red text
+  padding: var(--jost-space-2) var(--jost-space-3);
+  border-radius: var(--jost-radius-md);
   color: var(--jost-color-danger);
+  background: var(--jost-color-danger-soft);
 }
 
 #cards:focus,

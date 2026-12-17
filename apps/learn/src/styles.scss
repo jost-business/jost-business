@@ -1,6 +1,23 @@
-// Background and font come from the site theme (libs/shared/src/styles), as in
+// Font and colours come from the site theme (libs/shared/src/styles), as in
 // the other apps, so the site header reads the same everywhere
 body {
   // A learning session should not bounce or pull to refresh
   overscroll-behavior: none;
+}
+
+// A scene of the language being learnt behind every page; for now every card
+// is Darija. On its own fixed layer rather than background-attachment: fixed,
+// which iOS ignores (the picture would stretch over the whole page height).
+// Decoration only: the content lies on frosted paper (app.scss), and without
+// the picture the page colour is left. html must not get a background of its
+// own: then body's would no longer go to the canvas and would cover this layer.
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(color-mix(in srgb, var(--jost-color-page) 15%, transparent), color-mix(in srgb, var(--jost-color-page) 40%, transparent)),
+    url('./backgrounds/darija.webp') center 30% / cover no-repeat,
+    var(--jost-color-page);
 }

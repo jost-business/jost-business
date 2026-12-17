@@ -4,7 +4,8 @@
 }
 
 .empty {
-  color: var(--jost-color-text-soft);
+  // On the language's scene (apps/learn styles), where the soft grey is too faint to read
+  color: var(--jost-color-text);
 }
 
 .list {
