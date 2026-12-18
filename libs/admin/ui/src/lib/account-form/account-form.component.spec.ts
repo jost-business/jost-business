@@ -9,6 +9,7 @@ const FATIMA: AdminAccountDto = {
   name: 'Fatima',
   admin: false,
   sets: ['german'],
+  speaks: [],
   createdAt: '2026-12-01T10:00:00.000Z',
   lastLoginAt: null,
   disabledAt: null,
@@ -26,13 +27,17 @@ describe('AccountFormComponent', () => {
     return { fixture, created, changed };
   }
 
+  const learns = () => page.getByRole('group', { name: 'Learns' });
+  const speaks = () => page.getByRole('group', { name: /^Speaks/ });
+
   it('creates an account with e-mail, name, a password by the rule, and its sets', async () => {
     const { created } = render();
 
     await userEvent.fill(page.getByRole('textbox', { name: 'E-mail' }), 'fatima@example.com');
     await userEvent.fill(page.getByRole('textbox', { name: 'Name' }), ' Fatima ');
     await userEvent.fill(page.getByLabelText('Password'), 'short');
-    await userEvent.click(page.getByRole('checkbox', { name: 'German' }));
+    await userEvent.click(learns().getByRole('checkbox', { name: 'German' }));
+    await userEvent.click(speaks().getByRole('checkbox', { name: 'Darija' }));
     await userEvent.click(page.getByRole('button', { name: 'Create account' }));
 
     expect(created).toEqual([]);
@@ -40,21 +45,23 @@ describe('AccountFormComponent', () => {
 
     await userEvent.fill(page.getByLabelText('Password'), 'Long enough!');
     await userEvent.click(page.getByRole('button', { name: 'Create account' }));
-    expect(created).toEqual([{ email: 'fatima@example.com', name: 'Fatima', password: 'Long enough!', admin: false, sets: ['german'] }]);
+    expect(created).toEqual([{ email: 'fatima@example.com', name: 'Fatima', password: 'Long enough!', admin: false, sets: ['german'], speaks: ['darija'] }]);
   });
 
-  it("changes an account's name, role and sets, without e-mail or password", async () => {
-    const { changed } = render(FATIMA);
+  it("changes an account's name, role, sets and the sets it speaks, without e-mail or password", async () => {
+    const { changed } = render({ ...FATIMA, speaks: ['german'] });
 
     expect(page.getByRole('textbox', { name: 'E-mail' }).elements()).toHaveLength(0);
     expect(page.getByLabelText('Password').elements()).toHaveLength(0);
-    await expect.element(page.getByRole('checkbox', { name: 'German' })).toBeChecked();
+    await expect.element(learns().getByRole('checkbox', { name: 'German' })).toBeChecked();
+    await expect.element(speaks().getByRole('checkbox', { name: 'German' })).toBeChecked();
     await userEvent.click(page.getByRole('checkbox', { name: /^Admin/ }));
-    await userEvent.click(page.getByRole('checkbox', { name: 'Darija' }));
-    await userEvent.click(page.getByRole('checkbox', { name: 'German' }));
+    await userEvent.click(learns().getByRole('checkbox', { name: 'Darija' }));
+    await userEvent.click(learns().getByRole('checkbox', { name: 'German' }));
+    await userEvent.click(speaks().getByRole('checkbox', { name: 'Darija' }));
     await userEvent.click(page.getByRole('button', { name: 'Save' }));
 
-    expect(changed).toEqual([{ name: 'Fatima', admin: true, sets: ['darija'] }]);
+    expect(changed).toEqual([{ name: 'Fatima', admin: true, sets: ['darija'], speaks: ['darija', 'german'] }]);
   });
 
   it("shows the API's answer when it refused", async () => {

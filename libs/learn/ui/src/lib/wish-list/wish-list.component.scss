@@ -1,0 +1,58 @@
+@use '../wish-controls';
+
+ul {
+  display: grid;
+  gap: var(--jost-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-2) var(--jost-space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--jost-space-3);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-md);
+  background: var(--jost-color-surface);
+}
+
+.text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-1) var(--jost-space-3);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.meaning {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.by {
+  font-size: 0.9rem;
+  color: var(--jost-color-text-soft);
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-1);
+}
+
+button {
+  @include wish-controls.button;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

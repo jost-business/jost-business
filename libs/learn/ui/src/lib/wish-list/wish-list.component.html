@@ -1,0 +1,23 @@
+<ul>
+  @for (wish of wishes(); track wish.id) {
+    <li>
+      <div class="text">
+        <span class="meaning" lang="en">{{ wish.meaning }}</span>
+        <span class="by">asked by {{ wish.wishedBy }}</span>
+        @let chips = labelsOf(wish);
+        @if (chips.length > 0) {
+          <span class="labels">
+            @for (label of chips; track label.id) {
+              <jost-label-chip [label]="label" />
+            }
+          </span>
+        }
+      </div>
+      @if (wish.canWithdraw) {
+        <button type="button" (click)="withdrawn.emit({ id: wish.id })">
+          Withdraw <span class="visually-hidden">“{{ wish.meaning }}”</span>
+        </button>
+      }
+    </li>
+  }
+</ul>

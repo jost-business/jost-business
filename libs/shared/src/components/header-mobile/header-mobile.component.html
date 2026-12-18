@@ -27,19 +27,19 @@
     @if (canOpenPlayground()) {
       <a href="/playground/dashboard" class="nav-link" (click)="closeMenu()">Playground</a>
     }
-    @if (canLearn()) {
-      <div class="mobile-item">
-        <a href="/learn/" class="nav-link" (click)="closeMenu()">Learn</a>
-        <div class="mobile-submenu">
-          <a href="/learn/" class="nav-link" (click)="closeMenu()">Cards</a>
-          <a href="/learn/srs" class="nav-link" (click)="closeMenu()">Learn SRS</a>
-          @if (canCapture()) {
-            <a href="/learn/capture" class="nav-link" (click)="closeMenu()">Capture</a>
-          }
-          <a href="/learn/words" class="nav-link" (click)="closeMenu()">Words</a>
+    @if (learnLinks(); as links) {
+      @if (links.length > 0) {
+        <div class="mobile-item">
+          <a [href]="links[0].href" class="nav-link" (click)="closeMenu()">Learn</a>
+          <div class="mobile-submenu">
+            @for (link of links; track link.href) {
+              <a [href]="link.href" class="nav-link" (click)="closeMenu()">{{ link.label }}</a>
+            }
+          </div>
         </div>
-      </div>
-    } @else if (learnDecision() === false && !auth.isLoggedIn()) {
+      }
+    }
+    @if (learnDecision() === false && !auth.isLoggedIn()) {
       <!-- Visitors see Learn and are asked to log in there (ADR 0013); an account without a set does not see it. Only once that is known, so the full menu does not replace it a moment later -->
       <a href="/learn/" class="nav-link" (click)="closeMenu()">Learn</a>
     }

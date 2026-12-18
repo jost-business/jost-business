@@ -1,0 +1,76 @@
+@use 'scene';
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--jost-space-5);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.2rem;
+}
+
+section {
+  display: grid;
+  gap: var(--jost-space-3);
+}
+
+.recorders {
+  display: grid;
+  gap: var(--jost-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lead,
+.status {
+  color: var(--jost-color-text);
+}
+
+.error {
+  padding: var(--jost-space-3);
+  border-radius: var(--jost-radius-md);
+  background: var(--jost-color-danger-soft);
+}
+
+.message {
+  display: grid;
+  gap: var(--jost-space-3);
+  justify-items: start;
+}
+
+.primary {
+  min-height: 3rem;
+  padding: 0 var(--jost-space-6);
+  border: 0;
+  border-radius: var(--jost-radius-md);
+  font: inherit;
+  font-weight: 600;
+  color: var(--jost-color-on-primary);
+  background: var(--jost-color-primary);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--jost-color-focus);
+    outline-offset: 2px;
+  }
+}
+
+// On a phone the page lies on the language's scene itself
+h1,
+h2,
+.lead,
+.status {
+  @include scene.on-scene;
+}
+
+.message {
+  @include scene.on-scene(var(--jost-space-3) var(--jost-space-4));
+}

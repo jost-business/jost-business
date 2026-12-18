@@ -39,6 +39,13 @@ export const LEARN_ROUTES: Route[] = [
     loadComponent: () => import('@jost/learn/words').then(m => m.WordsPageComponent),
   },
   {
+    // Word wishes (ADR 0014): for learners and speakers; the page shows each what is theirs
+    path: 'wishes',
+    canMatch: [authGuard],
+    title: 'Wishes · Learn',
+    loadComponent: () => import('@jost/learn/wishes').then(m => m.WishesPageComponent),
+  },
+  {
     path: 'capture',
     canMatch: [captureGuard],
     title: 'Capture · Learn',

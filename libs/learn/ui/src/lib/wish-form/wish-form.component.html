@@ -1,0 +1,34 @@
+<form [formRoot]="wish" (submit)="send()">
+  <fieldset [disabled]="busy()">
+    @let meaning = wish.meaning();
+    <div class="field">
+      <label for="wish-meaning">Word in English</label>
+      <input
+        id="wish-meaning"
+        lang="en"
+        autocomplete="off"
+        enterkeyhint="send"
+        [formField]="wish.meaning"
+        [attr.aria-invalid]="meaning.touched() && meaning.invalid()"
+        aria-describedby="wish-meaning-hint wish-meaning-errors"
+      />
+      <span class="hint" id="wish-meaning-hint">A speaker of {{ languageName() }} says it for you.</span>
+      <span class="errors" id="wish-meaning-errors">
+        @if (meaning.touched()) {
+          @for (error of meaning.errors(); track error.kind) {
+            <span>{{ error.message }}</span>
+          }
+        }
+      </span>
+    </div>
+
+    @if (labels().length > 0) {
+      <jost-label-picker [labels]="labels()" [selected]="model().labelIds" (changed)="pick($event)" />
+    }
+  </fieldset>
+
+  @if (error(); as message) {
+    <p class="refused" role="alert">{{ message }}</p>
+  }
+  <button type="submit" [disabled]="busy()">Ask for it</button>
+</form>

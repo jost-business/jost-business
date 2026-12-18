@@ -1,0 +1,16 @@
+{
+  "name": "learn-wishes",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/learn/wishes/src",
+  "projectType": "library",
+  "implicitDependencies": ["shared"],
+  "tags": ["type:feature", "scope:learn"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p libs/learn/wishes/tsconfig.lib.json --noEmit", "tsc -p libs/learn/wishes/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

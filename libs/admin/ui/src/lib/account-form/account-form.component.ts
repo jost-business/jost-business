@@ -17,10 +17,15 @@ interface AccountModel {
   password: string;
   admin: boolean;
   sets: Record<LearnLanguage, boolean>;
+  speaks: Record<LearnLanguage, boolean>;
 }
 
+const ticked = (chosen: readonly LearnLanguage[] | undefined) =>
+  Object.fromEntries(LEARN_LANGUAGE_CODES.map(code => [code, chosen?.includes(code) ?? false])) as Record<LearnLanguage, boolean>;
+
 /**
- * An account's name, admin role and sets; for a new account also its e-mail
+ * An account's name, admin role, the sets it learns and those it speaks
+ * (records word wishes for, ADR 0014); for a new account also its e-mail
  * and first password. The rules are the API's (account-schema.ts), the
  * password rule the very same function.
  */
@@ -50,7 +55,8 @@ export class AccountFormComponent {
       name: account?.name ?? '',
       password: '',
       admin: account?.admin ?? false,
-      sets: Object.fromEntries(LEARN_LANGUAGE_CODES.map(code => [code, account?.sets.includes(code) ?? false])) as Record<LearnLanguage, boolean>,
+      sets: ticked(account?.sets),
+      speaks: ticked(account?.speaks),
     };
   });
 
@@ -77,9 +83,11 @@ export class AccountFormComponent {
       this.fields().markAsTouched();
       return;
     }
-    const { email, name, password, admin, sets } = this.model();
-    const chosen = LEARN_LANGUAGE_CODES.filter(code => sets[code]);
-    if (this.account()) this.changed.emit({ name: name.trim(), admin, sets: chosen });
-    else this.created.emit({ email: email.trim(), name: name.trim(), password, admin, sets: chosen });
+    const model = this.model();
+    const { email, name, password, admin } = model;
+    const chosen = (field: 'sets' | 'speaks') => LEARN_LANGUAGE_CODES.filter(code => model[field][code]);
+    const roles = { admin, sets: chosen('sets'), speaks: chosen('speaks') };
+    if (this.account()) this.changed.emit({ name: name.trim(), ...roles });
+    else this.created.emit({ email: email.trim(), name: name.trim(), password, ...roles });
   }
 }

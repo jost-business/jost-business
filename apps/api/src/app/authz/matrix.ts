@@ -3,10 +3,11 @@ import type { ActionName, ResourceType } from '@jost/models';
 /**
  * Who asks. Visitors have no subject: the PDP says no to them, and only
  * public routes serve them. A user learns another set (German), a learner
- * the Darija set the rows ask about; the admin learns neither.
+ * the Darija set the rows ask about, a speaker speaks Darija and learns
+ * nothing (ADR 0014); the admin learns neither.
  */
-export type Who = 'visitor' | 'user' | 'learner' | 'admin';
-export const EVERYONE: readonly Who[] = ['visitor', 'user', 'learner', 'admin'];
+export type Who = 'visitor' | 'user' | 'learner' | 'speaker' | 'admin';
+export const EVERYONE: readonly Who[] = ['visitor', 'user', 'learner', 'speaker', 'admin'];
 
 /** Objects the matrix test creates before it asks. */
 export const FIXTURES = {
@@ -14,6 +15,8 @@ export const FIXTURES = {
   tripWithRouteMap: 'matrix-trip-with-map',
   source: '00000000-0000-4000-8000-00000000a001',
   card: '00000000-0000-4000-8000-00000000c001',
+  /** A Darija wish of the learner. */
+  wish: '00000000-0000-4000-8000-00000000d001',
   /** An account the admin rows act on: never one of the callers. */
   user: '00000000-0000-4000-8000-00000000e001',
 } as const;
@@ -39,7 +42,7 @@ export const MATRIX: readonly MatrixRow[] = [
     useCase: 'See the site',
     action: 'can_view',
     resource: { type: 'site', id: 'jost' },
-    allowed: ['user', 'learner', 'admin'],
+    allowed: ['user', 'learner', 'speaker', 'admin'],
     derivedFrom: '`[user:*]`',
   },
   {
@@ -53,7 +56,7 @@ export const MATRIX: readonly MatrixRow[] = [
     useCase: 'See a trip',
     action: 'can_view',
     resource: { type: 'trip', id: FIXTURES.trip },
-    allowed: ['user', 'learner', 'admin'],
+    allowed: ['user', 'learner', 'speaker', 'admin'],
     derivedFrom: '`[user:*]`',
   },
   {
@@ -155,6 +158,41 @@ export const MATRIX: readonly MatrixRow[] = [
     derivedFrom: '`editor from parent`',
   },
   {
+    useCase: 'Wish for words in a set, see its open wishes',
+    action: 'can_wish',
+    resource: { type: 'set', id: 'darija' },
+    allowed: ['learner', 'admin'],
+    derivedFrom: '`learner or editor`',
+  },
+  {
+    useCase: "Record a set's wishes as cards",
+    action: 'can_record',
+    resource: { type: 'set', id: 'darija' },
+    allowed: ['speaker', 'admin'],
+    derivedFrom: '`speaker or editor`',
+  },
+  {
+    useCase: 'See a wish',
+    action: 'can_view',
+    resource: { type: 'wish', id: FIXTURES.wish },
+    allowed: ['learner', 'speaker', 'admin'],
+    derivedFrom: '`learner from parent or speaker from parent or editor from parent`',
+  },
+  {
+    useCase: 'Withdraw a wish (the learner wished it)',
+    action: 'can_withdraw',
+    resource: { type: 'wish', id: FIXTURES.wish },
+    allowed: ['learner', 'admin'],
+    derivedFrom: '`wisher or editor from parent`',
+  },
+  {
+    useCase: 'Record a wish: it becomes a card',
+    action: 'can_record',
+    resource: { type: 'wish', id: FIXTURES.wish },
+    allowed: ['speaker', 'admin'],
+    derivedFrom: '`can_record from parent`',
+  },
+  {
     useCase: 'Create, rename and delete labels (shared by all sets)',
     action: 'can_manage_labels',
     resource: { type: 'site', id: 'jost' },
@@ -191,8 +229,8 @@ export const MATRIX_END = '<!-- authz-matrix:end -->';
 export function matrixMarkdown(rows: readonly MatrixRow[] = MATRIX): string {
   const mark = (row: MatrixRow, who: Who) => (row.allowed.includes(who) ? '✓' : '–');
   const lines = [
-    '| Use case | Action | Resource | Visitor | User of another set | Learner of the set | Admin | Derived from |',
-    '| --- | --- | --- | :-: | :-: | :-: | :-: | --- |',
+    '| Use case | Action | Resource | Visitor | User of another set | Learner of the set | Speaker of the set | Admin | Derived from |',
+    '| --- | --- | --- | :-: | :-: | :-: | :-: | :-: | --- |',
     ...rows
       .map(row =>
         [
@@ -202,6 +240,7 @@ export function matrixMarkdown(rows: readonly MatrixRow[] = MATRIX): string {
           mark(row, 'visitor'),
           mark(row, 'user'),
           mark(row, 'learner'),
+          mark(row, 'speaker'),
           mark(row, 'admin'),
           row.derivedFrom,
         ].join(' | '),

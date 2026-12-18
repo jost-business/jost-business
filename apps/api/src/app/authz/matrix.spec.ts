@@ -20,6 +20,7 @@ describe('permission matrix (ADR 0012)', () => {
     for (const [who, options] of [
       ['user', { sets: ['german'] }],
       ['learner', { sets: ['darija'] }],
+      ['speaker', { speaks: ['darija'] }],
       ['admin', { admin: true }],
     ] as const) {
       const account = await test.login(options);
@@ -49,6 +50,10 @@ describe('permission matrix (ADR 0012)', () => {
     await test.app.sql`
       INSERT INTO learn_cards (id, language, front, back, source_id, start_ms, end_ms, clip_file)
       VALUES (${FIXTURES.card}, 'darija', 'wakha', 'okay', ${FIXTURES.source}, 0, 1000, 'matrix-card.m4a') ON CONFLICT DO NOTHING
+    `;
+    await test.app.sql`
+      INSERT INTO learn_word_wishes (id, language, meaning, wished_by)
+      VALUES (${FIXTURES.wish}, 'darija', 'matrix', ${subjects.learner as string}) ON CONFLICT DO NOTHING
     `;
   }
 
@@ -193,6 +198,7 @@ function resourceId(route: AuthorizedRoute): string {
   if (type === 'card') return FIXTURES.card;
   if (type === 'source') return FIXTURES.source;
   if (type === 'user') return FIXTURES.user;
+  if (type === 'wish') return FIXTURES.wish;
   if (type === 'set') return 'darija';
   return randomUUID();
 }

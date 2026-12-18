@@ -210,3 +210,47 @@ export interface LearnSourceCardLabelsRequest {
   add: number[];
   remove: number[];
 }
+
+/**
+ * A word a learner wants in a set, by its English meaning, until a speaker
+ * of the set records it (ADR 0014): GET /learn/sets/:language/wishes and
+ * GET /learn/wishes/to-record.
+ */
+export interface LearnWishDto {
+  id: string;
+  language: LearnLanguage;
+  /** English, as the card's back will say. */
+  meaning: string;
+  /** The card will get these. */
+  labelIds: number[];
+  wishedBy: string;
+  createdAt: string;
+  /** Whether the caller may withdraw it: who wished it, and editors of the set. */
+  canWithdraw: boolean;
+}
+
+/** POST /learn/sets/:language/wishes. */
+export interface LearnWishCreate {
+  meaning: string;
+  labelIds?: number[];
+}
+
+/**
+ * POST /learn/wishes/:id/card, as multipart/form-data: these fields, then
+ * the recording as the file. The wish becomes a card and is gone.
+ */
+export interface LearnWishRecording {
+  /** The word in the set's language (Darija in Arabizi). */
+  front: string;
+  usage?: string;
+  example?: string;
+}
+
+/** What POST /learn/wishes/:id/card made. */
+export interface LearnWishRecordedDto {
+  cardId: string;
+  front: string;
+  back: string;
+  /** The clip's length after the silence around the word was trimmed. */
+  durationMs: number;
+}

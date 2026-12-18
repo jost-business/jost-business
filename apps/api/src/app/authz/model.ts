@@ -77,6 +77,16 @@ export const APPS = ['playground', 'admin'] as const;
  *       define can_view: learner or editor
  *       define can_choose: learner or editor
  *       define can_capture: editor
+ *       define speaker: [user]
+ *       define can_wish: learner or editor
+ *       define can_record: speaker or editor
+ *   type wish
+ *     relations
+ *       define parent: [set]
+ *       define wisher: [user]
+ *       define can_view: learner from parent or speaker from parent or editor from parent
+ *       define can_withdraw: wisher or editor from parent
+ *       define can_record: can_record from parent
  *   type source
  *     relations
  *       define parent: [set]
@@ -93,8 +103,9 @@ export const APPS = ['playground', 'admin'] as const;
  *       define can_view_progress: admin from parent
  *       define can_manage: admin from parent
  *
- * A set is a language (ADR 0013): its learners are learn_set_members, and a
- * card's or a recording's set is its language column.
+ * A set is a language (ADR 0013): its learners are learn_set_members, its
+ * speakers learn_set_speakers (ADR 0014), and a card's, a recording's or a
+ * wish's set is its language column.
  */
 export function createModel(sql: Sql): AuthzModel {
   const site = { type: 'site', id: () => sql`${SITE.id}::text` } as const;
@@ -153,9 +164,13 @@ export function createModel(sql: Sql): AuthzModel {
         can_view: learnerOrEditor,
         can_choose: learnerOrEditor,
         can_capture: { computed: 'editor' },
+        speaker: { direct: true },
+        can_wish: learnerOrEditor,
+        can_record: { anyOf: [{ computed: 'speaker' }, { computed: 'editor' }] },
       },
       sources: {
         learner: (object, subject) => sql`EXISTS (SELECT 1 FROM learn_set_members WHERE user_id = ${subject}::uuid AND language = ${object}::text)`,
+        speaker: (object, subject) => sql`EXISTS (SELECT 1 FROM learn_set_speakers WHERE user_id = ${subject}::uuid AND language = ${object}::text)`,
       },
       parents: { parent: site },
     },
@@ -172,6 +187,25 @@ export function createModel(sql: Sql): AuthzModel {
         can_edit: { from: 'parent', relation: 'editor' },
       },
       parents: { parent: { type: 'set', id: object => sql`(SELECT language FROM learn_cards WHERE id = ${uuid(object)})` } },
+    },
+    wish: {
+      exists: object => sql`EXISTS (SELECT 1 FROM learn_word_wishes WHERE id = ${uuid(object)})`,
+      relations: {
+        wisher: { direct: true },
+        can_view: {
+          anyOf: [
+            { from: 'parent', relation: 'learner' },
+            { from: 'parent', relation: 'speaker' },
+            { from: 'parent', relation: 'editor' },
+          ],
+        },
+        can_withdraw: { anyOf: [{ computed: 'wisher' }, { from: 'parent', relation: 'editor' }] },
+        can_record: { from: 'parent', relation: 'can_record' },
+      },
+      sources: {
+        wisher: (object, subject) => sql`EXISTS (SELECT 1 FROM learn_word_wishes WHERE id = ${uuid(object)} AND wished_by = ${subject}::uuid)`,
+      },
+      parents: { parent: { type: 'set', id: object => sql`(SELECT language FROM learn_word_wishes WHERE id = ${uuid(object)})` } },
     },
     user: {
       exists: object => sql`EXISTS (SELECT 1 FROM users WHERE id = ${uuid(object)})`,

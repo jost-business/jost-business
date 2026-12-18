@@ -78,6 +78,16 @@
     }
   </fieldset>
 
+  <fieldset>
+    <legend>Speaks <span class="hint">(records the words learners wish for)</span></legend>
+    @for (language of languages; track language.code) {
+      <label class="check">
+        <input type="checkbox" [formField]="fields.speaks[language.code]" />
+        {{ language.name }}
+      </label>
+    }
+  </fieldset>
+
   @if (error(); as error) {
     <p role="alert">{{ error }}</p>
   }

@@ -16,6 +16,7 @@ import {
   learnApiEvents,
   markingPageEvents,
   reviewPageEvents,
+  wishesPageEvents,
   wordsPageEvents,
 } from './learn-events';
 
@@ -44,6 +45,8 @@ const pageOpened = [
   browsePageEvents.retried,
   wordsPageEvents.opened,
   wordsPageEvents.retried,
+  wishesPageEvents.opened,
+  wishesPageEvents.retried,
 ] as const;
 
 /**

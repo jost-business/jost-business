@@ -9,6 +9,8 @@ export interface AdminAccountDto {
   admin: boolean;
   /** The language sets it learns (ADR 0013), in catalog order. */
   sets: LearnLanguage[];
+  /** The sets it speaks: it records their word wishes (ADR 0014). */
+  speaks: LearnLanguage[];
   createdAt: string;
   /** Null until its first login since the field exists. */
   lastLoginAt: string | null;
@@ -23,6 +25,7 @@ export interface AdminAccountCreate {
   password: string;
   admin: boolean;
   sets: LearnLanguage[];
+  speaks: LearnLanguage[];
 }
 
 /** PUT /admin/accounts/:id: everything about an account but its password. */
@@ -30,6 +33,7 @@ export interface AdminAccountChanges {
   name: string;
   admin: boolean;
   sets: LearnLanguage[];
+  speaks: LearnLanguage[];
 }
 
 /** PUT /admin/accounts/:id/password. Ends the account's sessions. */

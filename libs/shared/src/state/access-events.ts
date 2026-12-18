@@ -1,29 +1,41 @@
-import { inject, InjectionToken } from '@angular/core';
-import { Observable } from 'rxjs';
+import { computed, inject, InjectionToken } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, EMPTY, Observable, retry, share, switchMap, timer } from 'rxjs';
 import { API_BASE_URL } from '../services/api';
+import { AuthStore } from './auth.store';
 
 /**
- * The logged-in account's access events (ADR 0012): emits whenever its
- * roles, sets or login may have changed. Opens a Server-Sent Events stream
- * when subscribed to and closes it on unsubscribe. A token, so tests send
- * their own events instead of opening a stream.
+ * What the API tells an account's open tabs:
+ * - `access-changed`: its roles, sets or login changed (ADR 0012);
+ * - `wishes-changed`: a word wish of a set it learns or speaks was made,
+ *   withdrawn or recorded (ADR 0014);
+ * - `reconnected`: the stream was away and is back. Whatever happened
+ *   meanwhile was never sent, so anything may have changed.
+ */
+export type AccountEvent = 'access-changed' | 'wishes-changed' | 'reconnected';
+
+const NAMED_EVENTS = ['access-changed', 'wishes-changed'] as const satisfies AccountEvent[];
+
+/**
+ * Opens the logged-in account's event stream (Server-Sent Events) when
+ * subscribed to and closes it on unsubscribe. A token, so tests send their
+ * own events instead of opening a stream.
  *
  * Each call gives a new Observable. Subscribing to the same one again (a
- * retry) counts as a change once connected: whatever changed while it was
- * away was never sent.
+ * retry) is `reconnected` once connected.
  */
-export const ACCESS_EVENTS = new InjectionToken<() => Observable<void>>('ACCESS_EVENTS', {
+export const ACCESS_EVENTS = new InjectionToken<() => Observable<AccountEvent>>('ACCESS_EVENTS', {
   providedIn: 'root',
   factory: () => {
     const apiBaseUrl = inject(API_BASE_URL);
     return () => {
       let connectedBefore = false;
-      return new Observable<void>(subscriber => {
+      return new Observable<AccountEvent>(subscriber => {
         // Same origin: the session cookie goes along without withCredentials
         const source = new EventSource(`${apiBaseUrl}/access/v1/events`);
-        source.addEventListener('access-changed', () => subscriber.next());
+        for (const name of NAMED_EVENTS) source.addEventListener(name, () => subscriber.next(name));
         source.addEventListener('open', () => {
-          if (connectedBefore) subscriber.next();
+          if (connectedBefore) subscriber.next('reconnected');
           connectedBefore = true;
         });
         // The browser reconnects by itself only after a dropped connection.
@@ -36,6 +48,27 @@ export const ACCESS_EVENTS = new InjectionToken<() => Observable<void>>('ACCESS_
         return () => source.close();
       });
     };
+  },
+});
+
+/**
+ * The events of whoever is logged in, through one stream per tab shared by
+ * every store that listens; logging out or in closes it. A stream the
+ * server refused (the API restarting) is opened again, waiting longer each
+ * time up to a minute; once connected again it is `reconnected`.
+ */
+export const ACCOUNT_EVENTS = new InjectionToken<Observable<AccountEvent>>('ACCOUNT_EVENTS', {
+  providedIn: 'root',
+  factory: () => {
+    const auth = inject(AuthStore);
+    const open = inject(ACCESS_EVENTS);
+    return toObservable(computed(() => auth.user()?.id)).pipe(
+      distinctUntilChanged(),
+      switchMap(account =>
+        account ? open().pipe(retry({ delay: (_, attempt) => timer(Math.min(60_000, 1000 * 2 ** attempt)), resetOnSuccess: true })) : EMPTY,
+      ),
+      share(),
+    );
   },
 });
 

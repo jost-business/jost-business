@@ -77,9 +77,11 @@ export interface NewAccount {
   passwordHash: string;
   admin: boolean;
   sets: readonly LearnLanguage[];
+  /** The sets it speaks: records their word wishes (ADR 0014). */
+  speaks: readonly LearnLanguage[];
 }
 
-/** Creates an account with its role and sets in one go; answers its id. */
+/** Creates an account with its role, sets and the sets it speaks in one go; answers its id. */
 export async function createAccount(sql: postgres.Sql, account: NewAccount, by: string): Promise<string> {
   try {
     return await sql.begin(async tx => {
@@ -90,6 +92,7 @@ export async function createAccount(sql: postgres.Sql, account: NewAccount, by: 
       `;
       if (account.admin) await tx`INSERT INTO user_roles (user_id, role, granted_by) VALUES (${id}, 'admin', ${by})`;
       await assignSets(tx, id, account.sets, by);
+      await assignSpeaks(tx, id, account.speaks, by);
       return id;
     });
   } catch (error) {
@@ -102,10 +105,11 @@ export interface AccountChanges {
   name: string;
   admin: boolean;
   sets: readonly LearnLanguage[];
+  speaks: readonly LearnLanguage[];
 }
 
 /**
- * Gives an account this name, admin role and sets. Sets it keeps keep when
+ * Gives an account this name, admin role, sets and sets it speaks. Sets it keeps keep when
  * and by whom they were assigned; its progress in a set taken away stays,
  * for when it gets the set back. Never takes the role from the last active
  * admin. Answers false when there is no such account.
@@ -123,6 +127,8 @@ export async function changeAccount(sql: postgres.Sql, userId: string, changes: 
     }
     await tx`DELETE FROM learn_set_members WHERE user_id = ${userId} AND NOT (language = ANY(${tx.array([...changes.sets])}::text[]))`;
     await assignSets(tx, userId, changes.sets, by);
+    await tx`DELETE FROM learn_set_speakers WHERE user_id = ${userId} AND NOT (language = ANY(${tx.array([...changes.speaks])}::text[]))`;
+    await assignSpeaks(tx, userId, changes.speaks, by);
     return true;
   });
 }
@@ -145,6 +151,14 @@ async function assignSets(tx: postgres.TransactionSql, userId: string, sets: rea
   if (sets.length === 0) return;
   await tx`
     INSERT INTO learn_set_members ${tx(sets.map(language => ({ user_id: userId, language, assigned_by: by })))}
+    ON CONFLICT DO NOTHING
+  `;
+}
+
+async function assignSpeaks(tx: postgres.TransactionSql, userId: string, speaks: readonly LearnLanguage[], by: string): Promise<void> {
+  if (speaks.length === 0) return;
+  await tx`
+    INSERT INTO learn_set_speakers ${tx(speaks.map(language => ({ user_id: userId, language, assigned_by: by })))}
     ON CONFLICT DO NOTHING
   `;
 }

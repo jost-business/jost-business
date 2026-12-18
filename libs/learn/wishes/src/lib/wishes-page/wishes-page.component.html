@@ -1,0 +1,76 @@
+<h1>Wishes</h1>
+
+@switch (store.status()) {
+  @case ('failed') {
+    <div class="message">
+      <p role="alert">The wishes could not be loaded: {{ store.error() }}</p>
+      <button type="button" class="primary" (click)="dispatch.retried()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (store.toRecord().length > 0 || store.recorded()) {
+      <section aria-labelledby="to-record">
+        <h2 id="to-record">Words to record</h2>
+        <!-- Read out when a wish comes in or is done -->
+        <p class="lead" role="status">
+          @if (store.recorded(); as card) {
+            Saved: {{ card.front }} ({{ card.back }}).
+          }
+          {{ wordsWaiting(store.toRecord().length) }}
+        </p>
+        <ul class="recorders">
+          @for (wish of store.toRecord(); track wish.id) {
+            @let active = store.recordingFor() === wish.id;
+            <li>
+              <jost-wish-recorder
+                [wish]="wish"
+                [labels]="labels.labels()"
+                [active]="active"
+                [otherBusy]="!active && busy()"
+                [microphone]="store.microphone()"
+                [take]="store.take()"
+                [saving]="store.saving()"
+                [error]="store.recordError()"
+                (started)="dispatch.recordingStarted($event)"
+                (stopped)="dispatch.recordingStopped()"
+                (discarded)="dispatch.takeDiscarded()"
+                (saved)="dispatch.takeSaved($event)"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (language.chosen(); as chosen) {
+      <section aria-labelledby="ask">
+        <h2 id="ask">Ask for a {{ chosenName() }} word</h2>
+        <jost-wish-form
+          [language]="chosen"
+          [labels]="labels.labels()"
+          [busy]="store.wishing()"
+          [error]="store.wishError()"
+          [resetKey]="store.wishesMade()"
+          (wished)="dispatch.wished($event)"
+        />
+      </section>
+
+      <section aria-labelledby="open">
+        <h2 id="open">Waiting for a speaker</h2>
+        @if (store.withdrawError(); as error) {
+          <p class="error" role="alert">The wish was not withdrawn: {{ error }}</p>
+        }
+        @if (store.wishes().length > 0) {
+          <jost-wish-list [wishes]="store.wishes()" [labels]="labels.labels()" (withdrawn)="dispatch.withdrawn($event)" />
+        } @else {
+          <p class="lead">No open wishes in {{ chosenName() }}.</p>
+        }
+      </section>
+    } @else if (store.toRecord().length === 0 && !store.recorded()) {
+      <p class="message">Nothing here for you yet: once you learn or speak a language, its wishes show here.</p>
+    }
+  }
+  @default {
+    <p class="status" role="status">Loading…</p>
+  }
+}

@@ -200,3 +200,26 @@ export const CARD_COLUMNS = `c.id, c.language, c.front, c.back, c.usage, c.examp
  */
 export const PROGRESS_COLUMNS = `p.stability, p.stability_fast AS "stabilityFast", p.difficulty, p.fsrs_state AS "fsrsState",
   p.schedule_status AS "scheduleStatus", p.scheduled_days AS "scheduledDays", p.learning_step AS "learningStep"`;
+
+/** A word wish (ADR 0014): the English meaning, like a card's back. */
+export const meaningSchema = backSchema;
+
+export const wishSchema = {
+  type: 'object',
+  required: ['id', 'language', 'meaning', 'labelIds', 'wishedBy', 'createdAt', 'canWithdraw'],
+  properties: {
+    id: { type: 'string' },
+    language: { type: 'string' },
+    meaning: { type: 'string' },
+    labelIds: { type: 'array', items: { type: 'integer' } },
+    wishedBy: { type: 'string' },
+    createdAt: { type: 'string', format: 'date-time' },
+    canWithdraw: { type: 'boolean' },
+  },
+} as const;
+
+export const wishRecordedSchema = {
+  type: 'object',
+  required: ['cardId', 'front', 'back', 'durationMs'],
+  properties: { cardId: { type: 'string' }, front: { type: 'string' }, back: { type: 'string' }, durationMs: { type: 'integer' } },
+} as const;

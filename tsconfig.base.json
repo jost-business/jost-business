@@ -21,6 +21,7 @@
       "@jost/learn/capture": ["libs/learn/capture/src/index.ts"],
       "@jost/learn/review": ["libs/learn/review/src/index.ts"],
       "@jost/learn/words": ["libs/learn/words/src/index.ts"],
+      "@jost/learn/wishes": ["libs/learn/wishes/src/index.ts"],
       "@jost/learn/state": ["libs/learn/state/src/index.ts"],
       "@jost/learn/state/testing": ["libs/learn/state/src/testing/index.ts"],
       "@jost/learn/ui": ["libs/learn/ui/src/index.ts"],

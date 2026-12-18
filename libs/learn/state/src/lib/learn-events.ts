@@ -8,6 +8,8 @@ import type {
   LearnLanguagesDto,
   LearnRating,
   LearnSourceInput,
+  LearnWishDto,
+  LearnWishRecordedDto,
   NewLearnCard,
 } from '@jost/models';
 import type { LearnBrowseCard, LearnCard, LearnQueueCard, LearnRange, LearnSource, LearnWord, NewLearnSource } from './learn-models';
@@ -170,6 +172,46 @@ export const tabRecorderEvents = eventGroup({
   },
 });
 
+/** What the user does on the page of word wishes (ADR 0014). */
+export const wishesPageEvents = eventGroup({
+  source: 'Wishes Page',
+  events: {
+    opened: type<void>(),
+    closed: type<void>(),
+    /** Loading failed and the user tries again. */
+    retried: type<void>(),
+    /** A learner asks for a word of the chosen set, by its English meaning. */
+    wished: type<{ meaning: string; labelIds: number[] }>(),
+    withdrawn: type<{ id: string }>(),
+    /** A speaker starts saying the wished word into the microphone; again for a new take. */
+    recordingStarted: type<{ wishId: string }>(),
+    recordingStopped: type<void>(),
+    /** The take is thrown away, without recording another. */
+    takeDiscarded: type<void>(),
+    /** The take and the word as written become the wish's card. */
+    takeSaved: type<{ wishId: string; front: string; usage: string | null; example: string | null }>(),
+  },
+});
+
+/** What the microphone recording reports. */
+export const microphoneEvents = eventGroup({
+  source: 'Microphone',
+  events: {
+    started: type<{ startedAt: Date }>(),
+    finished: type<{ file: Blob }>(),
+    failed: type<{ message: string }>(),
+  },
+});
+
+/** What the API tells the open tabs by itself, over the account's event stream. */
+export const accountStreamEvents = eventGroup({
+  source: 'Account Stream',
+  events: {
+    /** A wish of a set the account learns or speaks changed, or its access did: the lists load again. */
+    wishesChanged: type<void>(),
+  },
+});
+
 /** The page events that change something on the server. */
 export type LearnLibraryChange = ReturnType<
   | typeof capturePageEvents.sourceEdited
@@ -231,6 +273,16 @@ export const learnApiEvents = eventGroup({
     /** The choice is saved: pages showing cards load those of the new language. */
     languageChanged: type<LearnLanguagesDto>(),
     languageChangeFailed: type<{ message: string }>(),
+    /** The chosen set's open wishes (empty without a set), and those the account may record in any set. */
+    wishesLoaded: type<{ wishes: LearnWishDto[]; toRecord: LearnWishDto[] }>(),
+    wishesLoadFailed: type<{ message: string }>(),
+    wishAdded: type<LearnWishDto>(),
+    wishFailed: type<{ message: string }>(),
+    wishWithdrawn: type<{ id: string }>(),
+    wishWithdrawFailed: type<{ id: string; message: string }>(),
+    /** The wish is a card now, and gone. */
+    wishRecorded: type<{ wishId: string; card: LearnWishRecordedDto }>(),
+    wishRecordFailed: type<{ wishId: string; message: string }>(),
     /** A change was not saved; cause is the event that asked for it. */
     changeFailed: type<{ cause: LearnLibraryChange; message: string }>(),
   },

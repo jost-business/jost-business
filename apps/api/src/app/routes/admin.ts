@@ -46,6 +46,7 @@ export default async function (fastify: FastifyInstance) {
       SELECT u.id, u.email, u.name,
         EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role = 'admin') AS admin,
         ARRAY(SELECT m.language FROM learn_set_members m WHERE m.user_id = u.id) AS sets,
+        ARRAY(SELECT s.language FROM learn_set_speakers s WHERE s.user_id = u.id) AS speaks,
         u.created_at AS "createdAt", u.last_login_at AS "lastLoginAt", u.disabled_at AS "disabledAt"
       FROM users u
       WHERE ${where}
@@ -55,6 +56,7 @@ export default async function (fastify: FastifyInstance) {
     return rows.map(row => ({
       ...row,
       sets: [...row.sets].sort(byCatalog),
+      speaks: [...row.speaks].sort(byCatalog),
       createdAt: (row.createdAt as Date).toISOString(),
       lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
       disabledAt: row.disabledAt?.toISOString() ?? null,

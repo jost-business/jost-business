@@ -11,6 +11,7 @@ const FATIMA: AdminAccountDto = {
   name: 'Fatima',
   admin: false,
   sets: ['german'],
+  speaks: [],
   createdAt: '2026-12-01T10:00:00.000Z',
   lastLoginAt: null,
   disabledAt: null,
@@ -37,7 +38,7 @@ describe('AccountsStore', () => {
   it('lists the accounts and puts a new one into the list', async () => {
     await listed([]);
 
-    const created = firstValueFrom(store.create({ email: FATIMA.email, name: 'Fatima', password: 'Secret pass!', admin: false, sets: ['german'] }));
+    const created = firstValueFrom(store.create({ email: FATIMA.email, name: 'Fatima', password: 'Secret pass!', admin: false, sets: ['german'], speaks: [] }));
     const request = http.expectOne('/api/admin/accounts');
     expect(request.request.method).toBe('POST');
     request.flush(FATIMA);
@@ -107,7 +108,7 @@ describe('AccountsStore', () => {
     await vi.waitFor(() => expect(store.account()).toEqual(FATIMA));
 
     // A change shows on its page at once
-    const renamed = firstValueFrom(store.change('f1', { name: 'Fatima Z.', admin: false, sets: ['german'] }));
+    const renamed = firstValueFrom(store.change('f1', { name: 'Fatima Z.', admin: false, sets: ['german'], speaks: [] }));
     http.expectOne({ method: 'PUT', url: '/api/admin/accounts/f1' }).flush({ ...FATIMA, name: 'Fatima Z.' });
     await renamed;
     expect(store.account()?.name).toBe('Fatima Z.');

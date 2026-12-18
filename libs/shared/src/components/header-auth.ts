@@ -4,6 +4,11 @@ import { AccessStore } from '../state/access.store';
 import { AuthStore } from '../state/auth.store';
 import { loginHref } from '../state/login-page';
 
+export interface LearnLink {
+  href: string;
+  label: string;
+}
+
 /**
  * What the desktop and the mobile header share about the login: the state,
  * and logging in and out from any page of any app.
@@ -25,12 +30,38 @@ export abstract class HeaderAuth {
   protected readonly canLearn = computed(() => this.learnDecision() === true);
   private readonly anySetCapture = this.anySet('can_capture');
   protected readonly canCapture = computed(() => this.anySetCapture() === true);
+  /** Whether the account speaks a set: it records the set's word wishes (ADR 0014). */
+  private readonly anySetRecord = this.anySet('can_record');
+
+  /**
+   * The Learn menu: the learning pages for learners, Capture for editors,
+   * Wishes for learners and speakers. Empty for an account that does neither.
+   */
+  protected readonly learnLinks = computed<LearnLink[]>(() => {
+    const learns = this.canLearn();
+    return [
+      ...(learns
+        ? [
+            { href: '/learn/', label: 'Cards' },
+            { href: '/learn/srs', label: 'Learn SRS' },
+          ]
+        : []),
+      ...(this.canCapture() ? [{ href: '/learn/capture', label: 'Capture' }] : []),
+      ...(learns ? [{ href: '/learn/words', label: 'Words' }] : []),
+      ...(learns || this.anySetRecord() === true ? [{ href: '/learn/wishes', label: 'Wishes' }] : []),
+    ];
+  });
 
   /** Admin's number in the desktop menu: after Playground and Learn, when they are listed. */
-  protected readonly adminNumber = computed(() => String(3 + Number(this.canOpenPlayground()) + Number(this.canLearn())).padStart(2, '0'));
+  protected readonly adminNumber = computed(() => String(3 + Number(this.canOpenPlayground()) + Number(this.learnLinks().length > 0)).padStart(2, '0'));
+
+  /** Two digits, as the desktop menu numbers its entries. */
+  protected number(index: number): string {
+    return String(index + 1).padStart(2, '0');
+  }
 
   /** Yes if any set says yes, no once all say no, undefined until then. */
-  private anySet(action: 'can_view' | 'can_capture'): Signal<boolean | undefined> {
+  private anySet(action: 'can_view' | 'can_capture' | 'can_record'): Signal<boolean | undefined> {
     const answers = LEARN_LANGUAGE_CODES.map(id => this.access.decision(action, { type: 'set', id }));
     return computed(() => {
       const known = answers.map(answer => answer());

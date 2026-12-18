@@ -3,10 +3,10 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { patchState, signalStore, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
-import { catchError, defer, distinctUntilChanged, EMPTY, exhaustMap, filter, map, type Observable, of, pipe, retry, switchMap, take, tap, timer } from 'rxjs';
+import { catchError, defer, exhaustMap, filter, map, type Observable, of, pipe, switchMap, take, tap } from 'rxjs';
 import type { ActionOf, EvaluationsRequest, EvaluationsResponse, Resource, ResourceType } from '@jost/models';
 import { API_BASE_URL } from '../services/api';
-import { ACCESS_EVENTS, AFTER_ACCESS_CHANGED } from './access-events';
+import { ACCOUNT_EVENTS, AFTER_ACCESS_CHANGED, type AccountEvent } from './access-events';
 import { AuthStore } from './auth.store';
 
 /** One question as a key: `can_view app:playground`. */
@@ -58,7 +58,7 @@ export const AccessStore = signalStore(
     _auth: inject(AuthStore),
     _http: inject(HttpClient),
     _apiBaseUrl: inject(API_BASE_URL),
-    _events: inject(ACCESS_EVENTS),
+    _events: inject(ACCOUNT_EVENTS),
     _afterAccessChanged: inject(AFTER_ACCESS_CHANGED),
   })),
 
@@ -162,16 +162,10 @@ export const AccessStore = signalStore(
           }),
         ),
       );
-      const follow = rxMethod<string | undefined>(
+      const follow = rxMethod<AccountEvent>(
         pipe(
-          distinctUntilChanged(),
-          // One stream per logged-in account; logging out or in closes it. A
-          // stream the server refused (the API restarting) is opened again,
-          // waiting longer each time up to a minute; once connected again it
-          // counts as a change (ACCESS_EVENTS)
-          switchMap(account =>
-            account ? store._events().pipe(retry({ delay: (_, attempt) => timer(Math.min(60_000, 1000 * 2 ** attempt)), resetOnSuccess: true })) : EMPTY,
-          ),
+          // Wishes are the learn app's business (ADR 0014)
+          filter(event => event !== 'wishes-changed'),
           // Events coming while the session is being checked are covered by that check
           exhaustMap(() => store._auth.recheck()),
           tap(() => {
@@ -180,7 +174,7 @@ export const AccessStore = signalStore(
           }),
         ),
       );
-      follow(computed(() => store._auth.user()?.id));
+      follow(store._events);
 
       // Only what this account has no answer for yet, at most a batch at a
       // time; the rest follows once those are answered

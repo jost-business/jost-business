@@ -18,25 +18,25 @@
     @if (canOpenPlayground()) {
       <a href="/playground/dashboard" class="nav-link"><span aria-hidden="true">03</span>Playground</a>
     }
-    @if (canLearn()) {
-      <div class="nav-item dropdown">
-        <a href="/learn/" class="nav-link dropdown-toggle"
-          ><span aria-hidden="true">{{ canOpenPlayground() ? '04' : '03' }}</span
-          >Learn<i aria-hidden="true"></i
-        ></a>
-        <div class="dropdown-menu">
-          <a href="/learn/" class="dropdown-link"><span aria-hidden="true">01</span>Cards</a>
-          <a href="/learn/srs" class="dropdown-link"><span aria-hidden="true">02</span>Learn SRS</a>
-          @if (canCapture()) {
-            <a href="/learn/capture" class="dropdown-link"><span aria-hidden="true">03</span>Capture</a>
-          }
-          <a href="/learn/words" class="dropdown-link"
-            ><span aria-hidden="true">{{ canCapture() ? '04' : '03' }}</span
-            >Words</a
-          >
+    @if (learnLinks(); as links) {
+      @if (links.length > 0) {
+        <div class="nav-item dropdown">
+          <a [href]="links[0].href" class="nav-link dropdown-toggle"
+            ><span aria-hidden="true">{{ canOpenPlayground() ? '04' : '03' }}</span
+            >Learn<i aria-hidden="true"></i
+          ></a>
+          <div class="dropdown-menu">
+            @for (link of links; track link.href; let index = $index) {
+              <a [href]="link.href" class="dropdown-link"
+                ><span aria-hidden="true">{{ number(index) }}</span
+                >{{ link.label }}</a
+              >
+            }
+          </div>
         </div>
-      </div>
-    } @else if (learnDecision() === false && !auth.isLoggedIn()) {
+      }
+    }
+    @if (learnDecision() === false && !auth.isLoggedIn()) {
       <!-- Visitors see Learn and are asked to log in there (ADR 0013); an account without a set does not see it. Only once that is known, so the full menu does not replace it a moment later -->
       <a href="/learn/" class="nav-link"
         ><span aria-hidden="true">{{ canOpenPlayground() ? '04' : '03' }}</span

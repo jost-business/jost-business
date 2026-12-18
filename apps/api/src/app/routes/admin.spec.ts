@@ -38,6 +38,7 @@ describe('admin routes (ADR 0013)', () => {
     password: PASSWORD,
     admin: false,
     sets: ['german'],
+    speaks: [],
     ...overrides,
   });
 
@@ -49,12 +50,13 @@ describe('admin routes (ADR 0013)', () => {
 
   it('creates an account with its sets, which then logs in and learns them', async () => {
     const email = `${randomUUID()}@Test`;
-    const created = await create({ email, sets: ['german', 'darija'] });
+    const created = await create({ email, sets: ['german', 'darija'], speaks: ['darija'] });
     expect(created).toMatchObject({
       email: email.toLowerCase(),
       name: 'Fatima',
       admin: false,
       sets: ['darija', 'german'],
+      speaks: ['darija'],
       lastLoginAt: null,
       disabledAt: null,
     });
@@ -95,21 +97,26 @@ describe('admin routes (ADR 0013)', () => {
     const stopThem = test.app.accessEvents.subscribe(account.id, event => told.push(`them:${event}`));
     const stopOthers = test.app.accessEvents.subscribe(user.userId, event => told.push(`other:${event}`));
 
-    const response = await call(admin.cookie, 'PUT', `/admin/accounts/${account.id}`, { name: ' Fatima Z. ', admin: true, sets: ['darija', 'german'] });
+    const response = await call(admin.cookie, 'PUT', `/admin/accounts/${account.id}`, {
+      name: ' Fatima Z. ',
+      admin: true,
+      sets: ['darija', 'german'],
+      speaks: ['german'],
+    });
     stopThem();
     stopOthers();
 
-    expect(response.json()).toMatchObject({ name: 'Fatima Z.', admin: true, sets: ['darija', 'german'] });
+    expect(response.json()).toMatchObject({ name: 'Fatima Z.', admin: true, sets: ['darija', 'german'], speaks: ['german'] });
     expect(await test.app.sql`SELECT assigned_at FROM learn_set_members WHERE user_id = ${account.id} AND language = 'darija'`).toEqual([before]);
     expect(told).toEqual(['them:access-changed']);
 
-    const back = await call(admin.cookie, 'PUT', `/admin/accounts/${account.id}`, { name: 'Fatima', admin: false, sets: [] });
-    expect(back.json()).toMatchObject({ admin: false, sets: [] });
+    const back = await call(admin.cookie, 'PUT', `/admin/accounts/${account.id}`, { name: 'Fatima', admin: false, sets: [], speaks: [] });
+    expect(back.json()).toMatchObject({ admin: false, sets: [], speaks: [] });
   });
 
   it('answers 404 for an account that does not exist, even to an admin', async () => {
     const missing = randomUUID();
-    expect((await call(admin.cookie, 'PUT', `/admin/accounts/${missing}`, { name: 'X', admin: false, sets: [] })).statusCode).toBe(404);
+    expect((await call(admin.cookie, 'PUT', `/admin/accounts/${missing}`, { name: 'X', admin: false, sets: [], speaks: [] })).statusCode).toBe(404);
     expect((await call(admin.cookie, 'GET', `/admin/accounts/${missing}/progress`)).statusCode).toBe(404);
   });
 
@@ -222,13 +229,13 @@ describe('the last active admin', () => {
     const call = (method: 'POST' | 'PUT', url: string, payload?: object) =>
       test.app.inject({ method, url, headers: { cookie: only.cookie }, ...(payload ? { payload } : {}) });
 
-    const demoted = await call('PUT', `/admin/accounts/${only.userId}`, { name: 'Me', admin: false, sets: [] });
+    const demoted = await call('PUT', `/admin/accounts/${only.userId}`, { name: 'Me', admin: false, sets: [], speaks: [] });
     expect(demoted.statusCode).toBe(409);
     expect((await call('POST', `/admin/accounts/${only.userId}/deactivate`)).statusCode).toBe(409);
     expect(await test.app.sql`SELECT 1 FROM user_roles WHERE user_id = ${only.userId}`).toHaveLength(1);
 
     const other = await test.login({ admin: true });
-    expect((await call('PUT', `/admin/accounts/${only.userId}`, { name: 'Me', admin: false, sets: [] })).statusCode).toBe(200);
+    expect((await call('PUT', `/admin/accounts/${only.userId}`, { name: 'Me', admin: false, sets: [], speaks: [] })).statusCode).toBe(200);
     expect((await call('PUT', `/admin/accounts/${other.userId}`, { name: 'Other', admin: false, sets: [] })).statusCode).toBe(404);
   });
 });

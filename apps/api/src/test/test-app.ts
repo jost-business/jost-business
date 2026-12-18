@@ -14,7 +14,7 @@ export interface TestApp {
   /** LEARN_DIR of this app. */
   learnDir: string;
   /** Logs a new user in, an admin and a learner of the sets if asked, and gives the cookie header to send along. */
-  login(options?: { admin?: boolean; sets?: readonly string[] }): Promise<{ userId: string; cookie: string }>;
+  login(options?: { admin?: boolean; sets?: readonly string[]; speaks?: readonly string[] }): Promise<{ userId: string; cookie: string }>;
   /** A user who can log in with this e-mail address and password. */
   createUser(email: string, password: string, name?: string): Promise<string>;
   /** Drops the database and the audio folder. */
@@ -77,6 +77,7 @@ export async function createTestApp(seed?: Seed): Promise<TestApp> {
     app.register((await import('../app/routes/trips')).default);
     app.register((await import('../app/routes/photos')).default);
     app.register((await import('../app/routes/learn')).default);
+    app.register((await import('../app/routes/learn-wishes')).default);
     app.register((await import('../app/routes/admin')).default);
     app.register((await import('../app/routes/login')).default);
     await app.ready();
@@ -91,12 +92,13 @@ export async function createTestApp(seed?: Seed): Promise<TestApp> {
   return {
     app,
     learnDir,
-    async login({ admin = false, sets = [] } = {}) {
+    async login({ admin = false, sets = [], speaks = [] } = {}) {
       const userId = randomUUID();
       const token = randomBytes(32).toString('base64url');
       await app.sql`INSERT INTO users (id, email, name, password_hash) VALUES (${userId}, ${`${userId}@test`}, 'Test', 'x')`;
       if (admin) await app.sql`INSERT INTO user_roles (user_id, role) VALUES (${userId}, 'admin')`;
       for (const language of sets) await app.sql`INSERT INTO learn_set_members (user_id, language) VALUES (${userId}, ${language})`;
+      for (const language of speaks) await app.sql`INSERT INTO learn_set_speakers (user_id, language) VALUES (${userId}, ${language})`;
       await app.sql`
         INSERT INTO sessions (id, user_id, expires_at)
         VALUES (${createHash('sha256').update(token).digest('hex')}, ${userId}, now() + interval '1 day')

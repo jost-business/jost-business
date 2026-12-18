@@ -8,7 +8,7 @@ test('creates an account for a German learner and shows her progress', async ({ 
   await page.getByRole('textbox', { name: 'E-mail' }).fill('fatima@example.com');
   await page.getByRole('textbox', { name: 'Name' }).fill('Fatima');
   await page.getByLabel('Password').fill('Ein gutes Passwort!');
-  await page.getByRole('checkbox', { name: 'German' }).check();
+  await page.getByRole('group', { name: 'Learns' }).getByRole('checkbox', { name: 'German' }).check();
   await page.getByRole('button', { name: 'Create account' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Fatima' })).toBeVisible();
@@ -57,13 +57,17 @@ test('deactivates an account after asking, and reactivates it', async ({ page, a
   await expect(page.getByRole('button', { name: 'Deactivate Fatima' })).toBeVisible();
 });
 
-test('opens an account from a deep link and changes its sets', async ({ page, adminApi }) => {
+test('opens an account from a deep link and changes its sets and the sets it speaks', async ({ page, adminApi }) => {
   adminApi.accounts.push({ ...adminApi.accounts[0], id: 'f1', email: 'fatima@example.com', name: 'Fatima', admin: false, sets: ['german'] });
   await page.goto('/accounts/f1');
 
-  await page.getByRole('checkbox', { name: 'Darija' }).check();
+  await page.getByRole('group', { name: 'Learns' }).getByRole('checkbox', { name: 'Darija' }).check();
+  await page
+    .getByRole('group', { name: /^Speaks/ })
+    .getByRole('checkbox', { name: 'Darija' })
+    .check();
   await page.getByRole('button', { name: 'Save' }).click();
 
   await expect(page.getByRole('status')).toHaveText('Saved.');
-  expect(adminApi.accounts.find(account => account.id === 'f1')?.sets).toEqual(['darija', 'german']);
+  expect(adminApi.accounts.find(account => account.id === 'f1')).toMatchObject({ sets: ['darija', 'german'], speaks: ['darija'] });
 });

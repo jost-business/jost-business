@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import type { EvaluationsRequest, Resource, SessionDto } from '@jost/models';
-import { ACCESS_EVENTS } from './access-events';
+import { ACCESS_EVENTS, type AccountEvent } from './access-events';
 import { provideAccessRecheck } from './access.guard';
 import { AccessStore } from './access.store';
 import { answerAccess } from '../testing/access';
@@ -162,7 +162,7 @@ describe('AccessStore', () => {
 
 describe('AccessStore and access events', () => {
   let http: HttpTestingController;
-  const events = new Subject<void>();
+  const events = new Subject<AccountEvent>();
   let open = 0;
   /** The next subscriptions fail at once, as a stream the server refused. */
   let refusals = 0;
@@ -197,7 +197,7 @@ describe('AccessStore and access events', () => {
         {
           provide: ACCESS_EVENTS,
           useValue: () =>
-            new Observable<void>(subscriber => {
+            new Observable<AccountEvent>(subscriber => {
               if (refusals > 0) {
                 refusals--;
                 subscriber.error(new Error('closed'));
@@ -247,8 +247,13 @@ describe('AccessStore and access events', () => {
     expect(admin()).toBe(true);
     await listening(1);
 
+    // A wish changed: nothing to do with access
+    events.next('wishes-changed');
+    TestBed.tick();
+    expect(http.match('/api/auth/session')).toEqual([]);
+
     // The admin took the role away
-    events.next();
+    events.next('access-changed');
     await session(ME);
     await vi.waitFor(() => expect(answerAccess(http, [])).toBe(1));
 
@@ -264,7 +269,7 @@ describe('AccessStore and access events', () => {
     await listening(1);
 
     // Deactivated: the check finds no session any more
-    events.next();
+    events.next('access-changed');
     await session({ user: null });
 
     expect(TestBed.inject(AuthStore).user()).toBeNull();
@@ -284,7 +289,7 @@ describe('AccessStore and access events', () => {
 
 describe('AccessStore in an app without routes (the header element)', () => {
   it('drops its answers after a change and navigates nowhere', async () => {
-    const events = new Subject<void>();
+    const events = new Subject<AccountEvent>();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ACCESS_EVENTS, useValue: () => events }],
     });
@@ -308,7 +313,7 @@ describe('AccessStore in an app without routes (the header element)', () => {
       TestBed.tick();
       expect(events.observed).toBe(true);
     });
-    events.next();
+    events.next('access-changed');
     await flushSession();
     await vi.waitFor(() => expect(answerAccess(http, [])).toBe(1));
 

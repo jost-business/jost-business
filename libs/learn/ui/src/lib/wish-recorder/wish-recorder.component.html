@@ -1,0 +1,90 @@
+<form [formRoot]="word" (submit)="save()" [attr.aria-labelledby]="id() + '-meaning'">
+  <div class="wish">
+    <span class="meaning" lang="en" [id]="id() + '-meaning'">{{ wish().meaning }}</span>
+    <span class="by">asked by {{ wish().wishedBy }}</span>
+    @for (label of chips(); track label.id) {
+      <jost-label-chip [label]="label" />
+    }
+  </div>
+
+  <fieldset [disabled]="saving()">
+    @let front = word.front();
+    <div class="field">
+      <label [for]="id() + '-front'"
+        >{{ language().name }}
+        @if (language().spelling; as spelling) {
+          <span class="soft">({{ spelling }})</span>
+        }
+      </label>
+      <input
+        [id]="id() + '-front'"
+        [attr.lang]="language().lang"
+        autocapitalize="off"
+        autocomplete="off"
+        spellcheck="false"
+        [formField]="word.front"
+        [attr.aria-invalid]="front.touched() && front.invalid()"
+        [attr.aria-describedby]="id() + '-front-errors'"
+      />
+      <span class="errors" [id]="id() + '-front-errors'">
+        @if (front.touched()) {
+          @for (error of front.errors(); track error.kind) {
+            <span>{{ error.message }}</span>
+          }
+        }
+      </span>
+    </div>
+
+    <details>
+      <summary>How it is used <span class="soft">(optional)</span></summary>
+      <div class="field">
+        <label [for]="id() + '-usage'">How it is used</label>
+        <textarea [id]="id() + '-usage'" rows="2" [formField]="word.usage"></textarea>
+      </div>
+      <div class="field">
+        <label [for]="id() + '-example'">Example</label>
+        <textarea [id]="id() + '-example'" rows="2" [formField]="word.example"></textarea>
+      </div>
+    </details>
+  </fieldset>
+
+  @let state = mine();
+  <!-- Read out as the microphone starts and stops -->
+  <p class="status" role="status">
+    @switch (state.microphone) {
+      @case ('asking') {
+        Waiting for the microphone…
+      }
+      @case ('recording') {
+        Recording. Say the word, then stop.
+      }
+      @default {
+        @if (saving() && active()) {
+          Saving…
+        }
+      }
+    }
+  </p>
+
+  @if (takeUrl(); as url) {
+    <audio controls [src]="url" [attr.aria-label]="'Your recording of ' + wish().meaning"></audio>
+  }
+
+  @if (active() && error(); as message) {
+    <p class="errors" role="alert">{{ message }}</p>
+  }
+
+  <div class="actions">
+    @if (state.microphone === 'recording') {
+      <button #main type="button" class="stop" (click)="stopped.emit()">Stop</button>
+    } @else if (state.take) {
+      <button #main type="submit" class="primary" [disabled]="saving()">Save card</button>
+      <button type="button" [disabled]="saving()" (click)="started.emit({ wishId: wish().id })">Record again</button>
+      <button type="button" [disabled]="saving()" (click)="discarded.emit()">Discard</button>
+    } @else {
+      <button #main type="button" class="primary" [disabled]="otherBusy() || state.microphone === 'asking'" (click)="started.emit({ wishId: wish().id })">
+        Record
+      </button>
+    }
+  </div>
+</form>

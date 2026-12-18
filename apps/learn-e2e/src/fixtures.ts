@@ -11,6 +11,8 @@ import type {
   LearnSourceCardLabelsRequest,
   LearnSourceDto,
   LearnCardCreate,
+  LearnWishCreate,
+  LearnWishDto,
   NewLearnCard,
   SessionDto,
 } from '@jost/models';
@@ -100,6 +102,11 @@ export class FakeLearnApi {
   readonly askedSets: string[] = [];
   readonly ratings: { id: string; rating: number }[] = [];
   readonly newCards: NewLearnCard[] = [];
+  /** Open word wishes of the chosen set (ADR 0014), and those the account may record in any set. */
+  wishes: LearnWishDto[] = [];
+  toRecord: LearnWishDto[] = [];
+  /** Takes saved as cards: the word as written and how many bytes the recording had. */
+  readonly recordings: { wishId: string; front: string; bytes: number }[] = [];
 
   /** Every card wherever the test put it. */
   allCards(): LearnCardDto[] {
@@ -141,6 +148,34 @@ export class FakeLearnApi {
     // Like the API: the cards with any of the labels
     const labels = new URL(request.url()).searchParams.get('labels')?.split(',').map(Number);
     const labelled = (cards: LearnQueueCardDto[]) => (labels ? cards.filter(card => card.labelIds.some(id => labels.includes(id))) : cards);
+
+    if (method === 'GET' && path === '/wishes') return route.fulfill({ json: this.wishes });
+    if (method === 'GET' && path === '/wishes/to-record') return route.fulfill({ json: this.toRecord });
+    if (method === 'POST' && path === '/wishes') {
+      const input = request.postDataJSON() as LearnWishCreate;
+      const wish: LearnWishDto = {
+        id: `w${this.wishes.length + 1}`,
+        language: this.chosen,
+        meaning: input.meaning,
+        labelIds: input.labelIds ?? [],
+        wishedBy: 'Me',
+        createdAt: at(0),
+        canWithdraw: true,
+      };
+      this.wishes.push(wish);
+      return route.fulfill({ status: 201, json: wish });
+    }
+    const wishCard = /^\/wishes\/([^/]+)\/card$/.exec(path);
+    if (method === 'POST' && wishCard) {
+      const body = request.postDataBuffer() ?? Buffer.alloc(0);
+      // The text fields come first in the multipart body
+      const front = /name="front"\r\n\r\n([^\r]*)\r\n/.exec(body.toString('latin1'))?.[1] ?? '';
+      const wish = this.toRecord.find(known => known.id === wishCard[1]);
+      if (!wish) return route.fulfill({ status: 404, json: { message: 'No such wish' } });
+      this.recordings.push({ wishId: wish.id, front, bytes: body.length });
+      this.toRecord = this.toRecord.filter(known => known.id !== wish.id);
+      return route.fulfill({ status: 201, json: { cardId: `c-${wish.id}`, front, back: wish.meaning, durationMs: 800 } });
+    }
 
     if (method === 'GET' && path === '/review-queue') return route.fulfill({ json: { cards: labelled(this.queue) } });
     if (method === 'GET' && path === '/practice') return route.fulfill({ json: { cards: labelled([...this.queue, ...this.notDue]).slice(0, 20) } });

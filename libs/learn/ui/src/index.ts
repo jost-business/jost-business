@@ -14,3 +14,6 @@ export * from './lib/label-picker/label-picker.component';
 export * from './lib/word-list/word-list.component';
 export * from './lib/swipe-card/swipe-card.component';
 export * from './lib/language-switch/language-switch.component';
+export * from './lib/wish-form/wish-form.component';
+export * from './lib/wish-list/wish-list.component';
+export * from './lib/wish-recorder/wish-recorder.component';

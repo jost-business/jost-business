@@ -1,0 +1,53 @@
+// The controls of the wish components (ADR 0014): big enough to hit with a
+// thumb, since wishes are made and recorded on the phone.
+
+@mixin text-input {
+  min-height: 2.75rem;
+  padding: var(--jost-space-2) var(--jost-space-3);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-md);
+  font: inherit;
+  background: var(--jost-color-surface);
+
+  &[aria-invalid='true'] {
+    border-color: var(--jost-color-danger);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--jost-color-focus);
+    outline-offset: 1px;
+  }
+}
+
+@mixin button($kind: secondary) {
+  min-height: 2.75rem;
+  padding: 0 var(--jost-space-4);
+  border-radius: var(--jost-radius-md);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  @if $kind == primary {
+    border: 1px solid var(--jost-color-primary);
+    color: var(--jost-color-on-primary);
+    background: var(--jost-color-primary);
+  } @else if $kind == danger {
+    border: 1px solid var(--jost-color-danger);
+    color: var(--jost-color-on-primary);
+    background: var(--jost-color-danger);
+  } @else {
+    border: 1px solid var(--jost-color-border);
+    color: var(--jost-color-text);
+    background: var(--jost-color-surface);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--jost-color-focus);
+    outline-offset: 2px;
+  }
+}

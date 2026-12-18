@@ -118,6 +118,17 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      the review log). An admin's changes reach the account's open tabs at
      once (`GET /access/v1/events`); `delete-user` deletes an account for
      good from the command line.
+   - Done: word wishes recorded on the phone (ADR 0014, decided
+     2026-12-18; migration `017`). Mina speaks Darija for Jost, Jost
+     German for her. At `/learn/wishes` a learner types the English meaning
+     of a word they want (with existing labels); a meaning the set has
+     already is refused, naming the card. A **speaker** of the set (a new
+     relation, assigned on the admin page) sees "Words to record", types
+     the word in the set's language, records it with the microphone,
+     listens, records again if needed and saves: the server trims the
+     silence and the wish becomes a card with that clip, without a
+     recording behind it. Lists update at once over the event stream. The
+     one who wished, and admins, may withdraw a wish.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:
@@ -254,9 +265,8 @@ commit on request.
 
 - **Offline learning** (slice 2): cache cards and clips, compute FSRS in the
   browser (ts-fsrs runs there too), queue ratings and sync.
-- **Microphone recording**: record a native speaker on the spot (works
-  offline), and self-comparison: record yourself and listen next to the
-  original. Automatic checking of spoken Darija does not work reliably
+- **Self-comparison** (microphone recording of a speaker is built, ADR
+  0014): record yourself and listen next to the original. Automatic checking of spoken Darija does not work reliably
   (speech recognition knows Modern Standard Arabic, not Darija); a rough
   similarity score for single words is possible.
 - **French**: the browser's speech synthesis reads it, no recording needed.

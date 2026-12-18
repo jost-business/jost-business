@@ -13,6 +13,7 @@ const FATIMA: AdminAccountDto = {
   name: 'Fatima',
   admin: false,
   sets: [],
+  speaks: [],
   createdAt: '2026-12-01T10:00:00.000Z',
   lastLoginAt: null,
   disabledAt: null,
@@ -50,17 +51,17 @@ describe('admin pages', () => {
     await userEvent.fill(page.getByRole('textbox', { name: 'E-mail' }), 'fatima@example.com');
     await userEvent.fill(page.getByRole('textbox', { name: 'Name' }), 'Fatima');
     await userEvent.fill(page.getByLabelText('Password'), 'Long enough!');
-    await userEvent.click(page.getByRole('checkbox', { name: 'German' }));
+    await userEvent.click(page.getByRole('group', { name: 'Learns' }).getByRole('checkbox', { name: 'German' }));
     await userEvent.click(page.getByRole('button', { name: 'Create account' }));
 
     const request = http.expectOne({ method: 'POST', url: '/api/admin/accounts' });
-    expect(request.request.body).toEqual({ email: 'fatima@example.com', name: 'Fatima', password: 'Long enough!', admin: false, sets: ['german'] });
+    expect(request.request.body).toEqual({ email: 'fatima@example.com', name: 'Fatima', password: 'Long enough!', admin: false, sets: ['german'], speaks: [] });
     request.flush({ ...FATIMA, sets: ['german'] });
 
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/accounts/f1'));
     await vi.waitFor(() => http.expectOne('/api/admin/accounts/f1').flush({ ...FATIMA, sets: ['german'] }));
     await expect.element(page.getByRole('heading', { level: 1, name: 'Fatima' })).toBeVisible();
-    await expect.element(page.getByRole('checkbox', { name: 'German' })).toBeChecked();
+    await expect.element(page.getByRole('group', { name: 'Learns' }).getByRole('checkbox', { name: 'German' })).toBeChecked();
   });
 
   it("shows the API's refusal on the form", async () => {

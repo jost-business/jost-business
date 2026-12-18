@@ -86,6 +86,41 @@ export async function cutClip(sourceFile: string, cardId: string, startMs: numbe
   return file;
 }
 
+/** A spoken word recorded on a phone is a few seconds; only the first minute of a recording is read. */
+export const MAX_SPOKEN_UPLOAD_MS = 60_000;
+
+// Silence before and after the word goes, down to 150 ms each side so the
+// word is not clipped: trimmed from the start, reversed, trimmed again and
+// turned back (ADR 0014). -45 dB keeps a quiet room's hum out, not a soft voice.
+const TRIM_SILENCE = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.15';
+const TRIM_BOTH_ENDS = `${TRIM_SILENCE},areverse,${TRIM_SILENCE},areverse`;
+
+/**
+ * Turns a word recorded with the microphone into a card's clip: the silence
+ * around it trimmed, AAC like every clip, no source kept. Throws AudioError
+ * if nothing is heard, or the word is longer than a clip may be.
+ */
+export async function toSpokenClip(input: string, cardId: string): Promise<{ file: string; durationMs: number }> {
+  const file = `${cardId}-${randomBytes(4).toString('hex')}.m4a`;
+  const output = join(CLIPS_DIR, file);
+  try {
+    // -t before -i limits what is decoded: areverse holds all of it in memory,
+    // and a few MB of low-bitrate Opus can be hours of sound
+    await ffmpeg([...UPLOAD_INPUT, '-t', String(MAX_SPOKEN_UPLOAD_MS / 1000), '-i', input, '-af', TRIM_BOTH_ENDS, ...AAC_OUTPUT, output], 60_000);
+    const durationMs = await durationOf(output).catch((error: unknown) => {
+      if (error instanceof AudioError) return 0;
+      throw error;
+    });
+    if (durationMs < MIN_CLIP_MS) throw new AudioError('Nothing was heard in the recording: record the word again');
+    if (durationMs > MAX_CLIP_MS) throw new AudioError(`A word can be at most ${MAX_CLIP_MS / 1000} seconds long`);
+    return { file, durationMs };
+  } catch (error) {
+    await rm(output, { force: true });
+    if (error instanceof AudioError || !isUnreadableInput(error)) throw error;
+    throw new AudioError('No audio found in this file');
+  }
+}
+
 /** Length of an audio file in ms, read from the container. */
 export async function durationOf(file: string): Promise<number> {
   const { stdout } = await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { timeout: 10_000 });

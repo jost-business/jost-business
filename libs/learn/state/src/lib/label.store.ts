@@ -7,7 +7,7 @@ import { mapResponse } from '@ngrx/operators';
 import type { LearnLabelDto } from '@jost/models';
 import { API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
-import { browsePageEvents, capturePageEvents, learnApiEvents, markingPageEvents, reviewPageEvents, wordsPageEvents } from './learn-events';
+import { browsePageEvents, capturePageEvents, learnApiEvents, markingPageEvents, reviewPageEvents, wordsPageEvents, wishesPageEvents } from './learn-events';
 
 export type LabelsStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -33,8 +33,14 @@ export const LabelStore = signalStore(
 
   withReducer(
     // Loaded once; a page opened again finds them there
-    on(capturePageEvents.opened, markingPageEvents.opened, reviewPageEvents.opened, browsePageEvents.opened, wordsPageEvents.opened, (_event, state) =>
-      state.status === 'ready' || state.status === 'loading' ? {} : { status: 'loading' as const, error: null },
+    on(
+      capturePageEvents.opened,
+      markingPageEvents.opened,
+      reviewPageEvents.opened,
+      browsePageEvents.opened,
+      wordsPageEvents.opened,
+      wishesPageEvents.opened,
+      (_event, state) => (state.status === 'ready' || state.status === 'loading' ? {} : { status: 'loading' as const, error: null }),
     ),
     on(learnApiEvents.labelsLoaded, ({ payload }) => ({ status: 'ready' as const, labels: payload.labels })),
     on(learnApiEvents.labelsLoadFailed, ({ payload }) => ({ status: 'failed' as const, error: payload.message })),
@@ -73,17 +79,26 @@ export const LabelStore = signalStore(
 
     return {
       // The reducer moved to 'loading' only when the labels were not there yet
-      load$: events.on(capturePageEvents.opened, markingPageEvents.opened, reviewPageEvents.opened, browsePageEvents.opened, wordsPageEvents.opened).pipe(
-        filter(() => store.status() === 'loading'),
-        switchMap(() =>
-          http.get<LearnLabelDto[]>(api).pipe(
-            mapResponse({
-              next: labels => learnApiEvents.labelsLoaded({ labels }),
-              error: error => learnApiEvents.labelsLoadFailed({ message: apiErrorMessage(error) }),
-            }),
+      load$: events
+        .on(
+          capturePageEvents.opened,
+          markingPageEvents.opened,
+          reviewPageEvents.opened,
+          browsePageEvents.opened,
+          wordsPageEvents.opened,
+          wishesPageEvents.opened,
+        )
+        .pipe(
+          filter(() => store.status() === 'loading'),
+          switchMap(() =>
+            http.get<LearnLabelDto[]>(api).pipe(
+              mapResponse({
+                next: labels => learnApiEvents.labelsLoaded({ labels }),
+                error: error => learnApiEvents.labelsLoadFailed({ message: apiErrorMessage(error) }),
+              }),
+            ),
           ),
         ),
-      ),
 
       // In the order the user made them, like the library's changes
       changes$: merge(events.on(capturePageEvents.labelCreated), events.on(capturePageEvents.labelEdited), events.on(capturePageEvents.labelDeleted)).pipe(
