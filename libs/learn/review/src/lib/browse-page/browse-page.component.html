@@ -20,7 +20,13 @@
   }
   @case ('ready') {
     @if (store.current(); as card) {
-      <p class="progress">{{ store.index() + 1 }} of {{ store.cards().length }}</p>
+      <div class="where">
+        <p class="progress">{{ store.index() + 1 }} of {{ store.cards().length }}</p>
+        <!-- The same as the words above, for the eye -->
+        <div class="bar" aria-hidden="true">
+          <span [style.width.%]="((store.index() + 1) / store.cards().length) * 100"></span>
+        </div>
+      </div>
 
       <div #cardArea class="card-area" tabindex="-1">
         <jost-swipe-card

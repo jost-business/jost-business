@@ -32,10 +32,43 @@ p {
   margin: 0;
 }
 
-.progress,
 .keys {
   // On the language's scene (apps/learn styles), where the soft grey is too faint to read
   color: var(--jost-color-text);
+}
+
+// Where you are: a label like the sheets' titles, over a gold bar
+.where {
+  display: grid;
+  gap: var(--jost-space-2);
+}
+
+.progress {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jost-color-text);
+}
+
+.bar {
+  height: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  // Solid, so it reads on the scene behind the page
+  background: var(--jost-color-surface);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--jost-color-accent-line);
+    transition: width 200ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
 }
 
 .error {
@@ -44,10 +77,16 @@ p {
   background: var(--jost-color-danger-soft);
 }
 
+// A sheet like the other pages' parts: it reads on the scene as it is
 .message {
   display: grid;
   gap: var(--jost-space-3);
   justify-items: start;
+  padding: var(--jost-space-4);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-surface);
+  box-shadow: var(--jost-shadow-card);
 }
 
 .card-area {
@@ -77,8 +116,10 @@ p {
   gap: var(--jost-space-2);
 }
 
+// Solid even when there is nothing to go back to: faded, the scene would show through
 .secondary:disabled {
-  opacity: 0.5;
+  border-color: var(--jost-color-border-strong);
+  color: var(--jost-color-text-soft);
   cursor: default;
 }
 
@@ -143,10 +184,6 @@ kbd {
 .swipe-hint,
 .status {
   @include scene.on-scene;
-}
-
-.message {
-  @include scene.on-scene(var(--jost-space-3) var(--jost-space-4));
 }
 
 // The pill is as wide as its text: centred under the card like the text was

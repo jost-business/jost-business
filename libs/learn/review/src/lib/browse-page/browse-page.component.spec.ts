@@ -199,6 +199,17 @@ describe('BrowsePageComponent', () => {
     await expect.element(hint).not.toBeInTheDocument();
   });
 
+  it('fills the bar under the count as the cards go by', async () => {
+    await open([SHUKRAN, BZAF, card('c', 'atay', 'Tea'), card('d', 'khobz', 'Bread')]);
+    const filled = () => document.querySelector<HTMLElement>('.bar > span')?.style.width;
+
+    await expect.element(page.getByText('1 of 4')).toBeVisible();
+    expect(filled()).toBe('25%');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByText('2 of 4')).toBeVisible();
+    expect(filled()).toBe('50%');
+  });
+
   it('ends after the last card and shuffles again on request', async () => {
     await open([SHUKRAN]);
 
