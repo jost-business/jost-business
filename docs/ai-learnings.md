@@ -357,3 +357,11 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   über Rolle und zugänglichen Namen (statt CSS-Klassen oder Test-IDs)
   verlangen, die die KI dann schreibt, prüfen so ohne Mehraufwand auch,
   was Screenreader vorlesen. (2026-12-18)
+- **Eine Diagnose der KI ohne Messung ist eine Vermutung.** Für ein zu
+  grosses Bundle schrieb die KI eine plausible Ursache samt Lösung in die
+  Planung (Barrel-Dateien, Secondary Entry Points). Erst die Messung mit der
+  Bundle-Statistik des Builds zeigte die eigentliche Ursache, eine
+  vergessene Voreinstellung aus dem Projektstart, und dass die vorgeschlagene
+  Lösung allein fast nichts gebracht hätte. Vor einem Umbau die KI messen
+  lassen (Statistik, Vorher-nachher-Zahlen) und die Grenze danach als Budget
+  im Build festschreiben, damit der Rückfall auffällt. (2026-12-18)

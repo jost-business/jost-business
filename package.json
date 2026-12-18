@@ -14,7 +14,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "^2.9.7",
     "@analogjs/vitest-angular": "^2.9.7",

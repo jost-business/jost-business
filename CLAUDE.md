@@ -105,6 +105,13 @@ they are.
   async/await.
 - **No SSR** for now: apps are client-rendered and served statically by nginx.
   Do not add `@angular/ssr` or hydration.
+- `libs/package.json` marks every library `"sideEffects": false`, so the
+  build drops from a barrel what an app does not use. No library file may
+  hold top-level code that must run without one of its exports being used
+  (`customElements.define`, global registration, polyfills): that belongs in
+  an app. The root `package.json` stays `"type": "module"`: under
+  `commonjs` esbuild wraps every app in lazy-init functions and tree-shakes
+  nothing. The initial budget in `apps/learn/project.json` catches a relapse.
 - Feature libs hold the smart component and store access; `ui` libs hold
   presentational components with inputs and outputs only.
 - Styles: theme tokens from `libs/shared/src/styles/` (`--jost-color-*`),
