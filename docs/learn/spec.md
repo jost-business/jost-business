@@ -108,8 +108,10 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      Words and Capture show (the API names the set in the path,
      `/learn/sets/:language/...`; the account remembers where to start); label filters offer the
      labels that language uses; the scene follows the language (German:
-     plain paper until there is a picture). Next: step 4, deactivating
-     accounts and the last login.
+     plain paper until there is a picture). Step 4 is built (migration
+     `016`): accounts can be deactivated (logged out at once, login
+     refused, the last active admin protected) and the last login is noted;
+     the admin page to do it comes with step 5. Next: step 5, the admin app.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

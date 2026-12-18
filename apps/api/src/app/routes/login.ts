@@ -85,6 +85,8 @@ export default async function (fastify: FastifyInstance) {
       const returnUrl = safeReturnUrl(request.body.returnUrl);
       const user = await findUserByPassword(fastify.sql, email, password);
       if (!user) return sendPage(reply.code(401), { kind: 'form', returnUrl, email, error: 'Wrong e-mail or password.' });
+      if (user.disabled)
+        return sendPage(reply.code(403), { kind: 'form', returnUrl, email, error: 'This account has been deactivated. Ask the admin of the site.' });
 
       await fastify.startSession(reply, user.id);
       // 303: the browser follows with a GET, so a reload does not post the password again

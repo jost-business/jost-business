@@ -217,6 +217,13 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   in die Anfrage (Pfad, Parameter); gespeicherte Auswahl ist nur ein
   Startwert. In Review-Aufträgen ausdrücklich nach „mehrere Tabs / Geräte
   gleichzeitig" fragen. (2026-12-18)
+- **Einen Test für ein Rennen gegenprüfen: besteht er auch ohne den Schutz?**
+  Claude schrieb einen Test „zwei Admins deaktivieren sich gleichzeitig“ mit
+  zwei parallelen Aufrufen. Die Gegenprobe (Sperre entfernt) zeigte: grün
+  auch ohne Schutz, weil die Aufrufe in der Praxis nacheinander liefen. Erst
+  ein Test, der die eine Transaktion nach ihrer Prüfung offen hält, fängt
+  den Fehler. Bei Nebenläufigkeit vom Agenten immer die Gegenprobe
+  verlangen. (2026-12-18)
 
 ## 4. Skills
 

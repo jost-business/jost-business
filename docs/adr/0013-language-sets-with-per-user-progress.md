@@ -146,6 +146,14 @@ Chosen`, and once the API has saved it the open page loads again (the
   (`labelIds` in `GET /learn/languages`); labelling offers all of them. A
   filter drops the labels it does not offer, from an address and after a
   switch, so it never filters by a label it hides.
+- **Accounts are deactivated, not deleted** (`users.disabled_at`, migration
+  `016`): the session check refuses a deactivated account at once and its
+  sessions are deleted; the login page says so only after the right
+  password. Reactivating gives back everything. The site always keeps one
+  active admin: a change that could take one away locks the admin rows
+  first (`SELECT … FOR UPDATE`), so two admins deactivating each other at
+  once take turns instead of both passing the check. `users.last_login_at`
+  is noted at every login, for the admin's overview.
 - **Each language has its own scene** behind the pages (`data-language` on
   `body`); a language without a picture shows the plain paper.
 

@@ -113,8 +113,12 @@ export function createModel(sql: Sql): AuthzModel {
         can_manage_labels: { computed: 'admin' },
       },
       sources: {
+        // A deactivated admin is no admin, also when the PDP is asked about
+        // someone other than the caller (whose session would be refused anyway)
         admin: (object, subject) =>
-          sql`(${object}::text = ${SITE.id} AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ${subject}::uuid AND role = 'admin'))`,
+          sql`(${object}::text = ${SITE.id} AND EXISTS (
+            SELECT 1 FROM user_roles r JOIN users u ON u.id = r.user_id
+            WHERE r.user_id = ${subject}::uuid AND r.role = 'admin' AND u.disabled_at IS NULL))`,
       },
     },
     app: {

@@ -53,6 +53,8 @@ export default fp(
         SELECT u.id, u.email, u.name, s.id AS "sessionId", s.expires_at AS "expiresAt"
         FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.id = ${hashToken(token)} AND s.expires_at > now()
+          -- A deactivated account is logged out at once, from every device
+          AND u.disabled_at IS NULL
       `;
       if (!row) {
         clearSessionCookie(reply);
@@ -94,6 +96,7 @@ export default fp(
         INSERT INTO sessions (id, user_id, expires_at)
         VALUES (${hashToken(token)}, ${userId}, ${expires})
       `;
+      await sql`UPDATE users SET last_login_at = now() WHERE id = ${userId}`;
       // Expired sessions are cleaned up whenever someone logs in
       await sql`DELETE FROM sessions WHERE expires_at < now()`;
       reply.setCookie(SESSION_COOKIE, token, cookieOptions(expires));
