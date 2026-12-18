@@ -3,23 +3,35 @@
 @for (set of sets(); track set.language) {
   <section [attr.aria-labelledby]="'set-' + set.language">
     <h2 [id]="'set-' + set.language">{{ set.name }}</h2>
-    <dl>
+
+    <dl class="states">
       <div>
         <dt>Cards</dt>
         <dd>{{ set.cards }}</dd>
       </div>
       <div>
-        <dt>New</dt>
+        <dt><span class="dot new" aria-hidden="true"></span>New</dt>
         <dd>{{ set.new }}</dd>
       </div>
       <div>
-        <dt>Learning</dt>
+        <dt><span class="dot learning" aria-hidden="true"></span>Learning</dt>
         <dd>{{ set.learning }}</dd>
       </div>
       <div>
-        <dt>Learned</dt>
+        <dt><span class="dot learned" aria-hidden="true"></span>Learned</dt>
         <dd>{{ set.learned }}</dd>
       </div>
+    </dl>
+    @if (set.cards > 0) {
+      <!-- The same numbers as above, for the eye: screen readers have them already -->
+      <div class="bar" aria-hidden="true">
+        <span class="new" [style.width.%]="set.share.new"></span>
+        <span class="learning" [style.width.%]="set.share.learning"></span>
+        <span class="learned" [style.width.%]="set.share.learned"></span>
+      </div>
+    }
+
+    <dl class="activity">
       <div>
         <dt>Due today</dt>
         <dd>{{ set.dueToday }}</dd>
@@ -47,15 +59,15 @@
       <ol class="hard-words">
         @for (word of set.hardWords; track word.cardId) {
           <li>
-            <span [attr.lang]="set.lang">{{ word.front }}</span> – {{ word.back }}
-            <span class="lapses">forgotten {{ word.lapses === 1 ? 'once' : word.lapses + ' times' }}</span>
+            <span class="front" [attr.lang]="set.lang">{{ word.front }}</span> – {{ word.back }}
+            <span class="chip">forgotten {{ word.lapses === 1 ? 'once' : word.lapses + ' times' }}</span>
           </li>
         }
       </ol>
     } @else {
-      <p>None forgotten yet.</p>
+      <p class="none">None forgotten yet.</p>
     }
   </section>
 } @empty {
-  <p>This account learns no set.</p>
+  <p class="none">This account learns no set.</p>
 }

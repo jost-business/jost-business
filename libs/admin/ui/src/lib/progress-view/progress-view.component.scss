@@ -1,3 +1,5 @@
+@use '../controls';
+
 :host {
   display: grid;
   gap: var(--jost-space-6);
@@ -8,47 +10,146 @@
   color: var(--jost-color-text-soft);
 }
 
+// A sheet like the account page's sections
 section {
-  padding: var(--jost-space-4);
+  display: grid;
+  gap: var(--jost-space-4);
+  padding: var(--jost-space-4) var(--jost-space-6) var(--jost-space-6);
   border: 1px solid var(--jost-color-border);
   border-radius: var(--jost-radius-lg);
   background: var(--jost-color-surface);
+  box-shadow: var(--jost-shadow-card);
 }
 
+// Labels over the site's gold line, like the list's head
 h2 {
-  margin: 0 0 var(--jost-space-3);
-  font-size: 1.2rem;
+  margin: 0 calc(-1 * var(--jost-space-6));
+  padding: 0 var(--jost-space-6) var(--jost-space-2);
+  border-bottom: 2px solid var(--jost-color-accent-line);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jost-color-text-soft);
 }
 
 h3 {
-  margin: var(--jost-space-4) 0 var(--jost-space-2);
-  font-size: 1rem;
+  margin: var(--jost-space-2) 0 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jost-color-text-soft);
 }
 
 dl {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-  gap: var(--jost-space-3);
   margin: 0;
 }
 
 dt {
+  display: flex;
+  align-items: center;
+  gap: var(--jost-space-2);
   font-size: 0.85rem;
   color: var(--jost-color-text-soft);
 }
 
 dd {
-  margin: 0;
-  font-size: 1.1rem;
+  margin: var(--jost-space-1) 0 0;
   font-weight: 500;
 }
 
-.hard-words {
-  margin: 0;
-  padding-inline-start: var(--jost-space-6);
+.states {
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--jost-space-3);
+
+  > div {
+    padding: var(--jost-space-3) var(--jost-space-4);
+    border: 1px solid var(--jost-color-border);
+    border-radius: var(--jost-radius-md);
+    background: var(--jost-color-page-light);
+  }
+
+  dd {
+    font-size: 1.8rem;
+    line-height: 1.2;
+  }
 }
 
-.lapses {
-  font-size: 0.85rem;
+// The rest as quiet rows: label left, value right
+.activity {
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  column-gap: var(--jost-space-6);
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--jost-space-1) var(--jost-space-3);
+    padding-block: var(--jost-space-2);
+    border-bottom: 1px solid var(--jost-color-border);
+  }
+
+  dt {
+    font-size: 0.9rem;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+// New is still to come, learning is under way, learned is done
+.new {
+  background: var(--jost-color-border-strong);
+}
+
+.learning {
+  background: var(--jost-color-accent-line);
+}
+
+.learned {
+  background: var(--jost-color-primary);
+}
+
+.dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+.bar {
+  display: flex;
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--jost-color-surface-muted);
+}
+
+.hard-words {
+  display: grid;
+  gap: var(--jost-space-2);
+  margin: 0;
+  padding-inline-start: var(--jost-space-6);
+
+  li::marker {
+    color: var(--jost-color-text-soft);
+  }
+}
+
+.front {
+  font-weight: 500;
+}
+
+.chip {
+  margin-inline-start: var(--jost-space-2);
+}
+
+.none {
+  margin: 0;
   color: var(--jost-color-text-soft);
 }
+
+@include controls.chips;

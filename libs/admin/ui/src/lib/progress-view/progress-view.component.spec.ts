@@ -47,5 +47,8 @@ describe('ProgressViewComponent', () => {
     ]);
     await expect.element(german.getByRole('listitem')).toHaveTextContent('Eichhörnchen – squirrel forgotten 3 times');
     expect(german.getByText('Eichhörnchen').element().getAttribute('lang')).toBe('de');
+    // The bar shows the same split: 30 new, 6 learning, 4 learned of 40
+    const bar = fixture.nativeElement.querySelector('.bar') as HTMLElement;
+    expect([...bar.children].map(part => (part as HTMLElement).style.width)).toEqual(['75%', '15%', '10%']);
   });
 });
