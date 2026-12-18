@@ -42,6 +42,8 @@ describe('AccountFormComponent', () => {
 
     expect(created).toEqual([]);
     await expect.element(page.getByText(PASSWORD_RULE, { exact: true })).toBeVisible();
+    // Said once, as the error: the hint below the field no longer repeats it
+    await expect.element(page.getByText('Tell it to the person yourself.')).not.toHaveTextContent(PASSWORD_RULE);
 
     await userEvent.fill(page.getByLabelText('Password'), 'Long enough!');
     await userEvent.click(page.getByRole('button', { name: 'Create account' }));

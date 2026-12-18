@@ -1,43 +1,45 @@
 <form [formRoot]="fields" (submit)="save()" novalidate>
-  @if (!account()) {
-    @let emailField = fields.email();
+  <div class="pair">
+    @if (!account()) {
+      @let emailField = fields.email();
+      <div class="field">
+        <label for="account-email">E-mail</label>
+        <input
+          id="account-email"
+          type="email"
+          autocomplete="off"
+          [formField]="fields.email"
+          [attr.aria-invalid]="emailField.touched() && emailField.invalid()"
+          aria-describedby="account-email-errors"
+        />
+        <span class="errors" id="account-email-errors">
+          @if (emailField.touched()) {
+            @for (error of emailField.errors(); track error.kind) {
+              <span>{{ error.message }}</span>
+            }
+          }
+        </span>
+      </div>
+    }
+
+    @let nameField = fields.name();
     <div class="field">
-      <label for="account-email">E-mail</label>
+      <label for="account-name">Name</label>
       <input
-        id="account-email"
-        type="email"
+        id="account-name"
         autocomplete="off"
-        [formField]="fields.email"
-        [attr.aria-invalid]="emailField.touched() && emailField.invalid()"
-        aria-describedby="account-email-errors"
+        [formField]="fields.name"
+        [attr.aria-invalid]="nameField.touched() && nameField.invalid()"
+        aria-describedby="account-name-errors"
       />
-      <span class="errors" id="account-email-errors">
-        @if (emailField.touched()) {
-          @for (error of emailField.errors(); track error.kind) {
+      <span class="errors" id="account-name-errors">
+        @if (nameField.touched()) {
+          @for (error of nameField.errors(); track error.kind) {
             <span>{{ error.message }}</span>
           }
         }
       </span>
     </div>
-  }
-
-  @let nameField = fields.name();
-  <div class="field">
-    <label for="account-name">Name</label>
-    <input
-      id="account-name"
-      autocomplete="off"
-      [formField]="fields.name"
-      [attr.aria-invalid]="nameField.touched() && nameField.invalid()"
-      aria-describedby="account-name-errors"
-    />
-    <span class="errors" id="account-name-errors">
-      @if (nameField.touched()) {
-        @for (error of nameField.errors(); track error.kind) {
-          <span>{{ error.message }}</span>
-        }
-      }
-    </span>
   </div>
 
   @if (!account()) {
@@ -52,7 +54,13 @@
         [attr.aria-invalid]="passwordField.touched() && passwordField.invalid()"
         aria-describedby="account-password-hint account-password-errors"
       />
-      <p class="hint" id="account-password-hint">{{ passwordRule }}. Tell it to the person yourself.</p>
+      <!-- Once the rule shows as the error, saying it again here is noise -->
+      <p class="hint" id="account-password-hint">
+        @if (!(passwordField.touched() && passwordField.invalid())) {
+          {{ passwordRule }}.
+        }
+        Tell it to the person yourself.
+      </p>
       <span class="errors" id="account-password-errors">
         @if (passwordField.touched()) {
           @for (error of passwordField.errors(); track error.kind) {

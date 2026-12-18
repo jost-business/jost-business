@@ -5,9 +5,16 @@ form {
   gap: var(--jost-space-4);
 }
 
-// A name or e-mail needs no full-width field
+// A name or e-mail needs no full-width field; side by side where there is room
 .field {
   max-width: 28rem;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--jost-space-4) var(--jost-space-6);
+  max-width: 48rem;
 }
 
 .groups {
