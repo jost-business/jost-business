@@ -16,6 +16,21 @@ const server = Fastify({
 // Register your application as a normal plugin.
 server.register(app);
 
+// docker compose stops the container with SIGTERM. Node as PID 1 would
+// ignore it and be killed 10 s later; closing ends the open event streams
+// (routes/access.ts) and lets requests in flight finish.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, () => {
+    server.close().then(
+      () => process.exit(0),
+      error => {
+        server.log.error(error);
+        process.exit(1);
+      },
+    );
+  });
+}
+
 // Start listening.
 server.listen({ port, host }, err => {
   if (err) {

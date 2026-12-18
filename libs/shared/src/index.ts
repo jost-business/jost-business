@@ -10,3 +10,4 @@ export * from './state/auth.guard';
 export * from './state/login-page';
 export * from './state/access.store';
 export * from './state/access.guard';
+export * from './state/access-events';

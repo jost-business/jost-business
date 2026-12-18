@@ -1,0 +1,59 @@
+<table>
+  <caption class="visually-hidden">
+    Accounts
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Role</th>
+      <th scope="col">Sets</th>
+      <th scope="col">Last login</th>
+      <th scope="col"><span class="visually-hidden">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (account of accounts(); track account.id) {
+      <tr [class.disabled]="account.disabledAt">
+        <th scope="row">
+          <a [routerLink]="['/accounts', account.id]">{{ account.name }}</a>
+          @if (account.id === me()) {
+            <span class="tag"> you</span>
+          }
+          <span class="email">{{ account.email }}</span>
+        </th>
+        <td>{{ account.admin ? 'Admin' : 'User' }}</td>
+        <td>{{ setNames(account.sets) }}</td>
+        <td>{{ dateTime(account.lastLoginAt) }}</td>
+        <td class="actions">
+          @if (account.sets.length > 0) {
+            <a [routerLink]="['/accounts', account.id, 'progress']" [attr.aria-label]="'Progress of ' + account.name">Progress</a>
+          }
+          @if (account.disabledAt) {
+            <span class="tag">Deactivated</span>
+            <button type="button" [disabled]="busy() === account.id" (click)="reactivated.emit(account)" [attr.aria-label]="'Reactivate ' + account.name">
+              Reactivate
+            </button>
+          } @else {
+            <button type="button" [disabled]="busy() === account.id" (click)="askToDeactivate(account)" [attr.aria-label]="'Deactivate ' + account.name">
+              Deactivate
+            </button>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5">No accounts yet.</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<dialog #confirmDialog aria-labelledby="deactivate-title" (close)="confirming.set(null)">
+  <h2 id="deactivate-title">Deactivate {{ confirming()?.name }}?</h2>
+  <p>They are logged out at once and cannot log in. Their sets and progress stay, for when you reactivate the account.</p>
+  <div class="dialog-actions">
+    <button type="button" class="danger" (click)="confirm()">Deactivate</button>
+    <!-- The safe choice has the keyboard: Enter must not deactivate -->
+    <button type="button" autofocus (click)="confirmDialog.close()">Keep it active</button>
+  </div>
+</dialog>

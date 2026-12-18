@@ -43,6 +43,9 @@
       <!-- Visitors see Learn and are asked to log in there (ADR 0013); an account without a set does not see it. Only once that is known, so the full menu does not replace it a moment later -->
       <a href="/learn/" class="nav-link" (click)="closeMenu()">Learn</a>
     }
+    @if (canOpenAdmin()) {
+      <a href="/admin/" class="nav-link" (click)="closeMenu()">Admin</a>
+    }
     @if (auth.isResolved()) {
       @if (auth.user(); as user) {
         <button type="button" class="nav-link auth-link" (click)="logOut(); closeMenu()">

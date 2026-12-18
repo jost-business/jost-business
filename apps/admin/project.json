@@ -1,0 +1,80 @@
+{
+  "name": "admin",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "apps/admin/src",
+  "tags": ["type:app", "scope:admin"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/admin",
+        "index": "apps/admin/src/index.html",
+        "browser": "apps/admin/src/main.ts",
+        "tsConfig": "apps/admin/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "assets": [{ "glob": "**/*", "input": "apps/admin/public" }],
+        "stylePreprocessorOptions": {
+          "includePaths": ["libs/shared/src/styles"]
+        },
+        "styles": ["libs/shared/src/styles/index.scss", "apps/admin/src/styles.scss"]
+      },
+      "configurations": {
+        "production": {
+          "baseHref": "/admin/",
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "500kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "options": {
+        "host": "127.0.0.1",
+        "proxyConfig": "proxy.conf.json",
+        "port": 4312
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "admin:build:production"
+        },
+        "development": {
+          "buildTarget": "admin:build:development"
+        }
+      }
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "browsers": ["ChromiumHeadless"]
+      }
+    },
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p apps/admin/tsconfig.app.json --noEmit", "tsc -p apps/admin/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

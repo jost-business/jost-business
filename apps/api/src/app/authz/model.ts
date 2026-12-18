@@ -87,6 +87,11 @@ export const APPS = ['playground', 'admin'] as const;
  *       define can_view: can_view from parent
  *       define can_learn: learner from parent
  *       define can_edit: editor from parent
+ *   type user
+ *     relations
+ *       define parent: [site]
+ *       define can_view_progress: admin from parent
+ *       define can_manage: admin from parent
  *
  * A set is a language (ADR 0013): its learners are learn_set_members, and a
  * card's or a recording's set is its language column.
@@ -167,6 +172,12 @@ export function createModel(sql: Sql): AuthzModel {
         can_edit: { from: 'parent', relation: 'editor' },
       },
       parents: { parent: { type: 'set', id: object => sql`(SELECT language FROM learn_cards WHERE id = ${uuid(object)})` } },
+    },
+    user: {
+      exists: object => sql`EXISTS (SELECT 1 FROM users WHERE id = ${uuid(object)})`,
+      // Every account is of the one site; its admins look after them all
+      relations: { can_view_progress: adminOfSite, can_manage: adminOfSite },
+      parents: { parent: site },
     },
   };
 }

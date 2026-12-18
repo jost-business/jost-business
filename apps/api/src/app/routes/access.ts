@@ -1,5 +1,13 @@
+import { PassThrough } from 'node:stream';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Action, Decision, EvaluationRequest, EvaluationsRequest, EvaluationsResponse, EvaluationsSemantic, Resource, Subject } from '@jost/models';
+import { authorizeOnSite } from '../plugins/authz';
+
+/** Where a tab listens for changes to its account's access (ADR 0012). */
+export const ACCESS_EVENTS_URL = '/access/v1/events';
+
+/** Below the 60 s after which proxies commonly drop a quiet connection. */
+export const HEARTBEAT_MS = 25_000;
 
 /** More than any page asks for at once; a bigger batch is a mistake or abuse. */
 export const MAX_EVALUATIONS = 50;
@@ -103,6 +111,73 @@ export default async function (fastify: FastifyInstance) {
       return { evaluations: shortCircuit(decisions, options?.evaluations_semantic) };
     },
   );
+
+  const open = new Set<() => void>();
+  // Open streams would keep the server from closing
+  fastify.addHook('preClose', async () => {
+    for (const close of [...open]) close();
+  });
+
+  /**
+   * Server-Sent Events for the logged-in account: `access-changed` when an
+   * admin changes its role, sets or login, so its open tabs drop the
+   * decisions they cached and ask again (or go to the login page, when the
+   * session has ended). A comment line every 25 s keeps proxies from
+   * closing it. The stream ends with the session it was opened with.
+   *
+   * No JSON response schema: the body is an event stream, not JSON. No HEAD
+   * route either, which would hold the connection open for nothing.
+   */
+  fastify.get(ACCESS_EVENTS_URL, { config: { authorize: authorizeOnSite('can_view') }, exposeHeadRoute: false }, (request, reply) => {
+    const { id: userId } = request.user as NonNullable<FastifyRequest['user']>;
+    const sessionId = request.sessionId as string;
+    const stream = new PassThrough();
+    /** Ends the stream once its session is no longer valid. */
+    const checkSession = () =>
+      sessionIsValid(fastify, sessionId).then(
+        valid => valid || close(),
+        error => request.log.error(error),
+      );
+    // The heartbeat checks the session too: one that expired, or ended by
+    // a change no event announced (the delete-user CLI), ends its stream
+    const heartbeat = setInterval(() => {
+      stream.write(': heartbeat\n\n');
+      void checkSession();
+    }, HEARTBEAT_MS);
+    const close = () => {
+      clearInterval(heartbeat);
+      stop();
+      open.delete(close);
+      stream.end();
+    };
+    const stop = fastify.accessEvents.subscribe(userId, event => {
+      stream.write(`event: ${event}\ndata: {}\n\n`);
+      // A deactivation or a new password ends sessions: their streams end too
+      void checkSession();
+    });
+    open.add(close);
+    // A change committed between the session check and subscribing sent its event to nobody
+    void checkSession();
+    reply.raw.on('close', close);
+    // How long the browser waits before it reconnects after a dropped connection
+    stream.write('retry: 5000\n\n');
+    return (
+      reply
+        .header('Content-Type', 'text/event-stream; charset=utf-8')
+        .header('Cache-Control', 'no-store')
+        // nginx passes each event on at once instead of buffering it
+        .header('X-Accel-Buffering', 'no')
+        .send(stream)
+    );
+  });
+}
+
+async function sessionIsValid(fastify: FastifyInstance, sessionId: string): Promise<boolean> {
+  const found = await fastify.sql`
+    SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.id = ${sessionId} AND s.expires_at > now() AND u.disabled_at IS NULL
+  `;
+  return found.length > 0;
 }
 
 type Complete = { action: Action; resource: Resource; context?: Record<string, unknown> };

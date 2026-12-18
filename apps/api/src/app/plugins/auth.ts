@@ -19,6 +19,8 @@ declare module 'fastify' {
   interface FastifyRequest {
     /** The logged-in user, or null. Set for every request from the session cookie. */
     user: UserDto | null;
+    /** The hash of the session the request came with, while it is valid; null otherwise. */
+    sessionId: string | null;
   }
   interface FastifyInstance {
     /** preHandler that rejects requests the browser marks as coming from another site. */
@@ -44,6 +46,7 @@ export default fp(
     const clearSessionCookie = (reply: FastifyReply) => reply.clearCookie(SESSION_COOKIE, baseCookieOptions);
 
     fastify.decorateRequest('user', null);
+    fastify.decorateRequest('sessionId', null);
 
     fastify.addHook('onRequest', async (request, reply) => {
       const token = request.cookies[SESSION_COOKIE];
@@ -62,6 +65,7 @@ export default fp(
       }
 
       request.user = { id: row.id, email: row.email, name: row.name };
+      request.sessionId = row.sessionId;
 
       // Sliding expiry: someone who keeps using the app stays logged in
       if (row.expiresAt.getTime() - Date.now() < RENEW_BELOW) {

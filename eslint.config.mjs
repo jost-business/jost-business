@@ -59,6 +59,7 @@ export default [
             { sourceTag: 'scope:pwa', onlyDependOnLibsWithTags: ['scope:pwa', 'scope:shared'] },
             { sourceTag: 'scope:learn', onlyDependOnLibsWithTags: ['scope:learn', 'scope:shared'] },
             { sourceTag: 'scope:shell', onlyDependOnLibsWithTags: ['scope:shell', 'scope:shared'] },
+            { sourceTag: 'scope:admin', onlyDependOnLibsWithTags: ['scope:admin', 'scope:shared'] },
             // The Node API must not pull in Angular code: plain types only
             { sourceTag: 'scope:api', onlyDependOnLibsWithTags: ['type:util'] },
           ],

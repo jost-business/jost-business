@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-17
 - **Deciders:** Jost
-- **Scope:** `apps/api` (learn routes, authorization model, migration 014),
+- **Scope:** `apps/api` (learn and admin routes, authorization model,
+  migrations 014–016), `apps/admin`, `libs/admin/*`,
   `libs/models` (`LEARN_LANGUAGES`), `apps/learn` (routes),
   `libs/learn/*`, site header (`libs/shared/src/components/header-*`)
 
@@ -154,6 +155,19 @@ Chosen`, and once the API has saved it the open page loads again (the
   first (`SELECT … FOR UPDATE`), so two admins deactivating each other at
   once take turns instead of both passing the check. `users.last_login_at`
   is noted at every login, for the admin's overview.
+- **The admin app** (`apps/admin` at `/admin/`, its own container; `libs/admin/*`)
+  manages accounts through `/admin/accounts…`: create one with a first
+  password and its sets, change its name, admin role and sets, set a new
+  password (which ends its sessions), deactivate and reactivate it. Deleting
+  is for the `delete-user` CLI only. Assigning a set keeps when and by whom
+  existing memberships were made; taking one away keeps the progress in it.
+- **A learner's progress** (`GET /admin/accounts/:id/progress`) is computed
+  from `learn_progress` and `learn_reviews` per set: new / learning /
+  learned / due today, reviews in the last 7 days, the five words with the
+  most lapses, last learned, the streak of days, and time spent: ratings
+  less than 5 minutes apart form one session, and the sessions' spans are
+  summed. Nothing is tracked in the browser. Days count in the site's time
+  zone (Europe/Zurich).
 - **Each language has its own scene** behind the pages (`data-language` on
   `body`); a language without a picture shows the plain paper.
 
@@ -179,10 +193,12 @@ Chosen`, and once the API has saved it the open page loads again (the
   language already.
 - Bad: the page addresses (`/learn/`, `/learn/words`) do not name the
   language; a bookmark opens the language the account last chose.
+- Bad: time spent leaves out the time before a session's first rating and
+  after its last, and the time spent just browsing; it is a lower bound.
+- Bad: days are the site's (Europe/Zurich); a learner far away sees a
+  streak counted by Swiss midnights.
 - Follow-up: a German scene picture (`apps/learn/src/backgrounds/`) once
   there is one.
-- Follow-up: the admin app assigns sets to accounts and shows each learner's
-  progress from `learn_progress` and `learn_reviews`.
 
 ## Links
 

@@ -14,6 +14,8 @@ export const FIXTURES = {
   tripWithRouteMap: 'matrix-trip-with-map',
   source: '00000000-0000-4000-8000-00000000a001',
   card: '00000000-0000-4000-8000-00000000c001',
+  /** An account the admin rows act on: never one of the callers. */
+  user: '00000000-0000-4000-8000-00000000e001',
 } as const;
 
 export interface MatrixRow {
@@ -165,6 +167,20 @@ export const MATRIX: readonly MatrixRow[] = [
     resource: { type: 'site', id: 'jost' },
     allowed: ['admin'],
     derivedFrom: '`admin`',
+  },
+  {
+    useCase: "See an account's learning progress",
+    action: 'can_view_progress',
+    resource: { type: 'user', id: FIXTURES.user },
+    allowed: ['admin'],
+    derivedFrom: '`admin from parent`',
+  },
+  {
+    useCase: 'Change name, admin role, sets, password; deactivate and reactivate',
+    action: 'can_manage',
+    resource: { type: 'user', id: FIXTURES.user },
+    allowed: ['admin'],
+    derivedFrom: '`admin from parent`',
   },
 ];
 

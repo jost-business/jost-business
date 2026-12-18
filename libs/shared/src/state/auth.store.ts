@@ -1,6 +1,6 @@
 import { computed, DOCUMENT, inject, linkedSignal } from '@angular/core';
 import { HttpClient, httpResource } from '@angular/common/http';
-import { map, type Observable } from 'rxjs';
+import { catchError, map, type Observable, of, tap } from 'rxjs';
 import { signalStore, withComputed, withHooks, withMethods, withProps } from '@ngrx/signals';
 import type { SessionDto, UserDto } from '@jost/models';
 import { API_BASE_URL } from '../services/api';
@@ -56,6 +56,19 @@ export const AuthStore = signalStore(
       /** Logs out once subscribed to. */
       logout(): Observable<void> {
         return store._http.post(`${store._apiBaseUrl}/auth/logout`, null).pipe(map(() => changeSession({ user: null })));
+      },
+
+      /**
+       * Asks the API again whose session this is, once subscribed to, and
+       * tells the other apps and tabs. Answers the user, or null when the
+       * session has ended. If the API cannot be asked, keeps what it knew.
+       */
+      recheck(): Observable<UserDto | null> {
+        return store._http.get<SessionDto>(`${store._apiBaseUrl}/auth/session`).pipe(
+          tap(session => changeSession(session)),
+          map(session => session.user),
+          catchError(() => of(store.user())),
+        );
       },
 
       /**

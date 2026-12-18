@@ -1,0 +1,70 @@
+// The frame every admin page shares: a heading row and its sections
+
+@mixin page {
+  :host {
+    display: grid;
+    gap: var(--jost-space-5);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.6rem;
+  }
+
+  h2 {
+    margin: 0 0 var(--jost-space-3);
+    font-size: 1.2rem;
+  }
+
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--jost-space-3);
+  }
+
+  a {
+    color: var(--jost-color-link);
+
+    &:hover {
+      color: var(--jost-color-link-hover);
+    }
+  }
+
+  .button-link {
+    padding: var(--jost-space-2) var(--jost-space-4);
+    border-radius: var(--jost-radius-md);
+    color: var(--jost-color-on-primary);
+    background: var(--jost-color-primary);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--jost-color-on-primary);
+      background: var(--jost-color-primary-hover);
+    }
+  }
+
+  section {
+    padding: var(--jost-space-4);
+    border: 1px solid var(--jost-color-border);
+    border-radius: var(--jost-radius-lg);
+    background: var(--jost-color-surface);
+  }
+
+  [role='alert'] {
+    margin: 0;
+    padding: var(--jost-space-2) var(--jost-space-3);
+    border-radius: var(--jost-radius-md);
+    background: var(--jost-color-danger-soft);
+  }
+
+  .saved {
+    margin: var(--jost-space-2) 0 0;
+    color: var(--jost-color-success);
+  }
+
+  .soft {
+    color: var(--jost-color-text-soft);
+  }
+}

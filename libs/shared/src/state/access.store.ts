@@ -3,9 +3,10 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { patchState, signalStore, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
-import { catchError, defer, filter, map, type Observable, of, pipe, switchMap, take, tap } from 'rxjs';
+import { catchError, defer, distinctUntilChanged, EMPTY, exhaustMap, filter, map, type Observable, of, pipe, retry, switchMap, take, tap, timer } from 'rxjs';
 import type { ActionOf, EvaluationsRequest, EvaluationsResponse, Resource, ResourceType } from '@jost/models';
 import { API_BASE_URL } from '../services/api';
+import { ACCESS_EVENTS, AFTER_ACCESS_CHANGED } from './access-events';
 import { AuthStore } from './auth.store';
 
 /** One question as a key: `can_view app:playground`. */
@@ -38,6 +39,12 @@ function asEvaluation(key: Question): EvaluationsRequest['evaluations'][number] 
  * moment go to the API in one batch; each question is asked once per account,
  * and another account asks everything again. Until an answer is there it is
  * no; an answer that does not come (offline, refused) is no as well.
+ *
+ * While an account is logged in, the API tells this tab when its access
+ * changed (an admin gave it a set, took a role, deactivated it): the store
+ * checks the session again, forgets its answers and asks them anew, and the
+ * route guards of the page shown decide again, so a page it may no longer
+ * see is left (for the login page, when the session has ended).
  */
 export const AccessStore = signalStore(
   { providedIn: 'root' },
@@ -51,6 +58,8 @@ export const AccessStore = signalStore(
     _auth: inject(AuthStore),
     _http: inject(HttpClient),
     _apiBaseUrl: inject(API_BASE_URL),
+    _events: inject(ACCESS_EVENTS),
+    _afterAccessChanged: inject(AFTER_ACCESS_CHANGED),
   })),
 
   withProps(store => {
@@ -153,6 +162,26 @@ export const AccessStore = signalStore(
           }),
         ),
       );
+      const follow = rxMethod<string | undefined>(
+        pipe(
+          distinctUntilChanged(),
+          // One stream per logged-in account; logging out or in closes it. A
+          // stream the server refused (the API restarting) is opened again,
+          // waiting longer each time up to a minute; once connected again it
+          // counts as a change (ACCESS_EVENTS)
+          switchMap(account =>
+            account ? store._events().pipe(retry({ delay: (_, attempt) => timer(Math.min(60_000, 1000 * 2 ** attempt)), resetOnSuccess: true })) : EMPTY,
+          ),
+          // Events coming while the session is being checked are covered by that check
+          exhaustMap(() => store._auth.recheck()),
+          tap(() => {
+            patchState(store, { _answered: { account: undefined, decisions: {} } });
+            store._afterAccessChanged();
+          }),
+        ),
+      );
+      follow(computed(() => store._auth.user()?.id));
+
       // Only what this account has no answer for yet, at most a batch at a
       // time; the rest follows once those are answered
       load(

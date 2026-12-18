@@ -14,6 +14,7 @@ export const AUTHZ_ACTIONS = {
   set: ['can_view', 'can_choose', 'can_capture'],
   source: ['can_edit'],
   card: ['can_view', 'can_learn', 'can_edit'],
+  user: ['can_view_progress', 'can_manage'],
 } as const;
 
 export type ResourceType = keyof typeof AUTHZ_ACTIONS;

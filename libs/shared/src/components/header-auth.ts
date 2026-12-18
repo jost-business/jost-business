@@ -15,6 +15,7 @@ export abstract class HeaderAuth {
 
   // Menu entries an account may not use are not listed at all (ADR 0012)
   protected readonly canOpenPlayground = this.access.can('can_view', { type: 'app', id: 'playground' });
+  protected readonly canOpenAdmin = this.access.can('can_view', { type: 'app', id: 'admin' });
   /**
    * Whether the account learns or edits any language set (ADR 0013).
    * Undefined while an answer is on its way: neither menu is shown then, so
@@ -24,6 +25,9 @@ export abstract class HeaderAuth {
   protected readonly canLearn = computed(() => this.learnDecision() === true);
   private readonly anySetCapture = this.anySet('can_capture');
   protected readonly canCapture = computed(() => this.anySetCapture() === true);
+
+  /** Admin's number in the desktop menu: after Playground and Learn, when they are listed. */
+  protected readonly adminNumber = computed(() => String(3 + Number(this.canOpenPlayground()) + Number(this.canLearn())).padStart(2, '0'));
 
   /** Yes if any set says yes, no once all say no, undefined until then. */
   private anySet(action: 'can_view' | 'can_capture'): Signal<boolean | undefined> {

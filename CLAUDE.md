@@ -25,11 +25,14 @@ current Angular/Nx idiom, and say why when you replace an old one.
 ## Layout
 
 - `apps/` – shell, travel, finance, about-me, playground, pwa-countdown,
-  header-element (web component), api, travel-e2e
+  learn, admin, header-element (web component), api, and the e2e projects
+  travel-e2e, learn-e2e, admin-e2e
 - `libs/models` – shared types (`@jost/models`)
 - `libs/shared` – stores, auth, styles and theme tokens (`@jost/shared`)
 - `libs/travel/*` – travel features (dashboard, gallery, trip-editor,
   visa-free, e-visa) and their presentational components (`travel/ui`)
+- `libs/admin/*` – the admin app: accounts store (`state`), pages
+  (`feature`) and their presentational components (`ui`)
 - `libs/ui/*` – UI shared across apps
 - `apps/api/src/migrations/NNN_name.sql` – run in order at API start; never
   edit one that has shipped, add the next number

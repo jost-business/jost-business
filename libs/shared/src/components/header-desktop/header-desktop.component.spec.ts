@@ -35,13 +35,14 @@ describe('HeaderDesktopComponent', () => {
     expect(home.element().querySelector('img')?.getAttribute('src')).toBe('/components/header/jost-logo.webp');
   });
 
-  it('links to the learn app right before Logout when logged in', async () => {
+  it('links to the learn app and, for an admin, the admin app right before Logout', async () => {
     await render(LOGGED_IN);
 
     await expect.element(page.getByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/learn/');
+    await expect.element(page.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
     const names = items.map(item => item.textContent?.trim());
-    expect(names.slice(-2)).toEqual(['04Learn', 'Logout']);
+    expect(names.slice(-3)).toEqual(['04Learn', '05Admin', 'Logout']);
   });
 
   it('opens the pages of the learn app from its menu', async () => {
@@ -59,6 +60,7 @@ describe('HeaderDesktopComponent', () => {
     await render(LOGGED_IN, ['can_view set:darija']);
 
     expect(page.getByRole('link', { name: 'Playground' }).elements()).toHaveLength(0);
+    expect(page.getByRole('link', { name: 'Admin' }).elements()).toHaveLength(0);
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
     expect(items.map(item => item.textContent?.trim()).slice(-2)).toEqual(['03Learn', 'Logout']);
     await userEvent.hover(page.getByRole('link', { name: 'Learn' }));

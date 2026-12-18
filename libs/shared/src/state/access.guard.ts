@@ -1,7 +1,8 @@
-import { inject } from '@angular/core';
-import type { CanMatchFn, UrlSegment } from '@angular/router';
+import { type EnvironmentProviders, inject, makeEnvironmentProviders } from '@angular/core';
+import { type CanMatchFn, Router, type UrlSegment } from '@angular/router';
 import { NEVER, type Observable, of, switchMap } from 'rxjs';
 import type { ActionOf, Resource, ResourceType } from '@jost/models';
+import { AFTER_ACCESS_CHANGED } from './access-events';
 import { AccessStore } from './access.store';
 import { authGuard } from './auth.guard';
 import { LEAVE_APP } from './login-page';
@@ -32,4 +33,25 @@ export function accessGuard<T extends ResourceType>(action: ActionOf<T>, resourc
       }),
     );
   };
+}
+
+/**
+ * Lets the route guards of the page shown decide again whenever the
+ * account's access changed (ADR 0012), so a page it may no longer see is
+ * left, for the login page once the session has ended. For every app that
+ * routes and guards with accessGuard or authGuard.
+ */
+export function provideAccessRecheck(): EnvironmentProviders {
+  return makeEnvironmentProviders([
+    {
+      provide: AFTER_ACCESS_CHANGED,
+      useFactory: () => {
+        const router = inject(Router);
+        // Not before the first navigation: there is no page to decide on yet
+        return () => {
+          if (router.navigated) void router.navigateByUrl(router.url, { onSameUrlNavigation: 'reload' });
+        };
+      },
+    },
+  ]);
 }

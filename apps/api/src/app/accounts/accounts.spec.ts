@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createTestApp, type TestApp } from '../../test/test-app';
-import { assertAnActiveAdminRemains, deactivateAccount, LastAdminError, lockAdmins, reactivateAccount } from './accounts';
+import { assertAnActiveAdminRemains, deactivateAccount, deleteAccount, LastAdminError, lockAdmins, reactivateAccount } from './accounts';
 
 const PASSWORD = 'Correct horse battery!';
 
@@ -124,6 +124,22 @@ describe('accounts (ADR 0013)', () => {
     expect(await reactivateAccount(test.app.sql, randomUUID())).toBe(false);
   });
 
+  it('deletes an account with its progress for good, and keeps the cards of its sets', async () => {
+    const admin = await anAdmin();
+    const email = `${randomUUID()}@test`;
+    const userId = await test.createUser(email, PASSWORD);
+    await test.app.sql`INSERT INTO learn_set_members (user_id, language, assigned_by) VALUES (${userId}, 'darija', ${admin})`;
+    await test.app.sql`UPDATE users SET disabled_by = ${userId} WHERE id = ${admin}`;
+
+    expect(await deleteAccount(test.app.sql, email.toUpperCase())).toBe(true);
+
+    expect(await test.app.sql`SELECT 1 FROM users WHERE id = ${userId}`).toHaveLength(0);
+    expect(await test.app.sql`SELECT 1 FROM learn_set_members WHERE user_id = ${userId}`).toHaveLength(0);
+    // Who it changed keeps the change, without the name of who did it
+    expect(await test.app.sql`SELECT disabled_by FROM users WHERE id = ${admin}`).toEqual([{ disabled_by: null }]);
+    expect(await deleteAccount(test.app.sql, email)).toBe(false);
+  });
+
   describe('the last active admin', () => {
     // A database of their own: here the admins are counted
     let alone: TestApp;
@@ -133,6 +149,14 @@ describe('accounts (ADR 0013)', () => {
     });
 
     afterEach(() => alone?.close());
+
+    it('cannot be deleted', async () => {
+      const only = await alone.createUser(`${randomUUID()}@test`, PASSWORD);
+      await alone.app.sql`INSERT INTO user_roles (user_id, role) VALUES (${only}, 'admin')`;
+      const [{ email }] = await alone.app.sql<{ email: string }[]>`SELECT email FROM users WHERE id = ${only}`;
+      await expect(deleteAccount(alone.app.sql, email)).rejects.toThrow(LastAdminError);
+      expect(await alone.app.sql`SELECT 1 FROM users WHERE id = ${only}`).toHaveLength(1);
+    });
 
     it('cannot be deactivated, and a deactivated admin does not count', async () => {
       const first = (await alone.login({ admin: true })).userId;

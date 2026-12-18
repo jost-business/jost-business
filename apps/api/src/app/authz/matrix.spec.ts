@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { AUTHZ_ACTIONS, type ResourceType } from '@jost/models';
 import { createTestApp, type TestApp } from '../../test/test-app';
+import { ACCESS_EVENTS_URL } from '../routes/access';
 import { type AuthorizedRoute, FORBIDDEN_MESSAGE, NOT_FOUND_MESSAGE } from '../plugins/authz';
 import { EVERYONE, FIXTURES, MATRIX, MATRIX_END, MATRIX_START, matrixMarkdown, type Who } from './matrix';
 
@@ -35,8 +36,12 @@ describe('permission matrix (ADR 0012)', () => {
 
   afterAll(() => test?.close());
 
-  /** The Darija recording and card the learn rows ask about; again before each route, which may delete them. */
+  /** The Darija recording and card the learn rows ask about, and the account the admin rows act on; again before each route, which may change them. */
   async function seedLearn() {
+    await test.app.sql`
+      INSERT INTO users (id, email, name, password_hash) VALUES (${FIXTURES.user}, 'matrix@test', 'Matrix', 'x')
+      ON CONFLICT (id) DO UPDATE SET disabled_at = NULL
+    `;
     await test.app.sql`
       INSERT INTO learn_sources (id, language, title, audio_file, duration_ms)
       VALUES (${FIXTURES.source}, 'darija', 'Matrix', 'matrix-source.m4a', 4000) ON CONFLICT DO NOTHING
@@ -87,7 +92,8 @@ describe('permission matrix (ADR 0012)', () => {
 
   it('every authorized route enforces its decision for every caller', async () => {
     expect(test.app.authorizedRoutes.length).toBeGreaterThan(20);
-    for (const route of test.app.authorizedRoutes) {
+    // The event stream never ends while the session lasts; access.spec checks it over HTTP
+    for (const route of test.app.authorizedRoutes.filter(route => route.url !== ACCESS_EVENTS_URL)) {
       await seedLearn();
       const url = urlOf(route);
       const resource = { type: route.authorize.type, id: resourceId(route) };
@@ -186,6 +192,7 @@ function resourceId(route: AuthorizedRoute): string {
   if (type === 'trip') return FIXTURES.trip;
   if (type === 'card') return FIXTURES.card;
   if (type === 'source') return FIXTURES.source;
+  if (type === 'user') return FIXTURES.user;
   if (type === 'set') return 'darija';
   return randomUUID();
 }

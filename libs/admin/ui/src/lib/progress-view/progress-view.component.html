@@ -1,0 +1,61 @@
+<p class="last-login">Last login: {{ dateTime(progress().lastLoginAt) }}</p>
+
+@for (set of sets(); track set.language) {
+  <section [attr.aria-labelledby]="'set-' + set.language">
+    <h2 [id]="'set-' + set.language">{{ set.name }}</h2>
+    <dl>
+      <div>
+        <dt>Cards</dt>
+        <dd>{{ set.cards }}</dd>
+      </div>
+      <div>
+        <dt>New</dt>
+        <dd>{{ set.new }}</dd>
+      </div>
+      <div>
+        <dt>Learning</dt>
+        <dd>{{ set.learning }}</dd>
+      </div>
+      <div>
+        <dt>Learned</dt>
+        <dd>{{ set.learned }}</dd>
+      </div>
+      <div>
+        <dt>Due today</dt>
+        <dd>{{ set.dueToday }}</dd>
+      </div>
+      <div>
+        <dt>Reviews in the last 7 days</dt>
+        <dd>{{ set.reviewsLast7Days }}</dd>
+      </div>
+      <div>
+        <dt>Streak</dt>
+        <dd>{{ set.streakDays === 1 ? '1 day' : set.streakDays + ' days' }}</dd>
+      </div>
+      <div>
+        <dt>Time spent learning</dt>
+        <dd>{{ duration(set.timeSpentMs) }}</dd>
+      </div>
+      <div>
+        <dt>Last learned</dt>
+        <dd>{{ dateTime(set.lastReviewAt) }}</dd>
+      </div>
+    </dl>
+
+    <h3>Hard words</h3>
+    @if (set.hardWords.length > 0) {
+      <ol class="hard-words">
+        @for (word of set.hardWords; track word.cardId) {
+          <li>
+            <span [attr.lang]="set.lang">{{ word.front }}</span> – {{ word.back }}
+            <span class="lapses">forgotten {{ word.lapses === 1 ? 'once' : word.lapses + ' times' }}</span>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p>None forgotten yet.</p>
+    }
+  </section>
+} @empty {
+  <p>This account learns no set.</p>
+}

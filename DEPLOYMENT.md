@@ -154,10 +154,19 @@ docker-compose logs -f
 - **About Me app:** `http://jost.business/about-me/`
 - **Playground app:** `http://jost.business/playground/` (admins only)
 - **Learn app:** `https://jost.business/learn/` (login needed; installable as an app)
+- **Admin app:** `https://jost.business/admin/` (admins only: accounts, sets, progress)
 
 ## Accounts and admins
 
-There is no sign-up. An account is made, or gets a new password, with:
+There is no sign-up. Accounts are managed by admins on the admin page,
+`/admin/` (ADR 0013): create one with a first password, make it an admin,
+give it the language sets it learns, set a new password, deactivate or
+reactivate it, and see how a learner is doing. A deactivated account is
+logged out at once and cannot log in; its sets and progress stay. The last
+active admin can be neither deactivated nor lose the role.
+
+The first admin, or a new password when no admin can log in any more, comes
+from the command line:
 
 ```bash
 docker compose exec -it api node apps/api/src/cli/create-user.js someone@example.com "Their Name" [--admin]
@@ -165,18 +174,16 @@ docker compose exec -it api node apps/api/src/cli/create-user.js someone@example
 
 The password needs at least 9 characters, an uppercase letter and a special
 character. `--admin` makes the account an admin (ADR 0012): admins edit
-trips, capture cards and open the playground; every other account only sees
-and learns. Accounts that existed before migration 013 all became admins.
+trips, capture cards, manage accounts and open the playground; every other
+account only sees and learns its sets. Accounts that existed before
+migration 013 all became admins, and those that had cards before migration
+014 learn Darija.
 
-What an account learns are the language sets it is a member of
-(`learn_set_members`, ADR 0013); admins edit every set but learn only their
-own. Accounts that had cards before migration 014 learn Darija. The sets
-are `darija` and `german`. Until the admin page assigns sets, a member is
-added in the database:
+Deleting an account for good (with its progress and review log; cards stay
+with their set) is for the command line only, after typing the e-mail again:
 
 ```bash
-echo "INSERT INTO learn_set_members (user_id, language) SELECT id, 'darija' FROM users WHERE email = 'someone@example.com'" |
-  docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+docker compose exec -it api node apps/api/src/cli/delete-user.js someone@example.com
 ```
 
 ## Deploying a new version

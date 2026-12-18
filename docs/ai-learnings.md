@@ -350,3 +350,10 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   Leitplanke für zerstörerische Befehle hielt das an. Für solche
   Gegenproben eine Sicherungskopie anlegen und daraus zurückholen; die
   Leitplanke gehört in jede Firmenkonfiguration. (2026-12-17)
+- **Tests, die wie ein Screenreader suchen, finden Barrierefreiheitsfehler
+  nebenbei.** Ein Test suchte eine Tabellenzeile über ihren zugänglichen
+  Namen und schlug fehl: Name und Markierung („Jost“ und „you“) liefen ohne
+  Leerzeichen zu „Jostyou“ zusammen, was im Browser niemand sieht. Tests
+  über Rolle und zugänglichen Namen (statt CSS-Klassen oder Test-IDs)
+  verlangen, die die KI dann schreibt, prüfen so ohne Mehraufwand auch,
+  was Screenreader vorlesen. (2026-12-18)

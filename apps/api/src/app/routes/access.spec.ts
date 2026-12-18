@@ -1,6 +1,6 @@
 import type { EvaluationsResponse } from '@jost/models';
 import { createTestApp, type TestApp } from '../../test/test-app';
-import { MAX_EVALUATIONS } from './access';
+import { ACCESS_EVENTS_URL, HEARTBEAT_MS, MAX_EVALUATIONS } from './access';
 
 describe('access routes (AuthZEN, ADR 0012)', () => {
   let test: TestApp;
@@ -101,5 +101,83 @@ describe('access routes (AuthZEN, ADR 0012)', () => {
     expect(editTrip.statusCode).toBe(403);
     const capture = await test.app.inject({ method: 'GET', url: '/learn/sets/darija/sources', headers: { cookie: user.cookie } });
     expect(capture.statusCode).toBe(404);
+  });
+
+  describe('event stream', () => {
+    let base: string;
+
+    beforeAll(async () => {
+      base = await test.app.listen({ port: 0, host: '127.0.0.1' });
+    });
+
+    /** Opens the stream as a tab would and reads it as text. */
+    async function open(cookie?: string) {
+      const response = await fetch(`${base}${ACCESS_EVENTS_URL}`, { headers: cookie ? { cookie } : {} });
+      const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+      const decoder = new TextDecoder();
+      let text = '';
+      return {
+        response,
+        /** Reads until the stream has sent this, or ended. */
+        async until(expected: string): Promise<string> {
+          while (!text.includes(expected)) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            text += decoder.decode(value, { stream: true });
+          }
+          return text;
+        },
+        async ended(): Promise<boolean> {
+          for (;;) {
+            const { done } = await reader.read();
+            if (done) return true;
+          }
+        },
+      };
+    }
+
+    it('refuses a visitor', async () => {
+      const stream = await open();
+      expect(stream.response.status).toBe(401);
+    });
+
+    it("tells the account's open tabs that its access changed, and ends when its session ends", async () => {
+      const learner = await test.login({ sets: ['darija'] });
+      const stream = await open(learner.cookie);
+      expect(stream.response.headers.get('content-type')).toBe('text/event-stream; charset=utf-8');
+      expect(stream.response.headers.get('x-accel-buffering')).toBe('no');
+      await stream.until('retry: 5000');
+      // Left open on purpose: closing the app must end it
+      const another = await open(admin.cookie);
+      await another.until('retry:');
+
+      // Another account's change does not reach this stream
+      test.app.accessEvents.notify([user.userId]);
+      test.app.accessEvents.notify([learner.userId]);
+      expect(await stream.until('event: access-changed')).toBe('retry: 5000\n\nevent: access-changed\ndata: {}\n\n');
+      expect(test.app.accessEvents.listeners(learner.userId)).toBe(1);
+
+      await test.app.sql`DELETE FROM sessions WHERE user_id = ${learner.userId}`;
+      test.app.accessEvents.notify([learner.userId]);
+      expect(await stream.ended()).toBe(true);
+      await vi.waitFor(() => expect(test.app.accessEvents.listeners(learner.userId)).toBe(0));
+    });
+
+    it('ends at the next heartbeat when its session ended without an event', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      try {
+        const learner = await test.login({ sets: ['darija'] });
+        const stream = await open(learner.cookie);
+        await stream.until('retry:');
+        // As the delete-user CLI does it, from another process: no event comes
+        await test.app.sql`DELETE FROM sessions WHERE user_id = ${learner.userId}`;
+
+        vi.advanceTimersByTime(HEARTBEAT_MS);
+
+        expect(await stream.ended()).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

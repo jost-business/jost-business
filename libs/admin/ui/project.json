@@ -1,0 +1,15 @@
+{
+  "name": "admin-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/admin/ui/src",
+  "projectType": "library",
+  "tags": ["type:ui", "scope:admin"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p libs/admin/ui/tsconfig.lib.json --noEmit", "tsc -p libs/admin/ui/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

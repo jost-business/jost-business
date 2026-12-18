@@ -1,4 +1,5 @@
 import type postgres from 'postgres';
+import type { LearnLanguage } from '@jost/models';
 
 /** The site would have no admin left who can log in. */
 export class LastAdminError extends Error {
@@ -60,5 +61,106 @@ export async function reactivateAccount(sql: postgres.Sql, userId: string): Prom
     const found = await tx`UPDATE users SET disabled_at = NULL, disabled_by = NULL WHERE id = ${userId} RETURNING id`;
     await tx`DELETE FROM sessions WHERE user_id = ${userId}`;
     return found.length > 0;
+  });
+}
+
+/** Another account has this e-mail already. */
+export class EmailTakenError extends Error {
+  constructor() {
+    super('There is an account with this e-mail already');
+  }
+}
+
+export interface NewAccount {
+  email: string;
+  name: string;
+  passwordHash: string;
+  admin: boolean;
+  sets: readonly LearnLanguage[];
+}
+
+/** Creates an account with its role and sets in one go; answers its id. */
+export async function createAccount(sql: postgres.Sql, account: NewAccount, by: string): Promise<string> {
+  try {
+    return await sql.begin(async tx => {
+      const [{ id }] = await tx<{ id: string }[]>`
+        INSERT INTO users (email, name, password_hash)
+        VALUES (${normalizeEmail(account.email)}, ${account.name.trim()}, ${account.passwordHash})
+        RETURNING id
+      `;
+      if (account.admin) await tx`INSERT INTO user_roles (user_id, role, granted_by) VALUES (${id}, 'admin', ${by})`;
+      await assignSets(tx, id, account.sets, by);
+      return id;
+    });
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') throw new EmailTakenError();
+    throw error;
+  }
+}
+
+export interface AccountChanges {
+  name: string;
+  admin: boolean;
+  sets: readonly LearnLanguage[];
+}
+
+/**
+ * Gives an account this name, admin role and sets. Sets it keeps keep when
+ * and by whom they were assigned; its progress in a set taken away stays,
+ * for when it gets the set back. Never takes the role from the last active
+ * admin. Answers false when there is no such account.
+ */
+export async function changeAccount(sql: postgres.Sql, userId: string, changes: AccountChanges, by: string): Promise<boolean> {
+  return sql.begin(async tx => {
+    await lockAdmins(tx);
+    const [found] = await tx`UPDATE users SET name = ${changes.name.trim()} WHERE id = ${userId} RETURNING id`;
+    if (!found) return false;
+    if (changes.admin) {
+      await tx`INSERT INTO user_roles (user_id, role, granted_by) VALUES (${userId}, 'admin', ${by}) ON CONFLICT DO NOTHING`;
+    } else {
+      await tx`DELETE FROM user_roles WHERE user_id = ${userId} AND role = 'admin'`;
+      await assertAnActiveAdminRemains(tx);
+    }
+    await tx`DELETE FROM learn_set_members WHERE user_id = ${userId} AND NOT (language = ANY(${tx.array([...changes.sets])}::text[]))`;
+    await assignSets(tx, userId, changes.sets, by);
+    return true;
+  });
+}
+
+/** Sets a new password and ends every session of the account. Answers false when there is no such account. */
+export async function setPassword(sql: postgres.Sql, userId: string, passwordHash: string): Promise<boolean> {
+  return sql.begin(async tx => {
+    const found = await tx`UPDATE users SET password_hash = ${passwordHash} WHERE id = ${userId} RETURNING id`;
+    await tx`DELETE FROM sessions WHERE user_id = ${userId}`;
+    return found.length > 0;
+  });
+}
+
+/** As the login compares it. */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+async function assignSets(tx: postgres.TransactionSql, userId: string, sets: readonly LearnLanguage[], by: string): Promise<void> {
+  if (sets.length === 0) return;
+  await tx`
+    INSERT INTO learn_set_members ${tx(sets.map(language => ({ user_id: userId, language, assigned_by: by })))}
+    ON CONFLICT DO NOTHING
+  `;
+}
+
+/**
+ * Deletes an account for good, with its sessions, role, sets, progress and
+ * review log; cards and recordings stay with their set. Never the last active
+ * admin. Only the delete-user CLI calls it: the admin page deactivates.
+ * Answers false when there is no account with this e-mail.
+ */
+export async function deleteAccount(sql: postgres.Sql, email: string): Promise<boolean> {
+  return sql.begin(async tx => {
+    await lockAdmins(tx);
+    const deleted = await tx`DELETE FROM users WHERE email = ${normalizeEmail(email)} RETURNING id`;
+    if (deleted.length === 0) return false;
+    await assertAnActiveAdminRemains(tx);
+    return true;
   });
 }

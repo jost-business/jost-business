@@ -1,0 +1,15 @@
+{
+  "name": "admin-state",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/admin/state/src",
+  "projectType": "library",
+  "tags": ["type:core", "scope:admin"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p libs/admin/state/tsconfig.lib.json --noEmit", "tsc -p libs/admin/state/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

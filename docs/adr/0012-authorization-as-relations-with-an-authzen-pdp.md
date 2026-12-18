@@ -97,6 +97,22 @@ AuthZEN, moving to D later replaces one module, not the routes.
   in the request is ignored. Visitors get no for everything. The apps ask
   only for what a page shows and treat the answers as hints; the API
   enforces.
+- **Access changes are pushed** (`GET /access/v1/events`, Server-Sent
+  Events, for any logged-in account): when an admin changes an account's
+  role, sets or password or deactivates it, the API sends `access-changed`
+  to that account's open tabs. The tab checks its session again, drops the
+  decisions it cached and asks them anew; in apps that route
+  (`provideAccessRecheck()`) the route guards decide again, so a page it
+  may no longer see is left (for the login page when the session has
+  ended). The API ends a stream when its session is no longer valid,
+  checked after every event and with the heartbeat comment every 25 s, so
+  expired sessions and the `delete-user` CLI end streams too; nginx passes
+  the stream on unbuffered, and on SIGTERM the API closes all streams.
+  The browser reconnects by itself only after a dropped connection: a
+  refused one (nginx's 502 while the API restarts) is opened again by the
+  app, waiting up to a minute, and every reconnect counts as a change,
+  since nothing was sent meanwhile. Who has a stream open is kept in the API
+  process's memory, enough for one instance.
 - **Matrix as data** (`authz/matrix.ts`): the table below is generated from
   it (`UPDATE_AUTHZ_MATRIX=1 npx nx test api`). The tests ask the PDP every row
   for every kind of caller, call every authorized route as each of them, and
@@ -125,6 +141,8 @@ AuthZEN, moving to D later replaces one module, not the routes.
 | Edit a card, label words                                                       | `can_edit`              | `card:00000000-0000-4000-8000-00000000c001`   |    –    |          –          |         –          |   ✓   | `editor from parent`              |
 | Create, rename and delete labels (shared by all sets)                          | `can_manage_labels`     | `site:jost`                                   |    –    |          –          |         –          |   ✓   | `admin`                           |
 | Create accounts                                                                | `can_create_account`    | `site:jost`                                   |    –    |          –          |         –          |   ✓   | `admin`                           |
+| See an account's learning progress                                             | `can_view_progress`     | `user:00000000-0000-4000-8000-00000000e001`   |    –    |          –          |         –          |   ✓   | `admin from parent`               |
+| Change name, admin role, sets, password; deactivate and reactivate             | `can_manage`            | `user:00000000-0000-4000-8000-00000000e001`   |    –    |          –          |         –          |   ✓   | `admin from parent`               |
 
 <!-- authz-matrix:end -->
 
@@ -133,12 +151,16 @@ AuthZEN, moving to D later replaces one module, not the routes.
 - Good: a new route without a declaration stops the API at startup; a
   permission without a matrix row fails the tests.
 - Good: decisions per object are the normal case; adding a type or
-  relation is a model change, not a new kind of check.
+  relation is a model change, not a new kind of check. Accounts became
+  `user` objects for the admin app the same way (`can_manage`,
+  `can_view_progress`, `admin from parent`).
 - Bad: the PDP is ours. Its tests (matrix, unknown objects and actions,
   model consistency at startup) are what keeps it honest.
 - Bad: the browser may show something a moment too long after rights
   change. The API is never wrong about it; the apps refetch decisions when
-  the session changes, and ADR 0013 pushes access changes to open tabs.
+  the session changes, and access changes are pushed to open tabs. Each
+  app on a page (the header is its own) holds its own stream; HTTP/2 keeps
+  that to one connection.
 - Passwords set for accounts need 9 characters, an uppercase letter and a
   special character (decided by the user). NIST SP 800-63B now advises
   length and a check against common passwords instead of composition rules;

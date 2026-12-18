@@ -38,12 +38,13 @@ describe('HeaderMobileComponent', () => {
     expect(home.element().querySelector('img')?.getAttribute('src')).toBe('/components/header/jost-logo.webp');
   });
 
-  it('lists the learn app and its pages right before Logout when logged in', async () => {
+  it('lists the learn app and its pages, and the admin app for an admin, right before Logout', async () => {
     await openMenu(LOGGED_IN);
 
     await expect.element(page.getByRole('link', { name: /Learn$/ })).toHaveAttribute('href', '/learn/');
+    await expect.element(page.getByRole('link', { name: /Admin$/ })).toHaveAttribute('href', '/admin/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
-    expect(items.slice(-6).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Learn SRS', 'Capture', 'Words', 'Logout Me']);
+    expect(items.slice(-7).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Learn SRS', 'Capture', 'Words', 'Admin', 'Logout Me']);
     await expect.element(page.getByRole('link', { name: /Cards$/ })).toHaveAttribute('href', '/learn/');
     await expect.element(page.getByRole('link', { name: /Learn SRS$/ })).toHaveAttribute('href', '/learn/srs');
     await expect.element(page.getByRole('link', { name: /Capture$/ })).toHaveAttribute('href', '/learn/capture');
@@ -56,6 +57,7 @@ describe('HeaderMobileComponent', () => {
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
     expect(items.slice(-5).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Learn SRS', 'Words', 'Logout Me']);
     expect(page.getByRole('link', { name: /Playground$/ }).elements()).toHaveLength(0);
+    expect(page.getByRole('link', { name: /Admin$/ }).elements()).toHaveLength(0);
   });
 
   it('lists no Learn for an account that is in no language set', async () => {

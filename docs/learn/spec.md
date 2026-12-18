@@ -93,8 +93,8 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      `libs/shared-assets/src/originals`, which no app copies) on a fixed layer, the content on frosted paper;
      text on the page itself uses the full text colour. A second language
      brings its own picture.
-   - In progress: roles, permissions and language sets (ADR 0012, decided
-     2026-12-17; the plan has five steps). Step 1 is built: every API route
+   - Done: roles, permissions and language sets (ADR 0012, decided
+     2026-12-17, built in five steps). Step 1 is built: every API route
      declares the permission it needs. Step 2 is built (ADR 0013, migration
      `014`): cards and recordings belong to a language set (only Darija
      yet), each account's FSRS state is its own (`learn_progress`), and
@@ -110,8 +110,14 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      labels that language uses; the scene follows the language (German:
      plain paper until there is a picture). Step 4 is built (migration
      `016`): accounts can be deactivated (logged out at once, login
-     refused, the last active admin protected) and the last login is noted;
-     the admin page to do it comes with step 5. Next: step 5, the admin app.
+     refused, the last active admin protected) and the last login is noted.
+     Step 5 is built: the admin app at `/admin/` (port 3012, dev 4312)
+     creates accounts, sets their admin role, sets and password,
+     deactivates and reactivates them, and shows each learner's progress
+     per set (counts, reviews in 7 days, hard words, streak, time spent from
+     the review log). An admin's changes reach the account's open tabs at
+     once (`GET /access/v1/events`); `delete-user` deletes an account for
+     good from the command line.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

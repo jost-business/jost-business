@@ -133,6 +133,18 @@ services:
     networks:
       - jost-network
 
+  admin:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+    ports:
+      - '127.0.0.1:3012:3012'
+    environment:
+      - NODE_ENV=production
+    networks:
+      - jost-network
+
   nginx:
     restart: unless-stopped
     # 'resolve' in nginx.conf upstreams needs >= 1.27.3; pinned so 'latest' cannot surprise us
@@ -157,6 +169,7 @@ services:
       - header
       - pwa-countdown
       - learn
+      - admin
     networks:
       - jost-network
 

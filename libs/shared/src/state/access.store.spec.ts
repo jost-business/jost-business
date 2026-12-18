@@ -1,9 +1,12 @@
-import { Injector, runInInjectionContext, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Component, inject, Injector, runInInjectionContext, signal } from '@angular/core';
+import { provideRouter, Router } from '@angular/router';
+import { firstValueFrom, map, Observable, Subject } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import type { EvaluationsRequest, Resource, SessionDto } from '@jost/models';
+import { ACCESS_EVENTS } from './access-events';
+import { provideAccessRecheck } from './access.guard';
 import { AccessStore } from './access.store';
 import { answerAccess } from '../testing/access';
 import { AuthStore } from './auth.store';
@@ -154,5 +157,163 @@ describe('AccessStore', () => {
     settle();
     answerAccess(http, ['can_view app:admin']);
     await expect(answer).resolves.toBe(true);
+  });
+});
+
+describe('AccessStore and access events', () => {
+  let http: HttpTestingController;
+  const events = new Subject<void>();
+  let open = 0;
+  /** The next subscriptions fail at once, as a stream the server refused. */
+  let refusals = 0;
+
+  @Component({ template: '' })
+  class Page {}
+
+  beforeEach(() => {
+    open = 0;
+    refusals = 0;
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          {
+            path: 'admin',
+            // Like accessGuard, without leaving the test page
+            canMatch: [
+              () => {
+                const router = inject(Router);
+                return inject(AccessStore)
+                  .decided('can_view', { type: 'app', id: 'admin' })
+                  .pipe(map(allowed => allowed || router.parseUrl('/')));
+              },
+            ],
+            component: Page,
+          },
+          { path: '**', component: Page },
+        ]),
+        provideAccessRecheck(),
+        {
+          provide: ACCESS_EVENTS,
+          useValue: () =>
+            new Observable<void>(subscriber => {
+              if (refusals > 0) {
+                refusals--;
+                subscriber.error(new Error('closed'));
+                return;
+              }
+              open++;
+              const subscription = events.subscribe(subscriber);
+              return () => {
+                open--;
+                subscription.unsubscribe();
+              };
+            }),
+        },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  async function session(answer: SessionDto): Promise<void> {
+    const request = await vi.waitFor(() => {
+      const [found] = http.match('/api/auth/session');
+      if (!found) throw new Error('no session request yet');
+      return found;
+    });
+    request.flush(answer);
+    TestBed.tick();
+  }
+
+  /** Waits until this many streams are open. */
+  const listening = (streams: number) =>
+    vi.waitFor(() => {
+      TestBed.tick();
+      expect(open).toBe(streams);
+    });
+
+  it('listens while an account is logged in, and asks everything again when its access changed', async () => {
+    const store = TestBed.inject(AccessStore);
+    const router = TestBed.inject(Router);
+    const admin = runInInjectionContext(TestBed.inject(Injector), () => store.can('can_view', { type: 'app', id: 'admin' }));
+    await session(ME);
+    const navigated = router.navigateByUrl('/admin');
+    await vi.waitFor(() => expect(answerAccess(http, ['can_view app:admin'])).toBe(1));
+    await navigated;
+    expect(router.url).toBe('/admin');
+    expect(admin()).toBe(true);
+    await listening(1);
+
+    // The admin took the role away
+    events.next();
+    await session(ME);
+    await vi.waitFor(() => expect(answerAccess(http, [])).toBe(1));
+
+    expect(admin()).toBe(false);
+    // The guard decided again and the page was left
+    await vi.waitFor(() => expect(router.url).toBe('/'));
+    await listening(1);
+  });
+
+  it('stops listening when the session has ended', async () => {
+    TestBed.inject(AccessStore);
+    await session(ME);
+    await listening(1);
+
+    // Deactivated: the check finds no session any more
+    events.next();
+    await session({ user: null });
+
+    expect(TestBed.inject(AuthStore).user()).toBeNull();
+    await listening(0);
+  });
+
+  it('opens the stream again when the server refused it', async () => {
+    refusals = 1;
+    TestBed.inject(AccessStore);
+    await session(ME);
+    expect(open).toBe(0);
+
+    // After a second
+    await vi.waitFor(() => listening(1), { timeout: 3000 });
+  });
+});
+
+describe('AccessStore in an app without routes (the header element)', () => {
+  it('drops its answers after a change and navigates nowhere', async () => {
+    const events = new Subject<void>();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ACCESS_EVENTS, useValue: () => events }],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    const admin = runInInjectionContext(TestBed.inject(Injector), () => TestBed.inject(AccessStore).can('can_view', { type: 'app', id: 'admin' }));
+    const flushSession = async () => {
+      const request = await vi.waitFor(() => {
+        const [found] = http.match('/api/auth/session');
+        if (!found) throw new Error('no session request yet');
+        return found;
+      });
+      request.flush(ME);
+      TestBed.tick();
+    };
+    await flushSession();
+    await vi.waitFor(() => expect(answerAccess(http, ['can_view app:admin'])).toBe(1));
+    expect(admin()).toBe(true);
+
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(events.observed).toBe(true);
+    });
+    events.next();
+    await flushSession();
+    await vi.waitFor(() => expect(answerAccess(http, [])).toBe(1));
+
+    expect(admin()).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+    http.verify();
   });
 });

@@ -68,6 +68,7 @@ export async function createTestApp(seed?: Seed): Promise<TestApp> {
     app.register((await import('../app/plugins/auth')).default);
     app.register((await import('../app/plugins/authz')).default);
     app.register((await import('../app/plugins/rate-limit')).default);
+    app.register((await import('../app/plugins/access-events')).default);
     app.register((await import('../app/plugins/photos')).default);
     app.register((await import('../app/plugins/learn')).default);
     app.register((await import('../app/routes/root')).default);
@@ -76,6 +77,7 @@ export async function createTestApp(seed?: Seed): Promise<TestApp> {
     app.register((await import('../app/routes/trips')).default);
     app.register((await import('../app/routes/photos')).default);
     app.register((await import('../app/routes/learn')).default);
+    app.register((await import('../app/routes/admin')).default);
     app.register((await import('../app/routes/login')).default);
     await app.ready();
   } catch (error) {

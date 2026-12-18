@@ -43,6 +43,12 @@
         >Learn</a
       >
     }
+    @if (canOpenAdmin()) {
+      <a href="/admin/" class="nav-link"
+        ><span aria-hidden="true">{{ adminNumber() }}</span
+        >Admin</a
+      >
+    }
     <!-- Nothing until the session is known, so it does not flash "Login" for a logged-in user -->
     @if (auth.isResolved()) {
       <span class="nav-divider" aria-hidden="true"></span>

@@ -1,0 +1,40 @@
+@use '../controls';
+
+form {
+  display: grid;
+  gap: var(--jost-space-3);
+}
+
+fieldset {
+  display: grid;
+  gap: var(--jost-space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: var(--jost-space-1);
+  padding: 0;
+  font-weight: 500;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--jost-space-2);
+}
+
+input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--jost-color-primary);
+}
+
+.form-actions {
+  display: flex;
+  gap: var(--jost-space-2);
+}
+
+@include controls.buttons;
+@include controls.fields;
