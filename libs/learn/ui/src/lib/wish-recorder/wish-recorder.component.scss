@@ -2,10 +2,10 @@
 
 :host {
   display: block;
-  padding: var(--jost-space-3);
+  padding: var(--jost-space-3) var(--jost-space-4) var(--jost-space-4);
   border: 1px solid var(--jost-color-border);
   border-radius: var(--jost-radius-md);
-  background: var(--jost-color-surface);
+  background: var(--jost-color-page-light);
 }
 
 form,

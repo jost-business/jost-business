@@ -2,26 +2,31 @@
 
 ul {
   display: grid;
-  gap: var(--jost-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// Rows like the admin app's account list: a line between, none after the last
 li {
   display: flex;
   flex-wrap: wrap;
   gap: var(--jost-space-2) var(--jost-space-3);
   align-items: center;
   justify-content: space-between;
-  padding: var(--jost-space-3);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-md);
-  background: var(--jost-color-surface);
+  min-height: 2.75rem;
+  padding-block: var(--jost-space-2);
+  border-bottom: 1px solid var(--jost-color-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
 }
 
+// The text wraps rather than pushing Withdraw onto a line of its own
 .text {
   display: flex;
+  flex: 1 1 0;
   flex-wrap: wrap;
   gap: var(--jost-space-1) var(--jost-space-3);
   align-items: baseline;
@@ -45,7 +50,9 @@ li {
 }
 
 button {
-  @include wish-controls.button;
+  @include wish-controls.button(quiet-danger);
+
+  flex: none;
 }
 
 .visually-hidden {

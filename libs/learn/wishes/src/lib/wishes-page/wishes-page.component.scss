@@ -12,13 +12,27 @@ p {
   margin: 0;
 }
 
-h2 {
-  font-size: 1.2rem;
-}
-
+// Each part a sheet, like the admin app's: it reads on the scene as it is
 section {
   display: grid;
   gap: var(--jost-space-3);
+  padding: var(--jost-space-3) var(--jost-space-4) var(--jost-space-4);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-surface);
+  box-shadow: var(--jost-shadow-card);
+}
+
+// Titles as labels over the site's gold line
+h2 {
+  margin: 0 calc(-1 * var(--jost-space-4)) var(--jost-space-1);
+  padding: 0 var(--jost-space-4) var(--jost-space-2);
+  border-bottom: 2px solid var(--jost-color-accent-line);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jost-color-text-soft);
 }
 
 .recorders {
@@ -63,10 +77,9 @@ section {
   }
 }
 
-// On a phone the page lies on the language's scene itself
+// On a phone the page lies on the language's scene itself; the sheets carry
+// their own ground
 h1,
-h2,
-.lead,
 .status {
   @include scene.on-scene;
 }

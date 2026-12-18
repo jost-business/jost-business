@@ -1,7 +1,9 @@
 // The controls of the wish components (ADR 0014): big enough to hit with a
 // thumb, since wishes are made and recorded on the phone.
 
+// The 2.75rem are the whole height, padding and border included: a thumb's size
 @mixin text-input {
+  box-sizing: border-box;
   min-height: 2.75rem;
   padding: var(--jost-space-2) var(--jost-space-3);
   border: 1px solid var(--jost-color-border);
@@ -20,6 +22,7 @@
 }
 
 @mixin button($kind: secondary) {
+  box-sizing: border-box;
   min-height: 2.75rem;
   padding: 0 var(--jost-space-4);
   border-radius: var(--jost-radius-md);
@@ -31,6 +34,15 @@
     border: 1px solid var(--jost-color-primary);
     color: var(--jost-color-on-primary);
     background: var(--jost-color-primary);
+  } @else if $kind == quiet-danger {
+    // Rare and harmful: it should not draw the eye like the main actions
+    border: 1px solid transparent;
+    color: var(--jost-color-danger);
+    background: transparent;
+
+    &:hover {
+      text-decoration: underline;
+    }
   } @else if $kind == danger {
     border: 1px solid var(--jost-color-danger);
     color: var(--jost-color-on-primary);

@@ -24,6 +24,9 @@ label {
 
 input {
   @include wish-controls.text-input;
+
+  // A word needs no full-width field
+  max-width: 28rem;
 }
 
 .hint {
