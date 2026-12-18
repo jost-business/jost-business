@@ -1,4 +1,4 @@
-@use '../wish-controls';
+@use 'touch-controls';
 
 form,
 fieldset,
@@ -23,7 +23,7 @@ label {
 }
 
 input {
-  @include wish-controls.text-input;
+  @include touch-controls.text-input;
 
   // A word needs no full-width field
   max-width: 28rem;
@@ -42,7 +42,7 @@ input {
 }
 
 button {
-  @include wish-controls.button(primary);
+  @include touch-controls.button(primary);
 
   justify-self: start;
 }

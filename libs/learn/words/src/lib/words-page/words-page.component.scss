@@ -1,4 +1,5 @@
 @use 'scene';
+@use 'touch-controls';
 
 :host {
   display: grid;
@@ -36,19 +37,10 @@ p {
   font-weight: 500;
 
   input {
-    box-sizing: border-box;
-    min-height: 2.75rem;
-    padding: var(--jost-space-2) var(--jost-space-3);
-    border: 1px solid var(--jost-color-border);
-    border-radius: var(--jost-radius-md);
-    font: inherit;
-    font-weight: normal;
-    background: var(--jost-color-surface);
+    @include touch-controls.text-input;
 
-    &:focus-visible {
-      outline: 3px solid var(--jost-color-focus);
-      outline-offset: 1px;
-    }
+    // The label around it is bold
+    font-weight: normal;
   }
 }
 

@@ -1,5 +1,6 @@
-// The controls of the wish components (ADR 0014): big enough to hit with a
-// thumb, since wishes are made and recorded on the phone.
+// Controls big enough to hit with a thumb, for pages used on the phone (the
+// learn app's words and wishes). The apps and the libraries' tests find this
+// partial by name, like scene and breakpoints.
 
 // The 2.75rem are the whole height, padding and border included: a thumb's size
 @mixin text-input {

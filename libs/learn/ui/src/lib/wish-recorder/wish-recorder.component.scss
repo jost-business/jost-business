@@ -1,4 +1,4 @@
-@use '../wish-controls';
+@use 'touch-controls';
 
 :host {
   display: block;
@@ -58,7 +58,7 @@ summary {
 
 input,
 textarea {
-  @include wish-controls.text-input;
+  @include touch-controls.text-input;
 }
 
 textarea {
@@ -90,13 +90,13 @@ audio {
 }
 
 button {
-  @include wish-controls.button;
+  @include touch-controls.button;
 }
 
 .primary {
-  @include wish-controls.button(primary);
+  @include touch-controls.button(primary);
 }
 
 .stop {
-  @include wish-controls.button(danger);
+  @include touch-controls.button(danger);
 }

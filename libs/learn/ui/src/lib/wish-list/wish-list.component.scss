@@ -1,4 +1,4 @@
-@use '../wish-controls';
+@use 'touch-controls';
 
 ul {
   display: grid;
@@ -50,7 +50,7 @@ li {
 }
 
 button {
-  @include wish-controls.button(quiet-danger);
+  @include touch-controls.button(quiet-danger);
 
   flex: none;
 }
