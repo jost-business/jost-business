@@ -87,6 +87,10 @@ p {
   border-radius: var(--jost-radius-lg);
   background: var(--jost-color-surface);
   box-shadow: var(--jost-shadow-card);
+
+  p {
+    line-height: 1.45;
+  }
 }
 
 .card-area {

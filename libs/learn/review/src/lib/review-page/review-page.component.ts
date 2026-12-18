@@ -29,6 +29,11 @@ export class ReviewPageComponent {
   protected readonly language = inject(LanguageStore);
   private readonly capture = inject(AccessStore).decision('can_capture', () => chosenSet(this.language.chosen()));
   /** Undefined until the answer is there: the empty state waits for it, so its text does not change under a screen reader. */
+  /** How much of the round is rated, in percent: the bar under "N to go". */
+  protected readonly done = computed(() => {
+    const round = this.store.round().length;
+    return round > 0 ? ((round - this.store.queue().length) / round) * 100 : 0;
+  });
   protected readonly captureDecision = computed(() => (this.language.status() === 'ready' ? this.capture() : undefined));
   protected readonly dispatch = injectDispatch(reviewPageEvents);
 

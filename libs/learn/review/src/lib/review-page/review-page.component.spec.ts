@@ -92,6 +92,19 @@ describe('ReviewPageComponent', () => {
     request.flush({ ...card, due: at(4 * DAY), lastReviewAt: at(0), reps: 1, status: 'review' });
   }
 
+  it('fills the bar under the count as the cards of the round are rated', async () => {
+    await open({ cards: [SHUKRAN, BZAF] });
+    const filled = () => document.querySelector<HTMLElement>('.bar > span')?.style.width;
+
+    await expect.element(page.getByText('2 to go')).toBeVisible();
+    expect(filled()).toBe('0%');
+    await userEvent.keyboard('5');
+    await userEvent.keyboard('3');
+    answerRating('a', 3, SHUKRAN);
+    await expect.element(page.getByText('1 to go')).toBeVisible();
+    expect(filled()).toBe('50%');
+  });
+
   it('goes through the cards with the keyboard: 5 shows the answer, a digit rates it', async () => {
     await open({ cards: [SHUKRAN, BZAF] });
 

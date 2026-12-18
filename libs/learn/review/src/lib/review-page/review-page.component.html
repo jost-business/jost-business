@@ -20,7 +20,13 @@
   }
   @case ('ready') {
     @if (store.current(); as card) {
-      <p class="progress">{{ store.queue().length }} to go</p>
+      <div class="where">
+        <p class="progress">{{ store.queue().length }} to go</p>
+        <!-- How much of this round is rated, for the eye -->
+        <div class="bar" aria-hidden="true">
+          <span [style.width.%]="done()"></span>
+        </div>
+      </div>
       @if (store.error(); as error) {
         <p class="error" role="alert">Your rating was not saved: {{ error }}</p>
       }
