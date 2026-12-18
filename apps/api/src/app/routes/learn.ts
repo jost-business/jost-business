@@ -18,8 +18,6 @@ import type {
   LearnReviewRequest,
   LearnSourceDto,
   LearnSourceCardLabelsRequest,
-  LearnSourceInput,
-  LearnWordDto,
   LearnCardCreate,
 } from '@jost/models';
 import { LEARN_LANGUAGE_CODES } from '@jost/models';
@@ -33,7 +31,6 @@ import {
   CARD_COLUMNS,
   cardRoundSchema,
   cardSchema,
-  creatorSchema,
   exampleSchema,
   frontSchema,
   msSchema,
@@ -48,10 +45,8 @@ import {
   labelSchema,
   languagesSchema,
   queueCardSchema,
-  reelUrlSchema,
   SOURCE_COLUMNS,
   sourceSchema,
-  sourceTitleSchema,
   usageSchema,
   uuidSchema,
 } from '../learn/learn-schema';
@@ -64,14 +59,6 @@ const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 const PRACTICE_ROUND = 20;
 /** Clips and sources never change under their name. Only the browser that fetched them may keep them. */
 const AUDIO_CACHE = 'private, max-age=31536000, immutable';
-
-/** The text fields of an upload, checked like PATCH /learn/sources checks them. */
-const uploadFieldsSchema = {
-  type: 'object',
-  required: ['title'],
-  additionalProperties: false,
-  properties: { title: sourceTitleSchema, reelUrl: reelUrlSchema, creator: creatorSchema },
-} as const;
 
 /** A recording marked done has no sound left to cut from (ADR 0008). */
 const DONE_MESSAGE = 'This recording is done: its sound was deleted, so nothing more can be cut from it';
@@ -182,8 +169,9 @@ export default async function (fastify: FastifyInstance) {
 
   // ---- Sources -------------------------------------------------------------
 
-  // multipart/form-data: the text fields (title, reelUrl, creator) first, then
-  // the file. Tab audio from the browser (WebM) or a screen recording (MP4).
+  // multipart/form-data with the file alone: tab audio from the browser
+  // (WebM), the microphone (WebM or MP4) or a screen recording (MP4). Text
+  // fields an older app still sends along are ignored.
   fastify.post<{ Params: SetParams }>(
     '/learn/sets/:language/sources',
     {
@@ -193,21 +181,14 @@ export default async function (fastify: FastifyInstance) {
     async (request, reply) => {
       const file = await request.file({ limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 3, fieldSize: 1000 } });
       if (!file) return reply.badRequest('Send the recording as multipart/form-data');
-      const input = sourceFields(file);
-      const valid = request.compileValidationSchema(uploadFieldsSchema);
-      if (!valid(input)) {
-        file.file.resume();
-        return reply.badRequest(`Invalid field ${valid.errors?.[0]?.instancePath ?? ''}: ${valid.errors?.[0]?.message ?? 'not allowed'}`);
-      }
-
       const converted = await convertUpload(file);
       if (converted === 'too-large') return reply.payloadTooLarge('Recordings can be at most 100 MB');
       if (converted instanceof AudioError) return reply.unsupportedMediaType(converted.message);
 
       try {
         const [source] = await sql<LearnSourceDto[]>`
-          INSERT INTO learn_sources (id, language, title, reel_url, creator, audio_file, duration_ms)
-          VALUES (${randomUUID()}, ${request.params.language}, ${input.title}, ${input.reelUrl}, ${input.creator}, ${converted.file}, ${converted.durationMs})
+          INSERT INTO learn_sources (id, language, audio_file, duration_ms)
+          VALUES (${randomUUID()}, ${request.params.language}, ${converted.file}, ${converted.durationMs})
           RETURNING ${sourceColumns}
         `;
         return reply.code(201).send(source);
@@ -225,37 +206,6 @@ export default async function (fastify: FastifyInstance) {
       return sql<LearnSourceDto[]>`
       SELECT ${sourceColumns} FROM learn_sources WHERE language = ${request.params.language} ORDER BY created_at DESC
     `;
-    },
-  );
-
-  fastify.patch<{ Params: { id: string }; Body: LearnSourceInput }>(
-    '/learn/sources/:id',
-    {
-      config: { authorize: editSource },
-      schema: {
-        params: idParams,
-        body: {
-          type: 'object',
-          additionalProperties: false,
-          minProperties: 1,
-          properties: { title: sourceTitleSchema, reelUrl: reelUrlSchema, creator: creatorSchema },
-        },
-        response: { 200: sourceSchema },
-      },
-    },
-    async (request, reply) => {
-      const { title, reelUrl, creator } = request.body;
-      const changes = {
-        ...(title !== undefined && { title: title.trim() }),
-        ...(reelUrl !== undefined && { reel_url: reelUrl }),
-        ...(creator !== undefined && { creator: emptyToNull(creator) }),
-      };
-      const [source] = await sql<LearnSourceDto[]>`
-        UPDATE learn_sources SET ${sql(changes)}
-        WHERE id = ${request.params.id}
-        RETURNING ${sourceColumns}
-      `;
-      return source ?? reply.notFound('No such source');
     },
   );
 
@@ -573,18 +523,15 @@ export default async function (fastify: FastifyInstance) {
     },
   );
 
-  // Every card in the order of its word, to look through what is there
-  // already; the recording's title comes along so the list can show and
-  // search it without loading the recordings too
+  // Every card in the order of its word, to look through what is there already
   fastify.get<{ Params: SetParams }>(
     '/learn/sets/:language/words',
     { config: { authorize: viewSet }, schema: { params: setParams, response: { 200: wordsSchema } } },
     async request => {
-      const words = await sql<LearnWordDto[]>`
-      SELECT card.*, source.title AS "sourceTitle"
-      FROM (SELECT ${cardColumns} FROM ${cardsWithProgress(request)} WHERE ${cardsAllowed(request, 'can_view')} AND ${inLanguage(request.params.language)}) AS card
-      LEFT JOIN learn_sources AS source ON source.id = card."sourceId"
-      ORDER BY lower(card.front), card.front, card."createdAt"
+      const words = await sql<LearnCardDto[]>`
+      SELECT ${cardColumns} FROM ${cardsWithProgress(request)}
+      WHERE ${cardsAllowed(request, 'can_view')} AND ${inLanguage(request.params.language)}
+      ORDER BY lower(c.front), c.front, c.created_at
     `;
       return { words };
     },
@@ -806,26 +753,6 @@ async function convertUpload(file: MultipartFile): Promise<{ file: string; durat
   } finally {
     await rm(upload, { force: true });
   }
-}
-
-/**
- * The text fields sent before the file. Multipart bodies skip the JSON
- * schemas, so the route checks the result against uploadFieldsSchema.
- */
-function sourceFields(file: MultipartFile): { title: string; reelUrl: string | null; creator: string | null } {
-  const field = (name: string) => {
-    const value = file.fields[name];
-    return value && !Array.isArray(value) && value.type === 'field' ? String(value.value).trim() : '';
-  };
-  // The file name of an upload is a fine title until the user gives a better
-  // one; it is the user's own text only when sent, so only that is checked strictly
-  const fromFileName = file.filename
-    .replace(/\.[^.]*$/, '')
-    .replace(/\p{Cc}+/gu, ' ')
-    .trim()
-    .slice(0, 120)
-    .trim();
-  return { title: field('title') || fromFileName || 'Recording', reelUrl: field('reelUrl') || null, creator: field('creator') || null };
 }
 
 function checkRange(startMs: number, endMs: number, durationMs: number): string | undefined {

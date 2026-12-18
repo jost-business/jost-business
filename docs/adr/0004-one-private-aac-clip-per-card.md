@@ -69,7 +69,9 @@ audio private by construction.
 ## Consequences
 
 - Good: one predictable format for playback and caching.
-- Good: the source link and creator are stored with every source.
+- Good: the source link and creator are stored with every source. (No
+  longer since [ADR-0015](0015-recordings-are-only-material-for-cards.md):
+  they were never filled in and were dropped.)
 - Bad: bigger API image and an extra volume to back up.
 - Limits: upload ≤ 100 MB, source ≤ 10 min, clip 0.2–15 s; checked before
   ffmpeg runs.

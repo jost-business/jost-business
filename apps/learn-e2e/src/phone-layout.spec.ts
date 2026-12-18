@@ -22,7 +22,7 @@ test.describe('the pages on a narrow phone', () => {
       { id: 4, name: 'Greetings and small talk', color: 'mint' },
       { id: 5, name: 'Family and friends', color: 'sky' },
     ];
-    learnApi.sources = [source('souk', 'At the souk')];
+    learnApi.sources = [source('souk', new Date(2026, 11, 12, 11, 30))];
     learnApi.queue = [queueCard('a', 'bshhal', 'How much', 'souk', [2, 3, 4, 5])];
     learnApi.notDue = [queueCard('b', 'shukran', 'Thank you', 'souk')];
   });
@@ -35,7 +35,7 @@ test.describe('the pages on a narrow phone', () => {
   ] as const) {
     test(`keeps ${name} within the screen with many labels chosen`, async ({ page }) => {
       await page.goto(path);
-      await expect(page.getByText(/shukran|bshhal|At the souk/).first()).toBeVisible();
+      await expect(page.getByText(/shukran|bshhal|12 Dec 2026/).first()).toBeVisible();
       const summary = page.locator('summary', { hasText: `${filter}:` });
 
       // Chosen by hand, as the capture page does not read them from the address
@@ -55,7 +55,7 @@ test.describe('the pages on a narrow phone', () => {
 
   test('keeps the marking page within the screen', async ({ page }) => {
     await page.goto('/capture/darija/souk');
-    await expect(page.getByRole('heading', { name: 'At the souk' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Recording of 12 Dec 2026, 11:30' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Mark a word' })).toBeVisible();
 
     await expectNoSidewaysOverflow(page);

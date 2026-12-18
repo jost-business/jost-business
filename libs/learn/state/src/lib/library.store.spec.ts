@@ -24,7 +24,7 @@ describe('LearnLibraryStore', () => {
 
   afterEach(() => http.verify());
 
-  const recording = (title = 'Greetings') => ({ file: new Blob(['audio']), fileName: 'tab.webm', title, reelUrl: null, creator: null });
+  const recording = (fileName = 'tab.webm') => ({ file: new Blob(['audio']), fileName });
 
   function open(sources = [sourceDto('source-1', { cardCount: 2 })], cards = [cardDto('b', { startMs: 3000, endMs: 3500 }), cardDto('a')]) {
     dispatcher.dispatch(capturePageEvents.opened());
@@ -171,15 +171,15 @@ describe('LearnLibraryStore', () => {
     expect(store.error()).toBe('Login required');
   });
 
-  it('uploads a recording with its fields before the file, shows progress and adds the source', () => {
+  it('uploads a recording, the file alone, shows progress and adds the source', () => {
     open([], []);
     const file = new Blob(['audio'], { type: 'audio/webm' });
 
-    dispatcher.dispatch(capturePageEvents.recordingSubmitted({ file, fileName: 'tab.webm', title: 'Greetings', reelUrl: null, creator: 'darija.daily' }));
+    dispatcher.dispatch(capturePageEvents.recordingSubmitted({ file, fileName: 'tab.webm' }));
 
     expect(store.upload()).toEqual({ status: 'uploading', percent: 0 });
     const request = http.expectOne('/api/learn/sets/darija/sources');
-    expect([...(request.request.body as FormData).keys()]).toEqual(['title', 'creator', 'file']);
+    expect([...(request.request.body as FormData).keys()]).toEqual(['file']);
     request.event({ type: HttpEventType.UploadProgress, loaded: 40, total: 100 });
     expect(store.upload()).toEqual({ status: 'uploading', percent: 40 });
     // Sent completely: the server converts it now
@@ -203,11 +203,11 @@ describe('LearnLibraryStore', () => {
 
   it('takes one recording at a time and drops a second one sent meanwhile', () => {
     open([], []);
-    dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording('first')));
+    dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording('first.webm')));
     const request = http.expectOne('/api/learn/sets/darija/sources');
     request.event({ type: HttpEventType.UploadProgress, loaded: 50, total: 100 });
 
-    dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording('second')));
+    dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording('second.webm')));
 
     expect(store.upload().percent).toBe(50);
     expect(store.isUploading()).toBe(true);
@@ -288,17 +288,6 @@ describe('LearnLibraryStore', () => {
     expect(store.sources()[0].cardCount).toBe(3);
   });
 
-  it('renames a source', () => {
-    open();
-
-    dispatcher.dispatch(capturePageEvents.sourceEdited({ id: 'source-1', changes: { title: 'Greetings' } }));
-    const request = http.expectOne({ method: 'PATCH', url: '/api/learn/sources/source-1' });
-    expect(request.request.body).toEqual({ title: 'Greetings' });
-    request.flush(sourceDto('source-1', { title: 'Greetings', cardCount: 2 }));
-
-    expect(store.sources()[0].title).toBe('Greetings');
-  });
-
   it('replaces an edited card with what the API saved, including a new clip', () => {
     open();
 
@@ -324,11 +313,11 @@ describe('LearnLibraryStore', () => {
   it('keeps the list as it is and says why when a change is not saved', () => {
     open();
 
-    dispatcher.dispatch(capturePageEvents.sourceEdited({ id: 'source-1', changes: { title: 'New' } }));
-    http.expectOne('/api/learn/sources/source-1').flush({ message: 'No such source' }, { status: 404, statusText: 'Not Found' });
+    dispatcher.dispatch(capturePageEvents.sourceDeleted({ id: 'source-1' }));
+    http.expectOne('/api/learn/sources/source-1').flush({ message: 'Database down' }, { status: 500, statusText: 'Server Error' });
 
-    expect(store.sources()[0].title).toBe('Reel source-1');
-    expect(store.error()).toBe('No such source');
+    expect(store.sources().map(source => source.id)).toEqual(['source-1']);
+    expect(store.error()).toBe('Database down');
     expect(store.isSaving()).toBe(false);
   });
 

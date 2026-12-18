@@ -44,8 +44,8 @@ describe('permission matrix (ADR 0012)', () => {
       ON CONFLICT (id) DO UPDATE SET disabled_at = NULL
     `;
     await test.app.sql`
-      INSERT INTO learn_sources (id, language, title, audio_file, duration_ms)
-      VALUES (${FIXTURES.source}, 'darija', 'Matrix', 'matrix-source.m4a', 4000) ON CONFLICT DO NOTHING
+      INSERT INTO learn_sources (id, language, audio_file, duration_ms)
+      VALUES (${FIXTURES.source}, 'darija', 'matrix-source.m4a', 4000) ON CONFLICT DO NOTHING
     `;
     await test.app.sql`
       INSERT INTO learn_cards (id, language, front, back, source_id, start_ms, end_ms, clip_file)

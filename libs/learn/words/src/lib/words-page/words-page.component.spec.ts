@@ -3,14 +3,14 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
-import type { LearnLabelDto, LearnWordDto, SessionDto } from '@jost/models';
+import type { LearnLabelDto, LearnCardDto, SessionDto } from '@jost/models';
 import { ADMIN_ACCESS, answerAccess } from '@jost/shared/testing';
 import { WordsPageComponent } from './words-page.component';
 import { answerLanguages, darijaOnly } from '@jost/learn/state/testing';
 
 const at = (offset: number) => new Date(Date.now() + offset).toISOString();
 
-function word(id: string, front: string, back: string, labelIds: number[] = []): LearnWordDto {
+function word(id: string, front: string, back: string, labelIds: number[] = []): LearnCardDto {
   return {
     id,
     language: 'darija',
@@ -28,7 +28,6 @@ function word(id: string, front: string, back: string, labelIds: number[] = []):
     lapses: 0,
     lastReviewAt: at(-1000),
     createdAt: at(-1000),
-    sourceTitle: 'At the café',
     labelIds,
   };
 }
@@ -63,7 +62,7 @@ describe('WordsPageComponent', () => {
     await vi.waitFor(() => expect(answerAccess(http, access)).toBe(1));
   }
 
-  async function open(words: LearnWordDto[], url = '/', access: readonly string[] = ADMIN_ACCESS) {
+  async function open(words: LearnCardDto[], url = '/', access: readonly string[] = ADMIN_ACCESS) {
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(WordsPageComponent);
     await answerSession(access);
@@ -128,13 +127,12 @@ describe('WordsPageComponent', () => {
     const request = http.expectOne('/api/learn/cards/a');
     expect(request.request.method).toBe('PATCH');
     expect(request.request.body).toEqual({ labelIds: [3] });
-    const { sourceTitle, ...card } = word('a', '3afak', 'please', [3]);
-    request.flush(card);
+    request.flush(word('a', '3afak', 'please', [3]));
 
     await userEvent.click(page.getByRole('button', { name: 'Food & drink' }));
     await expect.element(page.getByRole('status')).toHaveTextContent('2 of 3 words');
     expect(fronts()).toEqual(['3afak', 'shukran']);
-    await expect.element(page.getByRole('link', { name: 'At the café' }).first()).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'Recording of 3afak' })).toBeVisible();
   });
 
   it('says when the labels of a word were not saved', async () => {

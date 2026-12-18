@@ -14,10 +14,11 @@
           <span class="note" [attr.lang]="languages[word.language].lang">{{ word.example }}</span>
         }
         <span class="from">
-          @if (word.sourceId && word.sourceTitle) {
-            <a [routerLink]="['/capture', word.language, word.sourceId]">{{ word.sourceTitle }}</a>
-          } @else {
-            Recording deleted
+          <!-- Where its clip was cut, to cut it again: the set's editors only -->
+          @if (editable() && word.sourceId) {
+            <a [routerLink]="['/capture', word.language, word.sourceId]"
+              >Recording<span class="visually-hidden"> of {{ word.front }}</span></a
+            >
           }
           @for (id of word.labelIds; track id) {
             @if (labelById().get(id); as label) {

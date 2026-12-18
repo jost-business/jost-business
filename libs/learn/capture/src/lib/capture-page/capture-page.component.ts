@@ -3,18 +3,17 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { interval, map, of, startWith, switchMap } from 'rxjs';
 import { Events, injectDispatch } from '@ngrx/signals/events';
 import { capturePageEvents, LabelStore, LanguageStore, LearnLibraryStore, NewSourceStore, sourceRecorderEvents } from '@jost/learn/state';
-import { LabelFilterComponent, LabelManagerComponent, type SourceDetails, SourceDetailsFormComponent, SourceListComponent } from '@jost/learn/ui';
+import { LabelFilterComponent, LabelManagerComponent, SourceListComponent } from '@jost/learn/ui';
 
 /**
  * Turning reels and spoken words into recordings (ADR 0006: everything the
  * user does is an event): record the microphone or the sound of a browser
- * tab, or choose a file; name it,
- * upload it; then the list of recordings to label, edit or delete, and the
- * labels themselves (ADR 0009).
+ * tab, or choose a file, and upload it; then the list of recordings to mark
+ * words in, label or delete, and the labels themselves (ADR 0009).
  */
 @Component({
   selector: 'jost-capture-page',
-  imports: [LabelFilterComponent, LabelManagerComponent, SourceDetailsFormComponent, SourceListComponent],
+  imports: [LabelFilterComponent, LabelManagerComponent, SourceListComponent],
   templateUrl: './capture-page.component.html',
   styleUrl: './capture-page.component.scss',
 })
@@ -25,12 +24,6 @@ export class CapturePageComponent {
   /** The recordings are those of the chosen language (ADR 0013), and so are the labels to filter them by. */
   protected readonly language = inject(LanguageStore);
   protected readonly dispatch = injectDispatch(capturePageEvents);
-
-  /** What the form starts with: the file name without its extension. */
-  protected readonly draftDetails = computed<SourceDetails | null>(() => {
-    const draft = this.newSource.draft();
-    return draft ? { title: draft.fileName.replace(/\.[^.]+$/, '').slice(0, 120), reelUrl: null, creator: null } : null;
-  });
 
   /** The recording's length on screen, ticking only while it records. */
   protected readonly recordedFor = toSignal(
@@ -68,6 +61,7 @@ export class CapturePageComponent {
       const hasDraft = this.newSource.draft() !== null;
       untracked(() => {
         if (recorder === 'recording') this.focus('[data-focus="stop"]');
+        else if (!hadDraft && hasDraft) this.focus('[data-focus="upload"]');
         else if (hadDraft && !hasDraft) this.focus('[data-focus="microphone"]');
         hadDraft = hasDraft;
       });
@@ -103,8 +97,8 @@ export class CapturePageComponent {
     });
   }
 
-  protected upload(details: SourceDetails): void {
+  protected upload(): void {
     const draft = this.newSource.draft();
-    if (draft) this.dispatch.recordingSubmitted({ file: draft.file, fileName: draft.fileName, ...details });
+    if (draft) this.dispatch.recordingSubmitted({ file: draft.file, fileName: draft.fileName });
   }
 }

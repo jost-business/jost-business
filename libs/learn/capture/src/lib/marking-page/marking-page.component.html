@@ -1,5 +1,12 @@
 <a class="back" routerLink="../..">← Recordings</a>
-<h1>{{ source()?.title ?? 'Mark words' }}</h1>
+<!-- A recording has no name of its own: it is named by when it was made -->
+<h1>
+  @if (source(); as source) {
+    Recording of {{ source.createdAt | recordingName }}
+  } @else {
+    Mark words
+  }
+</h1>
 
 @switch (marking.status()) {
   @case ('ready') {
@@ -102,7 +109,7 @@
 }
 
 <dialog #doneDialog aria-labelledby="done-title">
-  <h2 id="done-title">Done with "{{ source()?.title }}"?</h2>
+  <h2 id="done-title">Done with this recording?</h2>
   <p>
     Its sound is deleted to save space.
     @if (cards().length === 1) {

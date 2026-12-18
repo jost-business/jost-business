@@ -3,17 +3,12 @@
 <section class="sheet" aria-labelledby="new-recording">
   <h2 id="new-recording">New recording</h2>
 
-  @if (draftDetails(); as details) {
-    <p class="ready">Ready to upload: {{ newSource.draft()?.fileName }}</p>
-    <jost-source-details-form
-      idPrefix="new"
-      submitLabel="Upload"
-      [initial]="details"
-      [focusTitle]="true"
-      [busy]="library.isUploading()"
-      (submitted)="upload($event)"
-      (cancelled)="dispatch.draftDiscarded()"
-    />
+  @if (newSource.draft(); as draft) {
+    <p class="ready">Ready to upload: {{ draft.fileName }}</p>
+    <div class="draft-actions">
+      <button type="button" class="primary" data-focus="upload" [disabled]="library.isUploading()" (click)="upload()">Upload</button>
+      <button type="button" [disabled]="library.isUploading()" (click)="dispatch.draftDiscarded()">Discard</button>
+    </div>
     @switch (library.upload().status) {
       @case ('uploading') {
         <label class="progress">
@@ -112,9 +107,7 @@
         [sources]="library.shownSources()"
         [labels]="labels.labels()"
         [busy]="library.isSaving()"
-        [error]="library.error()"
         [emptyText]="library.sources().length > 0 ? 'No recordings have these labels.' : 'No recordings yet. Record or choose a file above.'"
-        (edited)="dispatch.sourceEdited($event)"
         (deleted)="delete($event)"
         (cardLabelsChanged)="dispatch.sourceCardLabelsChanged($event)"
       />

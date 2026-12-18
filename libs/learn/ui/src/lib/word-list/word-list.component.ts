@@ -4,7 +4,7 @@ import { LEARN_LANGUAGES, type LearnLabelDto, type LearnLanguage } from '@jost/m
 import { LabelChipComponent } from '../label-chip/label-chip.component';
 import { type LabelChoice, LabelPickerComponent } from '../label-picker/label-picker.component';
 
-/** A word as the list shows it; the learn state's LearnWord fits. */
+/** A word as the list shows it; the learn state's LearnCard fits. */
 export interface WordListItem {
   id: string;
   /** The set it belongs to (ADR 0013): its words are marked up in that language. */
@@ -14,7 +14,6 @@ export interface WordListItem {
   usage: string | null;
   example: string | null;
   sourceId: string | null;
-  sourceTitle: string | null;
   labelIds: number[];
   clipUrl: string;
 }

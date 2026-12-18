@@ -11,10 +11,6 @@ const line = (maxLength: number) => ({ type: 'string', minLength: 1, maxLength, 
 // Free text that may span lines (usage notes, an example sentence)
 const text = (maxLength: number) => ({ type: ['string', 'null'], maxLength, pattern: '^[^\\x00-\\x09\\x0b-\\x1f\\x7f]*$' }) as const;
 
-export const sourceTitleSchema = line(120);
-export const reelUrlSchema = { type: ['string', 'null'], maxLength: 500, pattern: '^https://[^\\s]+$' } as const;
-export const creatorSchema = { type: ['string', 'null'], maxLength: 80, pattern: '^[^\\p{Cc}]*$' } as const;
-
 export const frontSchema = line(200);
 export const backSchema = line(200);
 export const usageSchema = text(1000);
@@ -23,13 +19,10 @@ export const msSchema = { type: 'integer', minimum: 0, maximum: MAX_SOURCE_MS } 
 
 export const sourceSchema = {
   type: 'object',
-  required: ['id', 'language', 'title', 'reelUrl', 'creator', 'durationMs', 'createdAt', 'doneAt', 'cardCount', 'labelIds'],
+  required: ['id', 'language', 'durationMs', 'createdAt', 'doneAt', 'cardCount', 'labelIds'],
   properties: {
     id: { type: 'string' },
     language: { type: 'string' },
-    title: { type: 'string' },
-    reelUrl: { type: ['string', 'null'] },
-    creator: { type: ['string', 'null'] },
     durationMs: { type: 'integer' },
     createdAt: { type: 'string', format: 'date-time' },
     doneAt: { type: ['string', 'null'], format: 'date-time' },
@@ -114,14 +107,7 @@ export const wordsSchema = {
   properties: {
     words: {
       type: 'array',
-      items: {
-        type: 'object',
-        required: [...Object.keys(cardProperties), 'sourceTitle'],
-        properties: {
-          ...cardProperties,
-          sourceTitle: { type: ['string', 'null'] },
-        },
-      },
+      items: { type: 'object', required: Object.keys(cardProperties), properties: cardProperties },
     },
   },
 } as const;
@@ -178,7 +164,7 @@ export const languagesSchema = {
  * The columns of a LearnSourceDto, for SELECT and RETURNING on learn_sources (through sql.unsafe).
  * Its labels are those of its cards (ADR 0010): what the recording is about, to show and filter by.
  */
-export const SOURCE_COLUMNS = `id, language, title, reel_url AS "reelUrl", creator, duration_ms AS "durationMs", created_at AS "createdAt", done_at AS "doneAt",
+export const SOURCE_COLUMNS = `id, language, duration_ms AS "durationMs", created_at AS "createdAt", done_at AS "doneAt",
   (SELECT count(*)::int FROM learn_cards c WHERE c.source_id = learn_sources.id) AS "cardCount",
   ARRAY(SELECT DISTINCT cl.label_id FROM learn_card_labels cl JOIN learn_cards c ON c.id = cl.card_id
     WHERE c.source_id = learn_sources.id ORDER BY cl.label_id) AS "labelIds"`;

@@ -67,6 +67,9 @@ and creator with the cards, and only when the user says the recording is done.
   (check constraint). Done twice changes nothing.
 - Amends ADR-0004 where it says the source stays so a range can be re-cut:
   that holds until the recording is done.
+- Since [ADR-0015](0015-recordings-are-only-material-for-cards.md) a
+  recording has no title, reel link or creator: a done recording keeps only
+  its cards' link to it.
 
 ## Links
 

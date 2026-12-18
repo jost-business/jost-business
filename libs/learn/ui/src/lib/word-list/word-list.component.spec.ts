@@ -18,7 +18,6 @@ const WORDS: WordListItem[] = [
     usage: 'asking a price',
     example: 'bshhal hada?',
     sourceId: 'souk',
-    sourceTitle: 'At the souk',
     labelIds: [2, 99],
     clipUrl: '/api/learn/clips/a.m4a',
   },
@@ -30,7 +29,6 @@ const WORDS: WordListItem[] = [
     usage: null,
     example: null,
     sourceId: null,
-    sourceTitle: null,
     labelIds: [],
     clipUrl: '/api/learn/clips/b.m4a',
   },
@@ -58,14 +56,16 @@ describe('WordListComponent', () => {
     for (const text of ['bshhal', 'how much', 'asking a price', 'bshhal hada?']) {
       await expect.element(first.getByText(text, { exact: true })).toBeVisible();
     }
-    await expect.element(page.getByRole('link', { name: 'At the souk' })).toHaveAttribute('href', '/capture/darija/souk');
+    // To cut its clip again where it was cut
+    await expect.element(page.getByRole('link', { name: 'Recording of bshhal' })).toHaveAttribute('href', '/capture/darija/souk');
     // Each word in its own language, for screen readers (ADR 0013)
     await expect.element(page.getByText('bshhal', { exact: true })).toHaveAttribute('lang', 'ary-Latn');
     await expect.element(page.getByText('jetzt', { exact: true })).toHaveAttribute('lang', 'de');
     await expect.element(first.getByText('Shopping & souk')).toBeVisible();
     // Label 99 is gone: no empty chip for it
     expect(first.element().querySelectorAll('jost-label-chip')).toHaveLength(1);
-    await expect.element(page.getByRole('listitem').nth(1).getByText('Recording deleted')).toBeVisible();
+    // Recorded as a wish, or its recording deleted: nothing to link to
+    expect(page.getByRole('link', { name: 'Recording of jetzt' }).elements()).toHaveLength(0);
   });
 
   it('offers no labelling where the words may not change', async () => {
@@ -73,6 +73,8 @@ describe('WordListComponent', () => {
 
     await expect.element(page.getByRole('button', { name: 'Play jetzt' })).toBeVisible();
     expect(page.getByRole('button', { name: /^Labels of/ }).elements()).toHaveLength(0);
+    // Its recording is the editors' too
+    expect(page.getByRole('link', { name: /^Recording of/ }).elements()).toHaveLength(0);
   });
 
   it('plays a word', async () => {

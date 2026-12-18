@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
 import type { LearnLanguage } from '@jost/models';
 import { LabelStore, type LearnCard, LearnLibraryStore, MarkingStore, markingPageEvents } from '@jost/learn/state';
-import { CardFormComponent, CardListComponent, type CardText, WaveformComponent } from '@jost/learn/ui';
+import { CardFormComponent, CardListComponent, type CardText, RecordingNamePipe, WaveformComponent } from '@jost/learn/ui';
 
 const NO_TEXT: CardText = { front: '', back: '', usage: null, example: null, labelIds: [] };
 
@@ -17,7 +17,7 @@ const NO_TEXT: CardText = { front: '', back: '', usage: null, example: null, lab
  */
 @Component({
   selector: 'jost-marking-page',
-  imports: [DatePipe, RouterLink, WaveformComponent, CardFormComponent, CardListComponent],
+  imports: [DatePipe, RecordingNamePipe, RouterLink, WaveformComponent, CardFormComponent, CardListComponent],
   templateUrl: './marking-page.component.html',
   styleUrl: './marking-page.component.scss',
 })

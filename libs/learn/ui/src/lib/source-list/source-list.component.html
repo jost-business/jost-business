@@ -4,69 +4,53 @@
   <ul class="list">
     @for (source of sources(); track source.id) {
       <li class="item">
-        @if (editing() === source.id) {
-          <jost-source-details-form
-            [initial]="source"
-            [idPrefix]="'edit-' + source.id"
-            [busy]="busy()"
-            [focusTitle]="true"
-            (submitted)="save(source.id, $event)"
-            (cancelled)="close(source.id)"
-          />
-        } @else {
-          <div class="head">
-            <h3>{{ source.title }}</h3>
-            <p class="facts">
-              {{ source.createdAt | date: 'd MMM y' }} · {{ duration(source.durationMs) }} ·
-              {{ source.cardCount === 1 ? '1 card' : source.cardCount + ' cards' }}
-              @if (source.creator) {
-                · {{ source.creator }}
-              }
-              @if (source.doneAt) {
-                · done
-              }
-            </p>
-            @let labels = labelsOf()(source);
-            @if (labels.length > 0) {
-              <ul class="chips" aria-label="Labels">
-                @for (label of labels; track label.id) {
-                  <li><jost-label-chip [label]="label" /></li>
-                }
-              </ul>
+        <!-- Named by when it was made: a recording is only what its cards are cut from.
+             Its length goes into the names too, so two of the same minute still sound apart -->
+        @let made = source.createdAt | recordingName;
+        @let name = 'the ' + duration(source.durationMs) + ' recording of ' + made;
+        <div class="head">
+          <h3>{{ made }}</h3>
+          <p class="facts">
+            {{ duration(source.durationMs) }} ·
+            {{ source.cardCount === 1 ? '1 card' : source.cardCount + ' cards' }}
+            @if (source.doneAt) {
+              · done
             }
-            @if (source.reelUrl) {
-              <a class="reel" [href]="source.reelUrl" target="_blank" rel="noopener noreferrer">Open the reel</a>
-            }
-          </div>
-          <div class="actions">
-            <a class="mark" [routerLink]="[source.language, source.id]">
-              @if (source.doneAt) {
-                Cards<span class="visually-hidden"> of {{ source.title }}</span>
-              } @else {
-                Mark words<span class="visually-hidden"> in {{ source.title }}</span>
+          </p>
+          @let labels = labelsOf()(source);
+          @if (labels.length > 0) {
+            <ul class="chips" aria-label="Labels">
+              @for (label of labels; track label.id) {
+                <li><jost-label-chip [label]="label" /></li>
               }
-            </a>
-            <!-- Labels sit on cards (ADR 0010): without cards there is nothing to label -->
-            @if (source.cardCount > 0) {
-              <button type="button" [attr.data-labels]="source.id" [disabled]="busy()" (click)="chooseLabels(source)">
-                Labels<span class="visually-hidden"> of the cards of {{ source.title }}</span>
-              </button>
+            </ul>
+          }
+        </div>
+        <div class="actions">
+          <a class="mark" [routerLink]="[source.language, source.id]">
+            @if (source.doneAt) {
+              Cards<span class="visually-hidden"> of {{ name }}</span>
+            } @else {
+              Mark words<span class="visually-hidden"> in {{ name }}</span>
             }
-            <button type="button" [attr.data-edit]="source.id" [disabled]="busy()" (click)="open(source.id)">
-              Edit<span class="visually-hidden"> {{ source.title }}</span>
+          </a>
+          <!-- Labels sit on cards (ADR 0010): without cards there is nothing to label -->
+          @if (source.cardCount > 0) {
+            <button type="button" [attr.data-labels]="source.id" [disabled]="busy()" (click)="chooseLabels(source)">
+              Labels<span class="visually-hidden"> of the cards of {{ name }}</span>
             </button>
-            <button type="button" class="danger" [disabled]="busy()" (click)="askToDelete(source)">
-              Delete<span class="visually-hidden"> {{ source.title }}</span>
-            </button>
-          </div>
-        }
+          }
+          <button type="button" class="danger" [disabled]="busy()" (click)="askToDelete(source)">
+            Delete<span class="visually-hidden"> {{ name }}</span>
+          </button>
+        </div>
       </li>
     }
   </ul>
 }
 
 <dialog #deleteDialog aria-labelledby="delete-title" (close)="deleting.set(null)">
-  <h2 id="delete-title">Delete "{{ deleting()?.title }}"?</h2>
+  <h2 id="delete-title">Delete {{ nameOf(deleting()) }}?</h2>
   <p>The recording goes. Cards made from it stay, with their sound.</p>
   <div class="dialog-actions">
     <button type="button" class="danger" (click)="confirmDelete()">Delete</button>
@@ -78,7 +62,7 @@
 <dialog #labelDialog aria-labelledby="labels-title" (close)="labelling.set(null)">
   @if (labelling(); as labelling) {
     <form (submit)="saveLabels($event)">
-      <h2 id="labels-title">Labels of the cards of "{{ labelling.source.title }}"</h2>
+      <h2 id="labels-title">Labels of the cards of {{ nameOf(labelling.source) }}</h2>
       <p class="hint">Ticked: all its cards have the label. Half ticked: some do, and keep it as it is unless you change it.</p>
       <jost-label-picker [labels]="labels()" [selected]="labelling.selected" [partly]="labelling.partly" [legendHidden]="true" (changed)="pick($event)" />
       <div class="dialog-actions">

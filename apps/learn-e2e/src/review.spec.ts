@@ -39,7 +39,7 @@ test.describe('reviewing cards', () => {
 
 test.describe('labels and practice', () => {
   test('learns only the cards of the labels chosen, and keeps the choice in the address', async ({ page, learnApi }) => {
-    learnApi.sources = [source('kitchen', 'In the kitchen'), source('souk', 'At the souk')];
+    learnApi.sources = [source('kitchen'), source('souk', new Date(2026, 11, 12, 11, 30))];
     learnApi.queue = [queueCard('a', 'khobz', 'Bread', 'kitchen', [3]), queueCard('b', 'bshhal', 'How much', 'souk', [2])];
     await page.goto('/srs');
     await expect(page.getByText('2 to go')).toBeVisible();
@@ -75,7 +75,7 @@ test.describe('labels and practice', () => {
 
 test.describe('browsing without rating', () => {
   test('guesses, shows the answer and moves on, on the start page with its labels', async ({ page, learnApi }) => {
-    learnApi.sources = [source('kitchen', 'In the kitchen'), source('souk', 'At the souk')];
+    learnApi.sources = [source('kitchen'), source('souk', new Date(2026, 11, 12, 11, 30))];
     learnApi.notDue = [
       queueCard('a', 'khobz', 'Bread', 'kitchen', [3]),
       queueCard('b', 'atay', 'Tea', 'kitchen', [3]),

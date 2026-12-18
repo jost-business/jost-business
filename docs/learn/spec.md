@@ -30,14 +30,16 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      - Done: 4a, recordings: `libs/learn/capture` (page), `libs/learn/ui`
        (details form, list), `NewSourceStore` in `libs/learn/state` (tab
        recording with `getDisplayMedia` + `MediaRecorder`, chosen file,
-       draft until uploaded); upload with progress, edit, delete.
+       draft until uploaded); upload with progress, edit, delete (details
+       form and edit dropped later, ADR 0015).
      - Done: 4b, marking at `capture/:sourceId`: `MarkingStore` (sound
        decoded once, range, exact preview with `AudioBufferSourceNode`,
        loop that follows the handles), waveform with two slider handles,
        card form "Save & next", the recording's cards to play, change
        (re-cut only when the range moved) and delete.
      - Done: a recording can be marked done (ADR 0008): its sound is
-       deleted to save space, title, reel link, creator and cards stay
+       deleted to save space, its cards stay (title, reel link and creator
+       were dropped later, ADR 0015)
        (migration `009`, `POST /learn/sources/:id/done`, 410 for its sound).
    - Done: step 5, `libs/learn/review` at `/learn/` (since 2026-12-16 at `/learn/srs`, see below): the card with its clip
      (plays once when it comes up, again with ▶ or Space), "Show answer" (key 5),
@@ -139,6 +141,9 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      or editor of a set may write the word, how it is used and an example
      with the wish, at a computer; on the phone the recorder shows them
      filled in, so the word only has to be said.
+   - Done: recordings without details (ADR 0015, 2026-12-18, migration
+     `019`): no title, reel link or creator any more; a recording is
+     uploaded in one tap and named by when it was made.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:
@@ -150,8 +155,6 @@ Notes from building step 1:
 - Clips are served at `/learn/clips/<name>` (the name changes with every
   re-cut), sources at `/learn/sources/<id>/audio`; both answer Range requests,
   which Safari needs for audio.
-- Upload fields (title, reelUrl, creator) must come before the file in the
-  FormData.
 - The API side of deployment moved from step 3 into step 1, so the routes
   work when deployed: ffmpeg in the API image, volume `learn_data`, nginx
   location for uploads with a 180 s timeout (now
@@ -216,26 +219,27 @@ Notes from building step 4:
 
 ## Decisions
 
-| Topic          | Decision                                                                                                                                                                                                               |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where          | Own Angular app at `jost.business/learn` (own container, manifest, service worker), not part of travel                                                                                                                 |
-| Form           | Installable PWA                                                                                                                                                                                                        |
-| Offline        | Online first. Offline learning (cache cards and clips, queue reviews) is slice 2                                                                                                                                       |
-| Script         | Darija in **Arabizi only** (Latin letters with digits: `3afak`, `bzzaf`, `smahli`); no Arabic script field                                                                                                             |
-| Users          | Behind the existing login (session cookie). Learners of a language set learn its cards with their own progress; admins capture and edit (ADR 0013)                                                                     |
-| Capture        | At the computer: record the reel's **tab audio** in the app (Chrome/Edge, `getDisplayMedia`) or upload an MP4 (Snipping Tool)                                                                                          |
-| Marking        | Waveform of the whole recording; set start/end per word, loop the range, fill in the card, "save & next"                                                                                                               |
-| Audio per card | **Exactly one AAC/M4A clip per card**, whatever the source; the server converts and cuts with ffmpeg; the source audio is kept so a range can be re-cut, until the recording is marked done (ADR 0008)                 |
-| Privacy        | Reel audio belongs to its creators: clips are served by the API, not by nginx like the photos, only behind the login, to the learners and editors of the card's set (ADR 0013); the source link and creator are stored |
-| Scheduling     | Spaced repetition with **FSRS** (`ts-fsrs`) on the server; ratings Again/Hard/Good/Easy; review log kept                                                                                                               |
-| Topics         | Labels on cards, set per word or for all cards of a recording (ADR 0010); filter with OR; practice rounds outside the FSRS schedule (ADR 0009)                                                                         |
-| Gamification   | Light: later a daily goal and streak, short sessions                                                                                                                                                                   |
+| Topic          | Decision                                                                                                                                                                                                                               |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where          | Own Angular app at `jost.business/learn` (own container, manifest, service worker), not part of travel                                                                                                                                 |
+| Form           | Installable PWA                                                                                                                                                                                                                        |
+| Offline        | Online first. Offline learning (cache cards and clips, queue reviews) is slice 2                                                                                                                                                       |
+| Script         | Darija in **Arabizi only** (Latin letters with digits: `3afak`, `bzzaf`, `smahli`); no Arabic script field                                                                                                                             |
+| Users          | Behind the existing login (session cookie). Learners of a language set learn its cards with their own progress; admins capture and edit (ADR 0013)                                                                                     |
+| Capture        | At the computer: record the reel's **tab audio** in the app (Chrome/Edge, `getDisplayMedia`) or upload an MP4 (Snipping Tool)                                                                                                          |
+| Marking        | Waveform of the whole recording; set start/end per word, loop the range, fill in the card, "save & next"                                                                                                                               |
+| Audio per card | **Exactly one AAC/M4A clip per card**, whatever the source; the server converts and cuts with ffmpeg; the source audio is kept so a range can be re-cut, until the recording is marked done (ADR 0008)                                 |
+| Privacy        | Reel audio belongs to its creators: clips are served by the API, not by nginx like the photos, only behind the login, to the learners and editors of the card's set (ADR 0013); a recording stores nothing about its origin (ADR 0015) |
+| Scheduling     | Spaced repetition with **FSRS** (`ts-fsrs`) on the server; ratings Again/Hard/Good/Easy; review log kept                                                                                                                               |
+| Topics         | Labels on cards, set per word or for all cards of a recording (ADR 0010); filter with OR; practice rounds outside the FSRS schedule (ADR 0009)                                                                                         |
+| Gamification   | Light: later a daily goal and streak, short sessions                                                                                                                                                                                   |
 
 ## Slice 1 (draft)
 
 **Data** (`apps/api/src/migrations/008_learn.sql`):
 
-- `learn_sources`: id, user, title, reel url, creator, audio file, duration.
+- `learn_sources`: id, user, title, reel url, creator, audio file, duration
+  (title, reel url and creator dropped in `019`, ADR 0015).
 - `learn_cards`: id, user, language (`darija`), front (Arabizi), back
   (English), usage, example, source + start/end ms, clip file, FSRS state
   (due, stability, difficulty, reps, lapses, state, last review).

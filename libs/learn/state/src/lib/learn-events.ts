@@ -7,12 +7,11 @@ import type {
   LearnLanguage,
   LearnLanguagesDto,
   LearnRating,
-  LearnSourceInput,
   LearnWishDto,
   LearnWishRecordedDto,
   NewLearnCard,
 } from '@jost/models';
-import type { LearnBrowseCard, LearnCard, LearnQueueCard, LearnRange, LearnSource, LearnWord, NewLearnSource } from './learn-models';
+import type { LearnBrowseCard, LearnCard, LearnQueueCard, LearnRange, LearnSource, NewLearnSource } from './learn-models';
 
 // Events say what happened, from the view of where it happened, in the past
 // tense (ADR 0006). Pages dispatch what the user did; the stores' handlers
@@ -91,7 +90,6 @@ export const capturePageEvents = eventGroup({
     fileChosen: type<{ file: File }>(),
     draftDiscarded: type<void>(),
     recordingSubmitted: type<NewLearnSource>(),
-    sourceEdited: type<{ id: string; changes: LearnSourceInput }>(),
     sourceDeleted: type<{ id: string }>(),
     /** Labels for every card of the recording, and labels to take from each (ADR 0010). */
     sourceCardLabelsChanged: type<{ id: string; add: number[]; remove: number[] }>(),
@@ -219,7 +217,6 @@ export const accountStreamEvents = eventGroup({
 
 /** The page events that change something on the server. */
 export type LearnLibraryChange = ReturnType<
-  | typeof capturePageEvents.sourceEdited
   | typeof capturePageEvents.sourceDeleted
   | typeof capturePageEvents.sourceCardLabelsChanged
   | typeof markingPageEvents.cardSubmitted
@@ -246,7 +243,7 @@ export const learnApiEvents = eventGroup({
     browseLoadFailed: type<{ message: string }>(),
     /** The session ended meanwhile: the page goes to the login. */
     browseLoginRequired: type<void>(),
-    wordsLoaded: type<{ words: LearnWord[] }>(),
+    wordsLoaded: type<{ words: LearnCard[] }>(),
     wordsLoadFailed: type<{ message: string }>(),
     queueLoadFailed: type<{ message: string }>(),
     cardRated: type<{ card: LearnQueueCard; rating: LearnRating }>(),

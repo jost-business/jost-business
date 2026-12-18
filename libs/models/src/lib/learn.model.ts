@@ -51,14 +51,15 @@ export type LearnRating = 1 | 2 | 3 | 4;
 /** Where a card is in FSRS scheduling. */
 export type LearnCardStatus = 'new' | 'learning' | 'review' | 'relearning';
 
-/** A recording of one reel. Its audio is at /learn/sources/<id>/audio. */
+/**
+ * A recording, of a reel, a tab or the microphone: only the material its
+ * cards are cut from, named by when it was made. Its audio is at
+ * /learn/sources/<id>/audio.
+ */
 export interface LearnSourceDto {
   id: string;
   /** The set its cards go into (ADR 0013). */
   language: LearnLanguage;
-  title: string;
-  reelUrl: string | null;
-  creator: string | null;
   durationMs: number;
   createdAt: string;
   /** When it was marked done and its sound deleted (ADR 0008); null while words can be marked. */
@@ -67,13 +68,6 @@ export interface LearnSourceDto {
   cardCount: number;
   /** The labels its cards have, each once (ADR 0010); set on the cards, not here. */
   labelIds: number[];
-}
-
-/** PATCH /learn/sources/:id. Also the text fields sent along with an upload. */
-export interface LearnSourceInput {
-  title?: string;
-  reelUrl?: string | null;
-  creator?: string | null;
 }
 
 /** A card. Its clip is at /learn/clips/<clip>; the name changes with every re-cut. */
@@ -161,15 +155,9 @@ export interface LearnBrowseDto {
   cards: LearnBrowseCardDto[];
 }
 
-/** A card with the title of the recording it comes from. */
-export interface LearnWordDto extends LearnCardDto {
-  /** Null once the recording is deleted. */
-  sourceTitle: string | null;
-}
-
 /** GET /learn/words: every card, in the order of its word. */
 export interface LearnWordsDto {
-  words: LearnWordDto[];
+  words: LearnCardDto[];
 }
 
 /**

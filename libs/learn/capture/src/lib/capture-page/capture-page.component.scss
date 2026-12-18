@@ -41,9 +41,21 @@ h2 {
   color: var(--jost-color-text-soft);
 }
 
+// One button rule for all, so the plain Discard costs no second copy of it
+button,
+.file {
+  @include touch.button;
+}
+
 .primary,
 .file {
-  @include touch.button(primary);
+  @include touch.button-kind(primary);
+}
+
+.draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-2);
 }
 
 // The real input stays reachable by keyboard and screen readers, only unseen

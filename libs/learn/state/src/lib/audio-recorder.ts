@@ -113,7 +113,7 @@ export function recordAudio(options: RecordingOptions, stop$: Observable<unknown
   });
 }
 
-/** Like voice-recording-2026-12-18-1750.webm; the server takes it as the title if none is given. */
+/** Like voice-recording-2026-12-18-1750.webm: what the draft says it will upload, and the upload's file name. */
 export function recordingFileName(prefix: string, startedAt: Date, file: Blob): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   const stamp = `${startedAt.getFullYear()}-${pad(startedAt.getMonth() + 1)}-${pad(startedAt.getDate())}-${pad(startedAt.getHours())}${pad(startedAt.getMinutes())}`;

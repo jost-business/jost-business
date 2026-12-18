@@ -5,12 +5,11 @@ test.describe('capturing words', () => {
     await page.goto('/capture');
 
     await page.getByLabel('Choose a file').setInputFiles({ name: 'market.wav', mimeType: 'audio/wav', buffer: wav(3) });
-    await expect(page.getByLabel('Title')).toHaveValue('market');
-    await page.getByLabel('Title').fill('At the market');
     await page.getByRole('button', { name: 'Upload' }).click();
 
-    await page.getByRole('link', { name: 'Mark words in At the market' }).click();
-    await expect(page.getByRole('heading', { name: 'At the market' })).toBeVisible();
+    // Named by when it was made, nothing to fill in
+    await page.getByRole('link', { name: 'Mark words in the 0:03 recording of 18 Dec 2026, 09:15' }).click();
+    await expect(page.getByRole('heading', { name: 'Recording of 18 Dec 2026, 09:15' })).toBeVisible();
 
     // The range starts at 0–1.5 s; move it to 1–2 s
     const start = page.getByRole('slider', { name: 'Start' });
@@ -35,7 +34,7 @@ test.describe('capturing words', () => {
   });
 
   test('makes a label, gives it to the cards of a recording and shows only the recordings with it', async ({ page, learnApi }) => {
-    learnApi.sources = [source('kitchen', 'In the kitchen'), source('cafe', 'At the café')];
+    learnApi.sources = [source('kitchen'), source('cafe', new Date(2026, 11, 12, 11, 30))];
     learnApi.cards = [queueCard('k', 'khobz', 'Bread', 'kitchen', [3]), queueCard('a', 'atay', 'Tea', 'cafe'), queueCard('q', 'qahwa', 'Coffee', 'cafe')];
     await page.goto('/capture');
 
@@ -45,8 +44,8 @@ test.describe('capturing words', () => {
     await page.getByRole('button', { name: 'Add label' }).click();
     await expect(page.getByRole('button', { name: 'Edit Animals' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Labels of the cards of At the café' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Labels of the cards of "At the café"' });
+    await page.getByRole('button', { name: 'Labels of the cards of the 0:03 recording of 12 Dec 2026, 11:30' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Labels of the cards of the 0:03 recording of 12 Dec 2026, 11:30' });
     await dialog.getByRole('checkbox', { name: 'Animals' }).check();
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toBeHidden();
@@ -58,7 +57,7 @@ test.describe('capturing words', () => {
 
     await page.getByText(/^Show recordings with the labels:/).click();
     await page.getByRole('group', { name: 'Show recordings with the labels' }).getByRole('button', { name: 'Animals' }).click();
-    await expect(page.getByRole('heading', { name: 'At the café' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'In the kitchen' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: '12 Dec 2026, 11:30' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '12 Dec 2026, 10:00' })).toBeHidden();
   });
 });

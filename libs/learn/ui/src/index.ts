@@ -1,4 +1,3 @@
-export * from './lib/source-details-form/source-details-form.component';
 export * from './lib/source-list/source-list.component';
 export * from './lib/waveform/waveform.component';
 export * from './lib/card-form/card-form.component';
@@ -17,3 +16,4 @@ export * from './lib/language-switch/language-switch.component';
 export * from './lib/wish-form/wish-form.component';
 export * from './lib/wish-list/wish-list.component';
 export * from './lib/wish-recorder/wish-recorder.component';
+export * from './lib/recording-name/recording-name.pipe';

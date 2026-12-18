@@ -15,8 +15,8 @@ describe('WordsStore', () => {
   const WORDS = [
     wordDto('a', { front: '3afak', back: 'please', labelIds: [2] }),
     wordDto('b', { front: 'bzaf', back: 'a lot', usage: 'shukran bzaf: thanks a lot', labelIds: [3] }),
-    wordDto('c', { front: 'Ṣmaḥli', back: 'excuse me', sourceTitle: 'At the souk', labelIds: [2, 3] }),
-    wordDto('d', { front: 'daba', back: 'now', sourceTitle: null }),
+    wordDto('c', { front: 'Ṣmaḥli', back: 'excuse me', labelIds: [2, 3] }),
+    wordDto('d', { front: 'daba', back: 'now' }),
   ];
 
   beforeEach(() => {
@@ -45,10 +45,9 @@ describe('WordsStore', () => {
     expect(store.status()).toBe('ready');
     expect(shown()).toEqual(['a', 'b', 'c', 'd']);
     expect(store.shown()[0].clipUrl).toBe('/api/learn/clips/a-abcd1234.m4a');
-    expect(store.shown()[3].sourceTitle).toBeNull();
   });
 
-  it('searches the word, its meaning, notes and recording, without minding case or accents', () => {
+  it('searches the word, its meaning and notes, without minding case or accents', () => {
     open();
 
     dispatcher.dispatch(wordsPageEvents.searched({ query: 'SMAHLI' }));
@@ -57,7 +56,7 @@ describe('WordsStore', () => {
     dispatcher.dispatch(wordsPageEvents.searched({ query: 'thanks' }));
     expect(shown()).toEqual(['b']);
 
-    dispatcher.dispatch(wordsPageEvents.searched({ query: 'souk excuse' }));
+    dispatcher.dispatch(wordsPageEvents.searched({ query: 'excuse me' }));
     expect(shown()).toEqual(['c']);
 
     dispatcher.dispatch(wordsPageEvents.searched({ query: '  ' }));
@@ -167,7 +166,7 @@ describe('WordsStore', () => {
       expect(store.shown().find(word => word.id === 'd')?.labelIds).toEqual([]);
       request.flush(cardDto('d', { front: 'daba', back: 'now', labelIds: [3] }));
 
-      expect(store.shown().find(word => word.id === 'd')).toMatchObject({ labelIds: [3], sourceTitle: null });
+      expect(store.shown().find(word => word.id === 'd')).toMatchObject({ labelIds: [3] });
       dispatcher.dispatch(wordsPageEvents.labelsFiltered({ labelIds: [3] }));
       expect(shown()).toEqual(['b', 'c', 'd']);
     });

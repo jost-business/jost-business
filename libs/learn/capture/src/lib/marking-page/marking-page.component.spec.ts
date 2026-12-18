@@ -11,11 +11,9 @@ import { MarkingPageComponent } from './marking-page.component';
 const SOURCE: LearnSourceDto = {
   id: 's1',
   language: 'darija',
-  title: 'Excuse me',
-  reelUrl: null,
-  creator: null,
   durationMs: 4000,
-  createdAt: '2026-12-12T10:00:00.000Z',
+  // In local time, as the heading shows it
+  createdAt: new Date(2026, 11, 12, 10, 0).toISOString(),
   doneAt: null,
   cardCount: 1,
   labelIds: [],
@@ -116,7 +114,7 @@ describe('MarkingPageComponent', () => {
   it('shows the recording with its waveform and its cards', async () => {
     await open();
 
-    await expect.element(page.getByRole('heading', { level: 1, name: 'Excuse me' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Recording of 12 Dec 2026, 10:00' })).toBeVisible();
     await expect.element(page.getByRole('slider', { name: 'End' })).toHaveAttribute('aria-valuetext', '1.50 s');
     await expect.element(page.getByRole('button', { name: 'Play smahli' })).toBeVisible();
     await expect.element(page.getByRole('link', { name: '← Recordings' })).toBeVisible();
@@ -126,7 +124,7 @@ describe('MarkingPageComponent', () => {
     // Darija is chosen; the address names the German set, whose recordings load
     await open([], { ...SOURCE, language: 'german' });
 
-    await expect.element(page.getByRole('heading', { level: 1, name: 'Excuse me' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Recording of 12 Dec 2026, 10:00' })).toBeVisible();
     await expect.element(page.getByLabelText('German')).toBeVisible();
     await expect.element(page.getByLabelText('German')).toHaveAttribute('lang', 'de');
     expect(page.getByLabelText('Darija (Arabizi)').elements()).toEqual([]);
@@ -249,7 +247,7 @@ describe('MarkingPageComponent', () => {
     await open();
 
     await userEvent.click(page.getByRole('button', { name: 'Done with this recording' }));
-    const dialog = page.getByRole('dialog', { name: 'Done with "Excuse me"?' });
+    const dialog = page.getByRole('dialog', { name: 'Done with this recording?' });
     // Enter must not delete: the safe choice has the keyboard
     await expect.element(dialog.getByRole('button', { name: 'Keep it' })).toHaveFocus();
     await expect.element(dialog.getByText('The card keeps its sound', { exact: false })).toBeVisible();

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { Dispatcher } from '@ngrx/signals/events';
-import type { LearnCardDto, LearnQueueCardDto, LearnSourceDto, LearnWordDto } from '@jost/models';
+import type { LearnCardDto, LearnQueueCardDto, LearnSourceDto } from '@jost/models';
 
 import { LanguageStore } from './language.store';
 import { learnApiEvents } from './learn-events';
@@ -40,17 +40,14 @@ export function queueCardDto(id: string, overrides: Partial<LearnCardDto> = {}):
   return { ...cardDto(id, overrides), nextDue: { again: at(MINUTE), hard: at(6 * MINUTE), good: at(10 * MINUTE), easy: at(4 * DAY) } };
 }
 
-export function wordDto(id: string, overrides: Partial<LearnWordDto> = {}): LearnWordDto {
-  return { ...cardDto(id), sourceTitle: 'At the café', ...overrides };
+export function wordDto(id: string, overrides: Partial<LearnCardDto> = {}): LearnCardDto {
+  return { ...cardDto(id), ...overrides };
 }
 
 export function sourceDto(id: string, overrides: Partial<LearnSourceDto> = {}): LearnSourceDto {
   return {
     id,
     language: 'darija',
-    title: `Reel ${id}`,
-    reelUrl: 'https://www.instagram.com/reel/abc',
-    creator: 'darija.daily',
     durationMs: 30_000,
     createdAt: at(-DAY),
     doneAt: null,

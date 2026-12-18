@@ -47,8 +47,9 @@ export function wav(seconds: number, sampleRate = 8000): Buffer {
 }
 
 /** Its card count and labels come from its cards, as in the API (ADR 0010). */
-export function source(id: string, title: string): LearnSourceDto {
-  return { id, language: 'darija', title, reelUrl: null, creator: null, durationMs: 3000, createdAt: at(0), doneAt: null, cardCount: 0, labelIds: [] };
+/** A recording, named on the page by when it was made: by default 12 Dec 2026, 10:00 in local time. */
+export function source(id: string, createdAt = new Date(2026, 11, 12, 10, 0)): LearnSourceDto {
+  return { id, language: 'darija', durationMs: 3000, createdAt: createdAt.toISOString(), doneAt: null, cardCount: 0, labelIds: [] };
 }
 
 export function queueCard(id: string, front: string, back: string, sourceId = 's0', labelIds: number[] = []): LearnQueueCardDto {
@@ -113,11 +114,9 @@ export class FakeLearnApi {
     return [...this.cards, ...this.queue, ...this.notDue];
   }
 
-  /** Every card with the title of its recording, in the order of its word, like GET /words. */
+  /** Every card in the order of its word, like GET /words. */
   private words() {
-    return this.allCards()
-      .map(card => ({ ...card, sourceTitle: this.sources.find(known => known.id === card.sourceId)?.title ?? null }))
-      .sort((a, b) => a.front.toLowerCase().localeCompare(b.front.toLowerCase()));
+    return [...this.allCards()].sort((a, b) => a.front.toLowerCase().localeCompare(b.front.toLowerCase()));
   }
 
   /** A recording as the API sends it: counting its cards and with the labels any of them has. */
@@ -229,9 +228,7 @@ export class FakeLearnApi {
       return route.fulfill({ contentType: 'audio/wav', body: wav(3) });
     }
     if (method === 'POST' && path === '/sources') {
-      // The body is multipart; the title is one of its fields
-      const title = /name="title"\r\n\r\n([^\r]*)/.exec(request.postData() ?? '')?.[1] ?? 'Recording';
-      const created = source('s1', title);
+      const created = source('s1', new Date(2026, 11, 18, 9, 15));
       this.sources = [created, ...this.sources];
       return route.fulfill({ status: 201, json: created });
     }

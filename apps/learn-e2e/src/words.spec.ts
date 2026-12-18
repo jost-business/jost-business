@@ -4,7 +4,7 @@ test.describe('looking through the words', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('finds a word captured before, by a part of it, and opens its recording', async ({ page, learnApi }) => {
-    learnApi.sources = [source('kitchen', 'In the kitchen'), source('souk', 'At the souk')];
+    learnApi.sources = [source('kitchen'), source('souk', new Date(2026, 11, 12, 11, 30))];
     learnApi.queue = [queueCard('a', 'khobz', 'Bread', 'kitchen'), queueCard('b', 'bshhal', 'How much', 'souk')];
     learnApi.notDue = [queueCard('c', 'Shukran', 'Thank you', 'kitchen')];
     await page.goto('/words');
@@ -18,12 +18,12 @@ test.describe('looking through the words', () => {
     await expect(count).toHaveText('1 of 3 words');
     await expect(page.getByRole('listitem')).toHaveCount(1);
 
-    await page.getByRole('link', { name: 'In the kitchen' }).click();
+    await page.getByRole('link', { name: 'Recording of Shukran' }).click();
     await expect(page).toHaveURL(/\/capture\/darija\/kitchen$/);
   });
 
   test('labels one word of a recording, and then the cards of that label are only it', async ({ page, learnApi }) => {
-    learnApi.sources = [source('souk', 'At the souk')];
+    learnApi.sources = [source('souk', new Date(2026, 11, 12, 11, 30))];
     learnApi.notDue = [queueCard('a', 'bshhal', 'How much', 'souk'), queueCard('b', 'khobz', 'Bread', 'souk')];
     await page.goto('/words');
 

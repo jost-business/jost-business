@@ -133,7 +133,6 @@ export const LearnLibraryStore = signalStore(
 
     // Every change is answered by exactly one of the events counted down below
     on(
-      capturePageEvents.sourceEdited,
       capturePageEvents.sourceDeleted,
       capturePageEvents.sourceCardLabelsChanged,
       markingPageEvents.cardSubmitted,
@@ -213,12 +212,6 @@ export const LearnLibraryStore = signalStore(
       /** The request for a change, answering with the event for its result. */
       const save = (change: LearnLibraryChange): Observable<ReturnType<(typeof learnApiEvents)[keyof typeof learnApiEvents]>> => {
         switch (change.type) {
-          case capturePageEvents.sourceEdited.type: {
-            const { id, changes } = change.payload;
-            return http
-              .patch<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}`, changes)
-              .pipe(map(dto => learnApiEvents.sourceUpdated(toSource(dto, apiBaseUrl))));
-          }
           case capturePageEvents.sourceDeleted.type: {
             const { id } = change.payload;
             return http.delete(`${api}/sources/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.sourceRemoved({ id })));
@@ -300,14 +293,10 @@ export const LearnLibraryStore = signalStore(
           ignoreElements(),
         ),
 
-        // The API reads the text fields before the file, so they go first.
         // Upload progress needs withXhr() in the app: fetch cannot report it.
         upload$: events.on(capturePageEvents.recordingSubmitted).pipe(
           exhaustMap(({ payload }) => {
             const body = new FormData();
-            body.append('title', payload.title);
-            if (payload.reelUrl) body.append('reelUrl', payload.reelUrl);
-            if (payload.creator) body.append('creator', payload.creator);
             body.append('file', payload.file, payload.fileName);
             // Into the set the page shows
             return forChosenLanguage(
@@ -331,7 +320,6 @@ export const LearnLibraryStore = signalStore(
         // All changes in one line, in the order the user made them: editing a
         // card and then deleting it must not reach the server the other way round
         changes$: merge(
-          events.on(capturePageEvents.sourceEdited),
           events.on(capturePageEvents.sourceDeleted),
           events.on(capturePageEvents.sourceCardLabelsChanged),
           events.on(markingPageEvents.cardSubmitted),

@@ -1,4 +1,4 @@
-import type { LearnBrowseCardDto, LearnCardDto, LearnNextDue, LearnQueueCardDto, LearnSourceDto, LearnWordDto } from '@jost/models';
+import type { LearnBrowseCardDto, LearnCardDto, LearnNextDue, LearnQueueCardDto, LearnSourceDto } from '@jost/models';
 
 /** A source as the app uses it: dates as Date, the audio URL worked out. */
 export interface LearnSource extends Omit<LearnSourceDto, 'createdAt' | 'doneAt'> {
@@ -21,11 +21,6 @@ export interface LearnBrowseCard extends LearnBrowseCardDto {
   clipUrl: string;
 }
 
-/** A card with the title of the recording it comes from. */
-export interface LearnWord extends LearnCard {
-  sourceTitle: string | null;
-}
-
 /** A card to review, with when it would be due after each rating. */
 export interface LearnQueueCard extends LearnCard {
   nextDue: Record<keyof LearnNextDue, Date>;
@@ -37,13 +32,10 @@ export interface LearnRange {
   endMs: number;
 }
 
-/** What the user sends to create a source: the recording and what it is. */
+/** What the user sends to create a source: the recording alone. */
 export interface NewLearnSource {
   file: Blob;
   fileName: string;
-  title: string;
-  reelUrl: string | null;
-  creator: string | null;
 }
 
 export function toSource(dto: LearnSourceDto, apiBaseUrl: string): LearnSource {
@@ -76,10 +68,6 @@ export function toQueueCard(dto: LearnQueueCardDto, apiBaseUrl: string): LearnQu
       easy: new Date(nextDue.easy),
     },
   };
-}
-
-export function toWord(dto: LearnWordDto, apiBaseUrl: string): LearnWord {
-  return { ...toCard(dto, apiBaseUrl), sourceTitle: dto.sourceTitle };
 }
 
 export function toBrowseCard(dto: LearnBrowseCardDto, apiBaseUrl: string): LearnBrowseCard {

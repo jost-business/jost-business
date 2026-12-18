@@ -10,16 +10,14 @@ import { answerLanguages, darijaOnly } from '@jost/learn/state/testing';
 const SOURCE: LearnSourceDto = {
   id: 's1',
   language: 'darija',
-  title: 'Excuse me',
-  reelUrl: 'https://www.instagram.com/reel/abc',
-  creator: 'darija.daily',
   durationMs: 30_000,
-  createdAt: '2026-12-12T10:00:00.000Z',
+  // In local time, as the list shows it
+  createdAt: new Date(2026, 11, 12, 10, 0).toISOString(),
   doneAt: null,
   cardCount: 2,
   labelIds: [3],
 };
-const MARKET: LearnSourceDto = { ...SOURCE, id: 's2', title: 'At the souk', cardCount: 1, labelIds: [2] };
+const MARKET: LearnSourceDto = { ...SOURCE, id: 's2', createdAt: new Date(2026, 11, 12, 11, 30).toISOString(), cardCount: 1, labelIds: [2] };
 const LABELS: LearnLabelDto[] = [
   { id: 3, name: 'Food & drink', color: 'sand' },
   { id: 2, name: 'Shopping & souk', color: 'coral' },
@@ -75,26 +73,23 @@ describe('CapturePageComponent', () => {
   it('lists the recordings', async () => {
     await open();
 
-    await expect.element(page.getByRole('heading', { name: 'Excuse me' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { name: '12 Dec 2026, 10:00' })).toBeVisible();
   });
 
-  it('uploads a chosen file with its details and shows how far it got', async () => {
+  it('uploads a chosen file as it is and shows how far it got', async () => {
     await open([]);
 
     const file = new File(['not really a video'], 'smahli-reel.mp4', { type: 'video/mp4' });
     await userEvent.upload(page.getByLabelText('Choose a file'), file);
     await expect.element(page.getByText('Ready to upload: smahli-reel.mp4')).toBeVisible();
-    await expect.element(page.getByRole('textbox', { name: 'Title' })).toHaveValue('smahli-reel');
-
-    await userEvent.fill(page.getByRole('textbox', { name: 'Title' }), 'Excuse me');
-    await userEvent.fill(page.getByRole('textbox', { name: 'Creator (optional)' }), 'darija.daily');
+    // Nothing to fill in: the recording is only what cards are cut from
+    expect(page.getByRole('textbox').elements()).toHaveLength(0);
+    await expect.element(page.getByRole('button', { name: 'Upload' })).toHaveFocus();
     await userEvent.click(page.getByRole('button', { name: 'Upload' }));
 
     const upload = http.expectOne('/api/learn/sets/darija/sources');
     const body = upload.request.body as FormData;
-    expect(body.get('title')).toBe('Excuse me');
-    expect(body.get('creator')).toBe('darija.daily');
-    expect(body.get('reelUrl')).toBeNull();
+    expect([...body.keys()]).toEqual(['file']);
     expect((body.get('file') as File).name).toBe('smahli-reel.mp4');
 
     upload.event({ type: HttpEventType.UploadProgress, loaded: 40, total: 100 });
@@ -103,7 +98,7 @@ describe('CapturePageComponent', () => {
     await expect.element(page.getByRole('status')).toHaveTextContent('Converting the sound…');
 
     upload.flush({ ...SOURCE, cardCount: 0 });
-    await expect.element(page.getByRole('heading', { name: 'Excuse me' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { name: '12 Dec 2026, 10:00' })).toBeVisible();
     await expect.element(page.getByRole('button', { name: 'Record a tab' })).toBeVisible();
   });
 
@@ -154,8 +149,8 @@ describe('CapturePageComponent', () => {
     await new Promise(resolve => setTimeout(resolve, 300));
     await userEvent.click(page.getByRole('button', { name: 'Stop recording' }));
 
-    await expect.element(page.getByRole('textbox', { name: 'Title' })).toHaveFocus();
-    expect((page.getByRole('textbox', { name: 'Title' }).element() as HTMLInputElement).value).toMatch(/^voice-recording-\d{4}-\d{2}-\d{2}-\d{4}$/);
+    await expect.element(page.getByRole('button', { name: 'Upload' })).toHaveFocus();
+    await expect.element(page.getByText(/^Ready to upload: voice-recording-\d{4}-\d{2}-\d{2}-\d{4}\.(webm|m4a)$/)).toBeVisible();
     await context.close();
   });
 
@@ -176,7 +171,7 @@ describe('CapturePageComponent', () => {
   it('deletes a recording after asking', async () => {
     await open();
 
-    await userEvent.click(page.getByRole('button', { name: 'Delete Excuse me' }));
+    await userEvent.click(page.getByRole('button', { name: 'Delete the 0:30 recording of 12 Dec 2026, 10:00' }));
     await userEvent.click(page.getByRole('dialog').getByRole('button', { name: 'Delete' }));
 
     const request = http.expectOne('/api/learn/sources/s1');
@@ -185,7 +180,7 @@ describe('CapturePageComponent', () => {
     await expect.element(page.getByText('No recordings yet. Record or choose a file above.')).toBeVisible();
   });
 
-  it('records a tab: the keyboard moves to Stop, the time runs, and after stopping to the title', async () => {
+  it('records a tab: the keyboard moves to Stop, the time runs, and after stopping to Upload', async () => {
     // A tab with sound: a tone, after a click as sound needs one
     await userEvent.click(document.body);
     const context = new AudioContext();
@@ -206,8 +201,8 @@ describe('CapturePageComponent', () => {
     await new Promise(resolve => setTimeout(resolve, 300));
     await userEvent.click(page.getByRole('button', { name: 'Stop recording' }));
 
-    await expect.element(page.getByRole('textbox', { name: 'Title' })).toHaveFocus();
-    expect((page.getByRole('textbox', { name: 'Title' }).element() as HTMLInputElement).value).toMatch(/^tab-recording-\d{4}-\d{2}-\d{2}-\d{4}$/);
+    await expect.element(page.getByRole('button', { name: 'Upload' })).toHaveFocus();
+    await expect.element(page.getByText(/^Ready to upload: tab-recording-\d{4}-\d{2}-\d{2}-\d{4}\.webm$/)).toBeVisible();
     await context.close();
   });
 
@@ -229,8 +224,8 @@ describe('CapturePageComponent', () => {
       await userEvent.click(page.getByText(/^Show recordings with the labels:/));
       await userEvent.click(page.getByRole('group', { name: 'Show recordings with the labels' }).getByRole('button', { name: 'Shopping & souk' }));
 
-      await expect.element(page.getByRole('heading', { name: 'At the souk' })).toBeVisible();
-      await expect.element(page.getByRole('heading', { name: 'Excuse me' })).not.toBeInTheDocument();
+      await expect.element(page.getByRole('heading', { name: '12 Dec 2026, 11:30' })).toBeVisible();
+      await expect.element(page.getByRole('heading', { name: '12 Dec 2026, 10:00' })).not.toBeInTheDocument();
     });
 
     it('says when no recording has the labels chosen', async () => {
@@ -246,7 +241,7 @@ describe('CapturePageComponent', () => {
     it('puts a label on every card of a recording', async () => {
       await open([SOURCE]);
 
-      await userEvent.click(page.getByRole('button', { name: 'Labels of the cards of Excuse me' }));
+      await userEvent.click(page.getByRole('button', { name: 'Labels of the cards of the 0:30 recording of 12 Dec 2026, 10:00' }));
       await userEvent.click(page.getByRole('checkbox', { name: 'Shopping & souk' }));
       await userEvent.click(page.getByRole('button', { name: 'Save' }));
 

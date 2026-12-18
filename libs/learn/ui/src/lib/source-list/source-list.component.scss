@@ -21,10 +21,6 @@
   flex-wrap: wrap;
   gap: var(--jost-space-3);
   justify-content: space-between;
-
-  > jost-source-details-form {
-    flex: 1;
-  }
 }
 
 h3 {
@@ -46,10 +42,6 @@ h3 {
   margin: 0 0 var(--jost-space-1);
   padding: 0;
   list-style: none;
-}
-
-.reel {
-  color: var(--jost-color-link);
 }
 
 .actions {

@@ -155,7 +155,7 @@ describe('admin routes (ADR 0013)', () => {
     const learner = await create({ sets: ['darija', 'german'] });
     const someoneElse = await create({ sets: ['darija'] });
     const source = randomUUID();
-    await test.app.sql`INSERT INTO learn_sources (id, language, title, audio_file, duration_ms) VALUES (${source}, 'darija', 'P', 'p.m4a', 4000)`;
+    await test.app.sql`INSERT INTO learn_sources (id, language, audio_file, duration_ms) VALUES (${source}, 'darija', 'p.m4a', 4000)`;
     const card = async (front: string) => {
       const id = randomUUID();
       await test.app.sql`

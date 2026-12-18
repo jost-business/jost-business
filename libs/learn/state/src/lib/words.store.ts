@@ -10,7 +10,7 @@ import { apiErrorMessage } from './api-error';
 import { learnApiEvents, wordsPageEvents, wordsStoreEvents } from './learn-events';
 import { withLabelFilter } from './label-filter';
 import { forChosenLanguage, LanguageStore } from './language.store';
-import { type LearnWord, toCard, toWord } from './learn-models';
+import { type LearnCard, toCard } from './learn-models';
 import { playClip } from './play-clip';
 
 export type WordsStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -18,7 +18,7 @@ export type WordsStatus = 'idle' | 'loading' | 'ready' | 'failed';
 interface WordsState {
   status: WordsStatus;
   /** Every card, in the order of its word (the server sorts). */
-  words: LearnWord[];
+  words: LearnCard[];
   query: string;
   error: string | null;
   /** Why the labels of a word were not saved; cleared by the next change. */
@@ -30,9 +30,9 @@ function plain(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** Every word of the query somewhere in what the card says or where it is from. */
-function matches(word: LearnWord, terms: string[]): boolean {
-  const text = plain([word.front, word.back, word.usage, word.example, word.sourceTitle].filter(Boolean).join(' '));
+/** Every word of the query somewhere in what the card says. */
+function matches(word: LearnCard, terms: string[]): boolean {
+  const text = plain([word.front, word.back, word.usage, word.example].filter(Boolean).join(' '));
   return terms.every(term => text.includes(term));
 }
 
@@ -71,7 +71,7 @@ export const WordsStore = signalStore(
     // Shown once the API has saved them, like every change (ADR 0006)
     on(wordsPageEvents.cardLabelsChanged, () => ({ labelError: null })),
     on(learnApiEvents.wordLabelsSaved, ({ payload }, state) => ({
-      words: state.words.map(word => (word.id === payload.id ? { ...payload, sourceTitle: word.sourceTitle } : word)),
+      words: state.words.map(word => (word.id === payload.id ? payload : word)),
     })),
     on(learnApiEvents.wordLabelsSaveFailed, ({ payload }) => ({ labelError: payload.message })),
     on(learnApiEvents.labelRemoved, ({ payload }, state) => ({
@@ -92,7 +92,7 @@ export const WordsStore = signalStore(
           () => of<LearnWordsDto>({ words: [] }),
         ).pipe(
           mapResponse({
-            next: dto => learnApiEvents.wordsLoaded({ words: dto.words.map(word => toWord(word, apiBaseUrl)) }),
+            next: dto => learnApiEvents.wordsLoaded({ words: dto.words.map(word => toCard(word, apiBaseUrl)) }),
             error: error => learnApiEvents.wordsLoadFailed({ message: apiErrorMessage(error) }),
           }),
           // Closed, the store is idle again and loads afresh when the page opens

@@ -40,11 +40,7 @@ describe('learn routes', () => {
     if (files) await rm(files, { recursive: true, force: true });
   });
 
-  async function upload(
-    cookie: string,
-    fields: Record<string, string> = { title: 'Excuse me', reelUrl: 'https://www.instagram.com/reel/abc', creator: 'darija.daily' },
-    language = 'darija',
-  ) {
+  async function upload(cookie: string, fields: Record<string, string> = {}, language = 'darija') {
     const body = multipart(fields, { name: 'reel.mp4', data: recording, type: 'video/mp4' });
     return test.app.inject({ method: 'POST', url: `/learn/sets/${language}/sources`, headers: { ...body.headers, cookie }, payload: body.payload });
   }
@@ -65,7 +61,6 @@ describe('learn routes', () => {
     for (const [method, url] of [
       ['GET', '/learn/sets/darija/sources'],
       ['POST', '/learn/sets/darija/sources'],
-      ['PATCH', `/learn/sources/${id}`],
       ['DELETE', `/learn/sources/${id}`],
       ['GET', `/learn/sources/${id}/audio`],
       ['GET', '/learn/sets/darija/cards'],
@@ -215,7 +210,6 @@ describe('learn routes', () => {
       expect((await as('GET', '/learn/sets/darija/cards')).statusCode).toBe(403);
       expect((await as('GET', '/learn/sets/darija/sources')).statusCode).toBe(403);
       expect((await as('POST', `/learn/sources/${source.id}/cards`, { startMs: 0, endMs: 1000, front: 'a', back: 'b' })).statusCode).toBe(404);
-      expect((await as('PATCH', `/learn/sources/${source.id}`, { title: 'Mine now' })).statusCode).toBe(404);
       expect((await as('GET', `/learn/sources/${source.id}/audio`)).statusCode).toBe(404);
       expect((await as('POST', '/learn/labels', { name: 'Mine', color: 'coral' })).statusCode).toBe(403);
       expect(await test.app.sql`SELECT front FROM learn_cards WHERE id = ${card.id}`).toEqual([{ front: 'smahli' }]);
@@ -278,20 +272,6 @@ describe('learn routes', () => {
     });
   });
 
-  it('changes the title, link and creator of a source', async () => {
-    const { cookie } = await test.login(EDITOR);
-    const source = (await upload(cookie)).json<LearnSourceDto>();
-
-    const response = await test.app.inject({
-      method: 'PATCH',
-      url: `/learn/sources/${source.id}`,
-      headers: { cookie },
-      payload: { title: '  Greetings  ', reelUrl: null, creator: '' },
-    });
-
-    expect(response.json<LearnSourceDto>()).toMatchObject({ title: 'Greetings', reelUrl: null, creator: null });
-  });
-
   it('serves the source audio to its owner, with ranges', async () => {
     const { cookie } = await test.login(EDITOR);
     const source = (await upload(cookie)).json<LearnSourceDto>();
@@ -318,7 +298,7 @@ describe('learn routes', () => {
     const { cookie } = await test.login(EDITOR);
     const uploads = async () => (await readdir(tmpdir())).filter(name => name.startsWith('learn-upload-'));
     const before = await uploads();
-    const body = multipart({ title: 'Huge' }, { name: 'huge.mp4', data: Buffer.alloc(100 * 1024 * 1024 + 1), type: 'video/mp4' });
+    const body = multipart({}, { name: 'huge.mp4', data: Buffer.alloc(100 * 1024 * 1024 + 1), type: 'video/mp4' });
 
     const response = await test.app.inject({ method: 'POST', url: '/learn/sets/darija/sources', headers: { ...body.headers, cookie }, payload: body.payload });
 
@@ -326,60 +306,31 @@ describe('learn routes', () => {
     expect(await uploads()).toEqual(before);
   });
 
-  it('turns down a creator with control characters in an upload, like PATCH does', async () => {
-    const { cookie } = await test.login(EDITOR);
-
-    const response = await upload(cookie, { title: 'x', creator: 'a\u0085b' });
-
-    expect(response.statusCode).toBe(400);
-  });
-
-  it('takes a long file name as a shortened title when none is sent', async () => {
-    const { cookie } = await test.login(EDITOR);
-    const body = multipart({}, { name: `${'a'.repeat(200)}.mp4`, data: recording, type: 'video/mp4' });
-
-    const response = await test.app.inject({ method: 'POST', url: '/learn/sets/darija/sources', headers: { ...body.headers, cookie }, payload: body.payload });
-
-    expect(response.statusCode).toBe(201);
-    expect(response.json<LearnSourceDto>().title).toBe('a'.repeat(120));
-  });
-
   it('does not let ffmpeg follow a playlist disguised as a video', async () => {
     const { cookie } = await test.login(EDITOR);
     const playlist = Buffer.from('#EXTM3U\n#EXTINF:1,\nfile:///etc/hostname\n');
-    const body = multipart({ title: 'x' }, { name: 'reel.mp4', data: playlist, type: 'video/mp4' });
+    const body = multipart({}, { name: 'reel.mp4', data: playlist, type: 'video/mp4' });
 
     const response = await test.app.inject({ method: 'POST', url: '/learn/sets/darija/sources', headers: { ...body.headers, cookie }, payload: body.payload });
 
     expect(response.statusCode).toBe(415);
   });
 
-  it('turns an upload into a source with its link and creator', async () => {
+  it('turns an upload into a source, ignoring the text fields an older app still sends', async () => {
     const { cookie } = await test.login(EDITOR);
 
-    const response = await upload(cookie);
+    const response = await upload(cookie, { title: 'Excuse me', reelUrl: 'https://www.instagram.com/reel/abc', creator: 'darija.daily' });
 
     expect(response.statusCode).toBe(201);
-    expect(response.json<LearnSourceDto>()).toMatchObject({
-      title: 'Excuse me',
-      reelUrl: 'https://www.instagram.com/reel/abc',
-      creator: 'darija.daily',
-      cardCount: 0,
-    });
-    expect(response.json<LearnSourceDto>().durationMs).toBeGreaterThan(3900);
-  });
-
-  it('turns down a reel link that is not https', async () => {
-    const { cookie } = await test.login(EDITOR);
-
-    const response = await upload(cookie, { title: 'x', reelUrl: 'javascript:alert(1)' });
-
-    expect(response.statusCode).toBe(400);
+    const source = response.json<LearnSourceDto>();
+    expect(source).toMatchObject({ language: 'darija', cardCount: 0, doneAt: null });
+    expect(Object.keys(source).sort()).toEqual(['cardCount', 'createdAt', 'doneAt', 'durationMs', 'id', 'labelIds', 'language']);
+    expect(source.durationMs).toBeGreaterThan(3900);
   });
 
   it('turns down an upload without audio', async () => {
     const { cookie } = await test.login(EDITOR);
-    const body = multipart({ title: 'x' }, { name: 'notes.txt', data: Buffer.from('hello'), type: 'text/plain' });
+    const body = multipart({}, { name: 'notes.txt', data: Buffer.from('hello'), type: 'text/plain' });
 
     const response = await test.app.inject({ method: 'POST', url: '/learn/sets/darija/sources', headers: { ...body.headers, cookie }, payload: body.payload });
 
@@ -457,7 +408,7 @@ describe('learn routes', () => {
     const response = await test.app.inject({ method: 'POST', url: `/learn/sources/${source.id}/done`, headers: { cookie } });
     expect(response.statusCode).toBe(200);
     const done = response.json<LearnSourceDto>();
-    expect(done).toMatchObject({ id: source.id, title: 'Excuse me', reelUrl: source.reelUrl, creator: 'darija.daily', cardCount: 1 });
+    expect(done).toMatchObject({ id: source.id, cardCount: 1 });
     expect(Date.parse(done.doneAt ?? '')).toBeGreaterThan(Date.parse(source.createdAt) - 1000);
     expect(await readdir(join(test.learnDir, 'sources'))).toHaveLength(before.length - 1);
 
@@ -703,7 +654,7 @@ describe('learn routes', () => {
     it('brings the cards with any of the chosen labels, also from one recording', async () => {
       const { cookie } = await test.login(EDITOR);
       // One reel with words of different topics (ADR 0010)
-      const reel = (await upload(cookie, { title: 'Mixed reel' })).json<LearnSourceDto>();
+      const reel = (await upload(cookie)).json<LearnSourceDto>();
       const shopping = await createLabel(cookie, `Shopping ${reel.id.slice(0, 8)}`);
       const home = await createLabel(cookie, `Home ${reel.id.slice(0, 8)}`);
       await createCard(cookie, reel.id, 'bshhal', range, [shopping.id]);
@@ -777,10 +728,10 @@ describe('learn routes', () => {
 
       expect(response.statusCode).toBe(200);
       const words = response.json<LearnWordsDto>().words;
-      expect(words.map(word => [word.front, word.sourceTitle, word.labelIds])).toEqual([
-        ['3afak', labelled.title, []],
+      expect(words.map(word => [word.front, word.sourceId, word.labelIds])).toEqual([
+        ['3afak', labelled.id, []],
         ['bzaf', null, [label.id]],
-        ['Smahli', labelled.title, [label.id]],
+        ['Smahli', labelled.id, [label.id]],
       ]);
     });
 
