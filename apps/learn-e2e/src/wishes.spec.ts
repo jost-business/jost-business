@@ -8,6 +8,9 @@ const PLEASE: LearnWishDto = {
   id: 'w-please',
   language: 'darija',
   meaning: 'please',
+  front: null,
+  usage: null,
+  example: null,
   labelIds: [],
   wishedBy: 'Jost',
   createdAt: new Date().toISOString(),
@@ -49,4 +52,28 @@ test('a speaker records a wished word with the microphone and saves it as a card
   expect(learnApi.recordings).toEqual([{ wishId: 'w-please', front: '3afak', bytes: expect.any(Number) }]);
   // More than the text fields: the take went along
   expect(learnApi.recordings[0].bytes).toBeGreaterThan(400);
+});
+
+test('an editor writes a word ahead at the computer and later only says it', async ({ page, learnApi }) => {
+  await page.goto('/wishes');
+  await page.getByRole('textbox', { name: 'Word in English' }).fill('please');
+  await page.getByRole('textbox', { name: 'Word in Darija (optional, Arabizi)' }).fill('3afak');
+  await page.getByRole('textbox', { name: 'Example (optional)' }).fill('3afak, ara lma.');
+  await page.getByRole('button', { name: 'Ask for it' }).click();
+  await expect(page.getByRole('button', { name: 'Withdraw “please”' })).toBeVisible();
+
+  // Later, on the phone: the API lists the wish to record for an editor of the set
+  learnApi.toRecord = [...learnApi.wishes];
+  await page.reload();
+  const please = page.getByRole('form', { name: 'please' });
+  await expect(please.getByRole('textbox', { name: 'Darija (Arabizi)' })).toHaveValue('3afak');
+  await expect(please.getByRole('textbox', { name: 'Example' })).toHaveValue('3afak, ara lma.');
+  await please.getByRole('button', { name: 'Record' }).click();
+  await expect(please.getByRole('status')).toHaveText('Recording. Say the word, then stop.');
+  await page.waitForTimeout(500);
+  await please.getByRole('button', { name: 'Stop' }).click();
+  await please.getByRole('button', { name: 'Save card' }).click();
+
+  await expect(page.getByText('Saved: 3afak (please).')).toBeVisible();
+  expect(learnApi.recordings).toEqual([{ wishId: 'w1', front: '3afak', bytes: expect.any(Number) }]);
 });

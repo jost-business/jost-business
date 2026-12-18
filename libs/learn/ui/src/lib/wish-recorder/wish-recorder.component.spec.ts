@@ -7,6 +7,9 @@ const WISH: LearnWishDto = {
   id: 'w1',
   language: 'german',
   meaning: 'thank you',
+  front: null,
+  usage: null,
+  example: null,
   labelIds: [],
   wishedBy: 'Mina',
   createdAt: '2026-12-18T10:00:00.000Z',
@@ -14,9 +17,9 @@ const WISH: LearnWishDto = {
 };
 
 describe('WishRecorderComponent', () => {
-  function render(inputs: Partial<Record<'active' | 'otherBusy' | 'microphone' | 'take' | 'saving' | 'error', unknown>> = {}) {
+  function render(inputs: Partial<Record<'active' | 'otherBusy' | 'microphone' | 'take' | 'saving' | 'error', unknown>> = {}, wish = WISH) {
     const fixture = TestBed.createComponent(WishRecorderComponent);
-    fixture.componentRef.setInput('wish', WISH);
+    fixture.componentRef.setInput('wish', wish);
     for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     const events: string[] = [];
     const saved: RecordedWord[] = [];
@@ -52,6 +55,22 @@ describe('WishRecorderComponent', () => {
     await userEvent.click(page.getByRole('button', { name: 'Record again' }));
     await userEvent.click(page.getByRole('button', { name: 'Discard' }));
     expect(events).toEqual(['started w1', 'discarded']);
+  });
+
+  it('starts from the word written ahead and keeps what the speaker types when the list reloads', async () => {
+    const ahead = { ...WISH, front: 'danke', example: 'Danke schön!' };
+    const { fixture, saved } = render({ active: true, take: new Blob(['x'], { type: 'audio/webm' }) }, ahead);
+    await expect.element(page.getByRole('textbox', { name: 'German' })).toHaveValue('danke');
+    // Open, so the speaker sees the notes the card will get
+    await expect.element(page.getByRole('textbox', { name: 'Example' })).toHaveValue('Danke schön!');
+
+    await userEvent.fill(page.getByRole('textbox', { name: 'German' }), 'dankeschön');
+    // Someone else changed a wish: the list comes again with a new object for this one
+    fixture.componentRef.setInput('wish', { ...ahead });
+    await expect.element(page.getByRole('textbox', { name: 'German' })).toHaveValue('dankeschön');
+
+    await userEvent.click(page.getByRole('button', { name: 'Save card' }));
+    expect(saved).toEqual([{ wishId: 'w1', front: 'dankeschön', usage: null, example: 'Danke schön!' }]);
   });
 
   it('moves the focus to the button that takes over from the one pressed', async () => {

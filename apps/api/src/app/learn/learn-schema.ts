@@ -206,11 +206,14 @@ export const meaningSchema = backSchema;
 
 export const wishSchema = {
   type: 'object',
-  required: ['id', 'language', 'meaning', 'labelIds', 'wishedBy', 'createdAt', 'canWithdraw'],
+  required: ['id', 'language', 'meaning', 'front', 'usage', 'example', 'labelIds', 'wishedBy', 'createdAt', 'canWithdraw'],
   properties: {
     id: { type: 'string' },
     language: { type: 'string' },
     meaning: { type: 'string' },
+    front: { type: ['string', 'null'] },
+    usage: { type: ['string', 'null'] },
+    example: { type: ['string', 'null'] },
     labelIds: { type: 'array', items: { type: 'integer' } },
     wishedBy: { type: 'string' },
     createdAt: { type: 'string', format: 'date-time' },

@@ -35,7 +35,7 @@
       </span>
     </div>
 
-    <details>
+    <details [open]="notesAhead()">
       <summary>How it is used <span class="soft">(optional)</span></summary>
       <div class="field">
         <label [for]="id() + '-usage'">How it is used</label>
@@ -43,7 +43,7 @@
       </div>
       <div class="field">
         <label [for]="id() + '-example'">Example</label>
-        <textarea [id]="id() + '-example'" rows="2" [formField]="word.example"></textarea>
+        <textarea [id]="id() + '-example'" rows="2" [attr.lang]="language().lang" [formField]="word.example"></textarea>
       </div>
     </details>
   </fieldset>

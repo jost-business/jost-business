@@ -1,17 +1,33 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Dispatcher } from '@ngrx/signals/events';
 import { page, userEvent } from 'vitest/browser';
 import { Subject } from 'rxjs';
-import type { LearnLabelDto, LearnLanguagesDto, LearnWishDto } from '@jost/models';
+import type { LearnLabelDto, LearnLanguagesDto, LearnWishDto, SessionDto } from '@jost/models';
 import { type AccountEvent, ACCOUNT_EVENTS } from '@jost/shared';
+import { answerAccess } from '@jost/shared/testing';
+import { languageSwitchEvents } from '@jost/learn/state';
 import { answerLanguages, darijaOnly } from '@jost/learn/state/testing';
 import { WishesPageComponent } from './wishes-page.component';
 
 const LABELS: LearnLabelDto[] = [{ id: 2, name: 'Food & drink', color: 'sand' }];
+const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
 
 function wish(id: string, meaning: string, overrides: Partial<LearnWishDto> = {}): LearnWishDto {
-  return { id, language: 'darija', meaning, labelIds: [], wishedBy: 'Jost', createdAt: '2026-12-18T10:00:00.000Z', canWithdraw: true, ...overrides };
+  return {
+    id,
+    language: 'darija',
+    meaning,
+    front: null,
+    usage: null,
+    example: null,
+    labelIds: [],
+    wishedBy: 'Jost',
+    createdAt: '2026-12-18T10:00:00.000Z',
+    canWithdraw: true,
+    ...overrides,
+  };
 }
 
 const contexts: AudioContext[] = [];
@@ -44,12 +60,16 @@ describe('WishesPageComponent', () => {
     await Promise.all(contexts.splice(0).map(context => context.close()));
   });
 
-  async function open({ languages = darijaOnly(), wishes = [] as LearnWishDto[], toRecord = [] as LearnWishDto[] } = {}) {
+  /** `access`: what the account may, as `action type:id`; a learner by default, who may not write the word ahead. */
+  async function open({ languages = darijaOnly(), wishes = [] as LearnWishDto[], toRecord = [] as LearnWishDto[], access = [] as string[] } = {}) {
     const fixture = TestBed.createComponent(WishesPageComponent);
     document.body.appendChild(fixture.nativeElement);
     http.expectOne('/api/learn/labels').flush(LABELS);
     answerLanguages(http, languages);
     answer(languages, wishes, toRecord);
+    (await vi.waitFor(() => http.expectOne('/api/auth/session'))).flush(LOGGED_IN);
+    // Whether the word fields are offered is a question about the chosen set
+    if (languages.chosen) await vi.waitFor(() => expect(answerAccess(http, access)).toBe(1));
     await fixture.whenStable();
     return fixture;
   }
@@ -78,6 +98,48 @@ describe('WishesPageComponent', () => {
     await expect.element(page.getByRole('button', { name: 'Withdraw “bread”' })).toBeVisible();
     // Empty again for the next wish
     await expect.element(page.getByRole('textbox', { name: 'Word in English' })).toHaveValue('');
+  });
+
+  it('lets a speaker or editor of the set write the word ahead, with its notes', async () => {
+    await open({ access: ['can_record set:darija'] });
+
+    await userEvent.fill(page.getByRole('textbox', { name: 'Word in English' }), 'please');
+    await userEvent.fill(page.getByRole('textbox', { name: 'How it is used (optional)' }), 'When you ask for something');
+    await expect.element(page.getByRole('textbox', { name: 'Example (optional)' })).toHaveAttribute('lang', 'ary-Latn');
+    await userEvent.fill(page.getByRole('textbox', { name: 'Word in Darija (optional, Arabizi)' }), ' 3afak ');
+    await userEvent.click(page.getByRole('button', { name: 'Ask for it' }));
+    const request = http.expectOne({ method: 'POST', url: '/api/learn/sets/darija/wishes' });
+    expect(request.request.body).toEqual({ meaning: 'please', labelIds: [], front: '3afak', usage: 'When you ask for something' });
+    request.flush(wish('p', 'please', { front: '3afak', usage: 'When you ask for something' }));
+
+    // In the list with the word, and the form empty again for the next one
+    await expect.element(page.getByText('3afak')).toBeVisible();
+    await expect.element(page.getByRole('textbox', { name: 'Word in Darija (optional, Arabizi)' })).toHaveValue('');
+    await expect.element(page.getByRole('textbox', { name: 'How it is used (optional)' })).toHaveValue('');
+  });
+
+  it('starts the form empty again when the language changes, so no word goes to the wrong set', async () => {
+    const both = { chosen: 'darija' as const, languages: ['darija' as const, 'german' as const], labelIds: [] };
+    const fixture = await open({ languages: both, access: ['can_record set:darija', 'can_record set:german'] });
+    await userEvent.fill(page.getByRole('textbox', { name: 'Word in English' }), 'please');
+    await userEvent.fill(page.getByRole('textbox', { name: 'Word in Darija (optional, Arabizi)' }), '3afak');
+
+    TestBed.inject(Dispatcher).dispatch(languageSwitchEvents.languageChosen({ language: 'german' }));
+    http.expectOne({ method: 'PUT', url: '/api/learn/language/german' }).flush({ ...both, chosen: 'german' });
+    await vi.waitFor(() => http.expectOne('/api/learn/sets/german/wishes')).then(request => request.flush([]));
+    for (const request of http.match('/api/learn/wishes/to-record')) request.flush([]);
+    await vi.waitFor(() => expect(answerAccess(http, ['can_record set:darija', 'can_record set:german'])).toBe(1));
+    await fixture.whenStable();
+
+    await expect.element(page.getByRole('textbox', { name: 'Word in German (optional)' })).toHaveValue('');
+    await expect.element(page.getByRole('textbox', { name: 'Word in English' })).toHaveValue('');
+  });
+
+  it('asks a learner only for the meaning', async () => {
+    await open();
+    await expect.element(page.getByRole('textbox', { name: 'Word in English' })).toBeVisible();
+    expect(page.getByRole('textbox', { name: /Word in Darija/ }).elements()).toHaveLength(0);
+    expect(page.getByRole('textbox', { name: /How it is used/ }).elements()).toHaveLength(0);
   });
 
   it('says why a wish was refused', async () => {

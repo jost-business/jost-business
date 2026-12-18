@@ -176,7 +176,8 @@ export const WishesStore = signalStore(
         concatMap(({ payload }) => {
           const set = language.chosen();
           if (!set) return of(learnApiEvents.wishFailed({ message: 'Choose a language first' }));
-          const body: LearnWishCreate = { meaning: payload.meaning, labelIds: payload.labelIds };
+          const { meaning, labelIds, front, usage, example } = payload;
+          const body: LearnWishCreate = { meaning, labelIds, ...(front && { front }), ...(usage && { usage }), ...(example && { example }) };
           return http.post<LearnWishDto>(`${apiBaseUrl}/learn/sets/${set}/wishes`, body).pipe(
             mapResponse({
               next: wish => learnApiEvents.wishAdded(wish),

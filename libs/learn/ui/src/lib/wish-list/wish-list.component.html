@@ -3,6 +3,9 @@
     <li>
       <div class="text">
         <span class="meaning" lang="en">{{ wish.meaning }}</span>
+        @if (wish.front; as front) {
+          <span class="front" [attr.lang]="langOf(wish)">{{ front }}</span>
+        }
         <span class="by">asked by {{ wish.wishedBy }}</span>
         @let chips = labelsOf(wish);
         @if (chips.length > 0) {

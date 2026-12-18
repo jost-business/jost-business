@@ -1,4 +1,4 @@
-import { afterRenderEffect, Component, computed, effect, ElementRef, inject, input, linkedSignal, output, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, computed, effect, ElementRef, inject, input, linkedSignal, output, untracked, viewChild } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, pattern, required } from '@angular/forms/signals';
 import { LEARN_LANGUAGES, type LearnLabelDto, type LearnWishDto } from '@jost/models';
 import { LabelChipComponent } from '../label-chip/label-chip.component';
@@ -65,7 +65,22 @@ export class WishRecorderComponent {
     return take ? URL.createObjectURL(take) : null;
   });
 
-  protected readonly model = linkedSignal<string, WordModel>({ source: () => this.wish().id, computation: () => ({ front: '', usage: '', example: '' }) });
+  // A computed, not a plain function: linkedSignal recomputes whenever its
+  // source is read anew, and the list is reloaded with new wish objects each
+  // time anyone changes a wish. Only a computed stops at an equal id, so what
+  // the speaker typed here stays.
+  private readonly wishId = computed(() => this.wish().id);
+
+  /** Starts from what the one who wished wrote ahead. */
+  protected readonly model = linkedSignal<string, WordModel>({
+    source: this.wishId,
+    computation: () => {
+      const { front, usage, example } = untracked(this.wish);
+      return { front: front ?? '', usage: usage ?? '', example: example ?? '' };
+    },
+  });
+  /** Notes written ahead are shown open, so the speaker sees what the card will say. */
+  protected readonly notesAhead = computed(() => !!(this.wish().usage || this.wish().example));
 
   protected readonly word = form(this.model, path => {
     required(path.front, { message: 'Write the word as you say it.' });

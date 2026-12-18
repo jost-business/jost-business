@@ -221,6 +221,10 @@ export interface LearnWishDto {
   language: LearnLanguage;
   /** English, as the card's back will say. */
   meaning: string;
+  /** The word in the set's language, if the one who wished wrote it already; the speaker may correct it. */
+  front: string | null;
+  usage: string | null;
+  example: string | null;
   /** The card will get these. */
   labelIds: number[];
   wishedBy: string;
@@ -233,6 +237,10 @@ export interface LearnWishDto {
 export interface LearnWishCreate {
   meaning: string;
   labelIds?: number[];
+  /** The word itself, written ahead so the speaker only has to say it. */
+  front?: string;
+  usage?: string | null;
+  example?: string | null;
 }
 
 /**

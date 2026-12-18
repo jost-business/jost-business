@@ -22,6 +22,52 @@
       </span>
     </div>
 
+    @if (writesWord()) {
+      @let front = wish.front();
+      <div class="field">
+        <label for="wish-front"
+          >Word in {{ languageName() }} <span class="soft">(optional{{ languageInfo().spelling ? ', ' + languageInfo().spelling : '' }})</span></label
+        >
+        <input
+          id="wish-front"
+          [attr.lang]="languageInfo().lang"
+          autocapitalize="off"
+          autocomplete="off"
+          spellcheck="false"
+          enterkeyhint="send"
+          [formField]="wish.front"
+          [attr.aria-invalid]="front.touched() && front.invalid()"
+          aria-describedby="wish-front-hint wish-front-errors"
+        />
+        <span class="hint" id="wish-front-hint">Written now, the speaker only has to say it, and may still correct it.</span>
+        <span class="errors" id="wish-front-errors">
+          @if (front.touched()) {
+            @for (error of front.errors(); track error.kind) {
+              <span>{{ error.message }}</span>
+            }
+          }
+        </span>
+      </div>
+      <div class="field">
+        <label for="wish-usage">How it is used <span class="soft">(optional)</span></label>
+        <textarea id="wish-usage" rows="2" [formField]="wish.usage" aria-describedby="wish-usage-errors"></textarea>
+        <span class="errors" id="wish-usage-errors">
+          @for (error of wish.usage().errors(); track error.kind) {
+            <span>{{ error.message }}</span>
+          }
+        </span>
+      </div>
+      <div class="field">
+        <label for="wish-example">Example <span class="soft">(optional)</span></label>
+        <textarea id="wish-example" rows="2" [attr.lang]="languageInfo().lang" [formField]="wish.example" aria-describedby="wish-example-errors"></textarea>
+        <span class="errors" id="wish-example-errors">
+          @for (error of wish.example().errors(); track error.kind) {
+            <span>{{ error.message }}</span>
+          }
+        </span>
+      </div>
+    }
+
     @if (labels().length > 0) {
       <jost-label-picker [labels]="labels()" [selected]="model().labelIds" (changed)="pick($event)" />
     }

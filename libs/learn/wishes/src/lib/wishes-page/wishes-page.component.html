@@ -51,6 +51,7 @@
           [busy]="store.wishing()"
           [error]="store.wishError()"
           [resetKey]="store.wishesMade()"
+          [writesWord]="writesWord()"
           (wished)="dispatch.wished($event)"
         />
       </section>

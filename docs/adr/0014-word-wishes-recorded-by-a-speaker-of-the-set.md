@@ -109,6 +109,12 @@ Chosen: **Option C**.
   it.
 - The event stream of ADR 0012 now carries more than access: one stream per
   tab (`ACCOUNT_EVENTS`), which the access store and the wish page share.
+- Added 2026-12-18: a wish may carry the word, how it is used and an
+  example, written ahead at a computer (migration `018`); the speaker finds
+  them filled in and only has to say the word. The form offers them to
+  speakers and editors of the set, who know its words. The API takes them
+  from anyone who may wish, without a permission of their own: nothing
+  reaches a card before the speaker has read and possibly corrected it.
 
 ## Links
 

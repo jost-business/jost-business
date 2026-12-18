@@ -22,11 +22,24 @@ label {
   font-weight: 500;
 }
 
-input {
+input,
+textarea {
   @include touch-controls.text-input;
+}
 
+input {
   // A word needs no full-width field
   max-width: 28rem;
+}
+
+textarea {
+  max-width: 40rem;
+  resize: vertical;
+}
+
+.soft {
+  font-weight: 400;
+  color: var(--jost-color-text-soft);
 }
 
 .hint {

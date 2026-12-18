@@ -123,6 +123,20 @@ describe('word wishes (ADR 0014)', () => {
     expect((await wish(speaker.cookie, 'goodbye', undefined, 'german')).statusCode).toBe(201);
   });
 
+  it('takes the word written ahead with its notes, and shows it to the speaker', async () => {
+    const send = (payload: Record<string, unknown>) =>
+      test.app.inject({ method: 'POST', url: '/learn/sets/darija/wishes', headers: { cookie: admin.cookie }, payload });
+    const made = await send({ meaning: 'please', front: ' 3afak ', usage: '  ', example: ' 3afak, gul liya… ' });
+    expect(made.statusCode).toBe(201);
+    expect(made.json()).toMatchObject({ meaning: 'please', front: '3afak', usage: null, example: '3afak, gul liya…' });
+    expect((await list(speaker.cookie, '/learn/wishes/to-record')).map(w => [w.front, w.usage, w.example])).toEqual([['3afak', null, '3afak, gul liya…']]);
+    // Without the word, the wish is as before
+    expect((await wished(learner.cookie, 'water')).front).toBeNull();
+    // Like a card's front: one line, not blank
+    expect((await send({ meaning: 'bread', front: '   ' })).statusCode).toBe(400);
+    expect((await send({ meaning: 'bread', front: 'khobz\nzwin' })).statusCode).toBe(400);
+  });
+
   it('refuses a label that does not exist', async () => {
     expect((await wish(learner.cookie, 'water', [999_999])).statusCode).toBe(400);
   });

@@ -43,7 +43,7 @@ export default async function (fastify: FastifyInstance) {
 
   /** Wishes (as `w`) as the caller sees them. */
   const wishes = (request: FastifyRequest, where: Fragment) => sql<LearnWishDto[]>`
-    SELECT w.id, w.language, w.meaning, u.name AS "wishedBy", w.created_at AS "createdAt",
+    SELECT w.id, w.language, w.meaning, w.front, w.usage, w.example, u.name AS "wishedBy", w.created_at AS "createdAt",
       ARRAY(SELECT wl.label_id FROM learn_wish_labels wl WHERE wl.wish_id = w.id ORDER BY wl.label_id) AS "labelIds",
       ${pdp.filter(subject(request), 'can_withdraw', 'wish', sql`w.id`)} AS "canWithdraw"
     FROM learn_word_wishes w JOIN users u ON u.id = w.wished_by
@@ -92,14 +92,21 @@ export default async function (fastify: FastifyInstance) {
   );
 
   // A meaning the set has a card or an open wish for already is refused,
-  // naming what is there, so nobody records a word twice
+  // naming what is there, so nobody records a word twice. The word itself may
+  // come along, written ahead at a computer; it needs no permission of its
+  // own, as the speaker reads it and may correct it before it becomes a card.
   fastify.post<{ Params: { language: LearnLanguage }; Body: LearnWishCreate }>(
     '/learn/sets/:language/wishes',
     {
       config: { authorize: authorize('set', 'can_wish', { param: 'language' }) },
       schema: {
         params: setParams,
-        body: { type: 'object', required: ['meaning'], additionalProperties: false, properties: { meaning: meaningSchema, labelIds: labelIdsSchema } },
+        body: {
+          type: 'object',
+          required: ['meaning'],
+          additionalProperties: false,
+          properties: { meaning: meaningSchema, labelIds: labelIdsSchema, front: frontSchema, usage: usageSchema, example: exampleSchema },
+        },
         response: { 201: wishSchema },
       },
     },
@@ -114,7 +121,17 @@ export default async function (fastify: FastifyInstance) {
       try {
         const made = await sql.begin(async tx => {
           if (!(await labelsExist(tx, labelIds))) return false;
-          await tx`INSERT INTO learn_word_wishes ${tx({ id, language, meaning, wished_by: subject(request).id })}`;
+          await tx`
+            INSERT INTO learn_word_wishes ${tx({
+              id,
+              language,
+              meaning,
+              front: request.body.front?.trim() ?? null,
+              usage: emptyToNull(request.body.usage),
+              example: emptyToNull(request.body.example),
+              wished_by: subject(request).id,
+            })}
+          `;
           if (labelIds.length > 0) await tx`INSERT INTO learn_wish_labels ${tx(labelIds.map(labelId => ({ wish_id: id, label_id: labelId })))}`;
           return true;
         });

@@ -1,8 +1,9 @@
 import { Component, computed, DestroyRef, inject } from '@angular/core';
 import { injectDispatch } from '@ngrx/signals/events';
 import { LEARN_LANGUAGES } from '@jost/models';
-import { LabelStore, LanguageStore, wishesPageEvents, WishesStore } from '@jost/learn/state';
+import { chosenSet, LabelStore, LanguageStore, wishesPageEvents, WishesStore } from '@jost/learn/state';
 import { WishFormComponent, WishListComponent, WishRecorderComponent } from '@jost/learn/ui';
+import { AccessStore } from '@jost/shared';
 
 /**
  * Word wishes (ADR 0014), made for the phone. A learner asks for words of
@@ -21,6 +22,8 @@ export class WishesPageComponent {
   protected readonly labels = inject(LabelStore);
   protected readonly language = inject(LanguageStore);
   protected readonly dispatch = injectDispatch(wishesPageEvents);
+  /** Speakers and editors of the chosen set know its words: they may write one ahead. */
+  protected readonly writesWord = inject(AccessStore).can('can_record', () => chosenSet(this.language.chosen()));
 
   protected readonly chosenName = computed(() => {
     const chosen = this.language.chosen();

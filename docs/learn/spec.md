@@ -135,6 +135,10 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      the wish's word share one recorder (`audio-recorder.ts`); a capture
      recording reports as `[Source Recorder]`, a wish's word as
      `[Microphone]`, so neither store reacts to the other's.
+   - Done: words written ahead (2026-12-18, migration `018`): a speaker
+     or editor of a set may write the word, how it is used and an example
+     with the wish, at a computer; on the phone the recorder shows them
+     filled in, so the word only has to be said.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

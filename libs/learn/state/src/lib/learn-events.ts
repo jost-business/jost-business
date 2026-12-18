@@ -182,8 +182,11 @@ export const wishesPageEvents = eventGroup({
     closed: type<void>(),
     /** Loading failed and the user tries again. */
     retried: type<void>(),
-    /** A learner asks for a word of the chosen set, by its English meaning. */
-    wished: type<{ meaning: string; labelIds: number[] }>(),
+    /**
+     * A learner asks for a word of the chosen set, by its English meaning; a
+     * speaker or editor may write the word ahead, for the speaker to just say.
+     */
+    wished: type<{ meaning: string; labelIds: number[]; front: string | null; usage: string | null; example: string | null }>(),
     withdrawn: type<{ id: string }>(),
     /** A speaker starts saying the wished word into the microphone; again for a new take. */
     recordingStarted: type<{ wishId: string }>(),

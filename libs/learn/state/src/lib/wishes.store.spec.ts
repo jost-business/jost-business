@@ -16,6 +16,9 @@ function wishDto(id: string, overrides: Partial<LearnWishDto> = {}): LearnWishDt
     id,
     language: 'darija',
     meaning: `meaning ${id}`,
+    front: null,
+    usage: null,
+    example: null,
     labelIds: [],
     wishedBy: 'Jost',
     createdAt: '2026-12-18T10:00:00.000Z',
@@ -98,7 +101,7 @@ describe('WishesStore', () => {
 
   it('sends a wish for the chosen set and shows it once saved; a refusal says why', () => {
     open([]);
-    dispatcher.dispatch(wishesPageEvents.wished({ meaning: 'please', labelIds: [2] }));
+    dispatcher.dispatch(wishesPageEvents.wished({ meaning: 'please', labelIds: [2], front: null, usage: null, example: null }));
     expect(store.wishing()).toBe(true);
     const request = http.expectOne({ method: 'POST', url: '/api/learn/sets/darija/wishes' });
     expect(request.request.body).toEqual({ meaning: 'please', labelIds: [2] });
@@ -106,13 +109,21 @@ describe('WishesStore', () => {
     expect(store.wishes().map(wish => wish.meaning)).toEqual(['please']);
     expect(store.wishesMade()).toBe(1);
 
-    dispatcher.dispatch(wishesPageEvents.wished({ meaning: 'goodbye', labelIds: [] }));
+    dispatcher.dispatch(wishesPageEvents.wished({ meaning: 'goodbye', labelIds: [], front: null, usage: null, example: null }));
     http
       .expectOne({ method: 'POST', url: '/api/learn/sets/darija/wishes' })
       .flush({ message: 'Darija has this word already: bslama (goodbye)' }, { status: 409, statusText: 'Conflict' });
     expect(store.wishError()).toBe('Darija has this word already: bslama (goodbye)');
     expect(store.wishing()).toBe(false);
     expect(store.wishesMade()).toBe(1);
+  });
+
+  it('sends the word written ahead, with its notes', () => {
+    open([]);
+    dispatcher.dispatch(wishesPageEvents.wished({ meaning: 'water', labelIds: [], front: 'Wasser', usage: null, example: 'Ein Glas Wasser, bitte.' }));
+    const request = http.expectOne({ method: 'POST', url: '/api/learn/sets/darija/wishes' });
+    // Empty ones are left out, as the API takes no null for the word
+    expect(request.request.body).toEqual({ meaning: 'water', labelIds: [], front: 'Wasser', example: 'Ein Glas Wasser, bitte.' });
   });
 
   it('withdraws a wish', () => {
