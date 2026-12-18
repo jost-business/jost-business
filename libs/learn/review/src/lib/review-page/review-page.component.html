@@ -56,19 +56,34 @@
     } @else if (practising) {
       <div class="message">
         <h2 #endHeading tabindex="-1">No cards to practise</h2>
-        <p>{{ store.labelIds().length > 0 ? 'No cards have these labels yet.' : 'Cards come from words you mark in a recording.' }}</p>
+        @if (store.labelIds().length > 0) {
+          <p>No cards have these labels yet.</p>
+        } @else if (captureDecision() === true) {
+          <p>Cards come from words you mark in a recording.</p>
+        } @else if (captureDecision() === false) {
+          <p>There are no cards for you to learn yet.</p>
+        }
         <div class="choices">
-          <a routerLink="/capture" class="primary">Capture words</a>
+          <!-- Only editors of the set capture; learners go back to their cards -->
+          @if (captureDecision() === true) {
+            <a routerLink="/capture" class="primary">Capture words</a>
+          }
           <button type="button" class="secondary" (click)="backToReview()">Back to due cards</button>
         </div>
       </div>
     } @else {
       <div class="message">
         <h2 #endHeading tabindex="-1">Nothing to review</h2>
-        <p>No cards are due{{ store.labelIds().length > 0 ? ' with these labels' : '' }}. Practise anyway, or mark new words in a recording.</p>
+        <p>
+          No cards are due{{ store.labelIds().length > 0 ? ' with these labels' : '' }}. Practise anyway{{
+            captureDecision() === true ? ', or mark new words in a recording' : ''
+          }}.
+        </p>
         <div class="choices">
           <button type="button" class="primary" (click)="practise()">Practice more</button>
-          <a routerLink="/capture" class="secondary">Capture words</a>
+          @if (captureDecision() === true) {
+            <a routerLink="/capture" class="secondary">Capture words</a>
+          }
         </div>
       </div>
     }

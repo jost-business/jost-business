@@ -1,9 +1,10 @@
-import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
 import type { LearnRating } from '@jost/models';
-import { labelIdsFrom, LabelStore, LanguageStore, reviewPageEvents, ReviewStore, type LearnQueueCard } from '@jost/learn/state';
+import { chosenSet, labelIdsFrom, LabelStore, LanguageStore, reviewPageEvents, ReviewStore, type LearnQueueCard } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent, RatingButtonsComponent } from '@jost/learn/ui';
+import { AccessStore } from '@jost/shared';
 import { handlesSpace, isTyping } from '../keys';
 
 const RATING_KEYS: Record<string, LearnRating> = { '1': 1, '2': 2, '3': 3, '4': 4 };
@@ -26,6 +27,9 @@ export class ReviewPageComponent {
   protected readonly store = inject(ReviewStore);
   protected readonly labels = inject(LabelStore);
   protected readonly language = inject(LanguageStore);
+  private readonly capture = inject(AccessStore).decision('can_capture', () => chosenSet(this.language.chosen()));
+  /** Undefined until the answer is there: the empty state waits for it, so its text does not change under a screen reader. */
+  protected readonly captureDecision = computed(() => (this.language.status() === 'ready' ? this.capture() : undefined));
   protected readonly dispatch = injectDispatch(reviewPageEvents);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

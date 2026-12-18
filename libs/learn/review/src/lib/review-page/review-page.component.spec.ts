@@ -6,6 +6,7 @@ import { page, userEvent } from 'vitest/browser';
 import type { LearnCardDto, LearnLabelDto, LearnQueueCardDto, LearnReviewQueueDto } from '@jost/models';
 import { ReviewPageComponent } from './review-page.component';
 import { answerLanguages, darijaOnly } from '@jost/learn/state/testing';
+import { ADMIN_ACCESS, answerAccess } from '@jost/shared/testing';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -53,14 +54,34 @@ describe('ReviewPageComponent', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // Tests that do not look at Capture leave its access question open
+    http.match('/api/auth/session');
+    http.match('/api/access/v1/evaluations');
+    http.verify();
+  });
 
-  async function open(queue: LearnReviewQueueDto) {
+  /**
+   * Answers the session and whether the account may capture (an admin may, a
+   * learner of the set may not), as far as the page asked: open requests
+   * keep it from being stable.
+   */
+  async function stable(fixture: { whenStable(): Promise<unknown> }, access: readonly string[] = ADMIN_ACCESS): Promise<void> {
+    for (let round = 0; round < 5; round++) {
+      TestBed.tick();
+      for (const request of http.match('/api/auth/session')) request.flush({ user: { id: 'u1', email: 'me@example.com', name: 'Me' } });
+      answerAccess(http, access);
+      await new Promise(resolve => setTimeout(resolve));
+    }
+    await fixture.whenStable();
+  }
+
+  async function open(queue: LearnReviewQueueDto, access: readonly string[] = ADMIN_ACCESS) {
     const fixture = TestBed.createComponent(ReviewPageComponent);
     http.expectOne('/api/learn/labels').flush(LABELS);
     answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
     http.expectOne('/api/learn/sets/darija/review-queue').flush(queue);
-    await fixture.whenStable();
+    await stable(fixture, access);
     return fixture;
   }
 
@@ -195,7 +216,16 @@ describe('ReviewPageComponent', () => {
     await open({ cards: [] });
 
     await expect.element(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
+    await expect.element(page.getByText('Practise anyway, or mark new words in a recording.', { exact: false })).toBeVisible();
     await expect.element(page.getByRole('link', { name: 'Capture words' })).toHaveAttribute('href', '/capture');
+  });
+
+  it('does not send a learner to capture, which only editors may do', async () => {
+    await open({ cards: [] }, ['can_view set:darija']);
+
+    await expect.element(page.getByText('No cards are due. Practise anyway.')).toBeVisible();
+    expect(page.getByRole('link', { name: 'Capture words' }).elements()).toHaveLength(0);
+    await expect.element(page.getByRole('button', { name: 'Practice more' })).toBeVisible();
   });
 
   it('offers to try again when the cards could not be loaded', async () => {
@@ -203,7 +233,7 @@ describe('ReviewPageComponent', () => {
     http.expectOne('/api/learn/labels').flush(LABELS);
     answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
     http.expectOne('/api/learn/sets/darija/review-queue').flush({ message: 'Server down' }, { status: 502, statusText: 'Bad Gateway' });
-    await fixture.whenStable();
+    await stable(fixture);
 
     await userEvent.click(page.getByRole('button', { name: 'Try again' }));
     http.expectOne('/api/learn/sets/darija/review-queue').flush({ cards: [BZAF] });
@@ -230,7 +260,7 @@ describe('ReviewPageComponent', () => {
       const request = http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue');
       expect(request.request.params.get('labels')).toBe('3');
       request.flush({ cards: [SHUKRAN] });
-      await fixture.whenStable();
+      await stable(fixture);
 
       await expect.element(page.getByText(/^Labels to learn:\s*Food & drink$/)).toBeVisible();
       await userEvent.click(page.getByText(/^Labels to learn:/));
@@ -248,7 +278,7 @@ describe('ReviewPageComponent', () => {
       expect(first.cancelled).toBe(true);
       expect(second.request.params.get('labels')).toBe('3');
       second.flush({ cards: [] });
-      await fixture.whenStable();
+      await stable(fixture);
 
       await expect.element(page.getByRole('heading', { name: 'Done with these labels' })).not.toBeInTheDocument();
       await expect.element(page.getByText('No cards are due with these labels.', { exact: false })).toBeVisible();
@@ -261,7 +291,7 @@ describe('ReviewPageComponent', () => {
       http.expectOne('/api/learn/labels').flush({ message: 'Database down' }, { status: 500, statusText: 'Server Error' });
       answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
       http.expectOne('/api/learn/sets/darija/review-queue').flush({ cards: [SHUKRAN] });
-      await fixture.whenStable();
+      await stable(fixture);
 
       await expect.element(page.getByText('The labels could not be loaded: Database down')).toBeVisible();
       await expect.element(page.getByText('shukran')).toBeVisible();
@@ -273,7 +303,7 @@ describe('ReviewPageComponent', () => {
       http.expectOne('/api/learn/labels').flush(LABELS);
       answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
       http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue').flush({ cards: [SHUKRAN] });
-      await fixture.whenStable();
+      await stable(fixture);
       await userEvent.keyboard('5');
       await userEvent.keyboard('4');
       answerRating('a', 4, SHUKRAN);
