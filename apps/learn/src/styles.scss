@@ -1,4 +1,5 @@
 @use 'breakpoints';
+@use 'touch-controls' as touch;
 
 // Font and colours come from the site theme (libs/shared/src/styles), as in
 // the other apps, so the site header reads the same everywhere
@@ -66,4 +67,18 @@ main.content > :not(router-outlet, .language, .language-error) {
     background: var(--jost-color-page);
     backdrop-filter: none;
   }
+}
+
+// Text for screen readers only, once for every page instead of in each
+// component's styles
+.visually-hidden {
+  @include touch.visually-hidden;
+}
+
+// Every dialog of the app looks the same: written once here instead of into the
+// budget of each component that has one. Inside <main> only, away from the
+// site header, like the admin app's controls; :where() keeps components able
+// to override it.
+:where(main) {
+  @include touch.dialog;
 }

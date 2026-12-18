@@ -1,41 +1,20 @@
+@use 'sheet';
+@use 'touch-controls' as touch;
+
 // Focused only from code, when a word leaves the list
 :host:focus {
   outline: none;
 }
 
-// Still there for screen readers
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
+// Rows on the page's sheet
 .list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include sheet.rows;
 }
 
-// Rows on the page's sheet: a line between, none after the last
 .item {
   display: flex;
   gap: var(--jost-space-3);
   align-items: flex-start;
-  padding-block: var(--jost-space-3);
-  border-bottom: 1px solid var(--jost-color-border);
-
-  &:first-child {
-    padding-block-start: var(--jost-space-1);
-  }
-
-  &:last-child {
-    padding-block-end: 0;
-    border-bottom: 0;
-  }
 }
 
 .text {
@@ -73,88 +52,33 @@
   }
 }
 
+button {
+  @include touch.button;
+}
+
+// Round and gold, like every play button in the learn app
 .play {
   flex: none;
   width: 2.75rem;
-  height: 2.75rem;
   padding: 0;
-  border: 1px solid var(--jost-color-border);
+  border-color: var(--jost-color-border);
   border-radius: 50%;
-  font: inherit;
   color: var(--jost-color-primary);
   background: var(--jost-color-accent-soft);
-  cursor: pointer;
-
-  &:hover {
-    border-color: var(--jost-color-primary);
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
-  }
-}
-
-.labels,
-.actions button {
-  padding: var(--jost-space-1) var(--jost-space-3);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-md);
-  font: inherit;
-  font-size: 0.85rem;
-  color: var(--jost-color-text);
-  background: transparent;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
-  }
 }
 
 // A second action, quieter than playing the word
 .labels {
+  @include touch.button-kind(quiet);
+
   flex: none;
-  min-height: 2.75rem;
-  border-color: transparent;
-  color: var(--jost-color-link);
-
-  &:hover {
-    color: var(--jost-color-link-hover);
-    text-decoration: underline;
-  }
 }
 
-dialog {
-  max-width: min(26rem, calc(100vw - 2 * var(--jost-space-4)));
-  padding: var(--jost-space-6);
-  border: 0;
-  border-radius: var(--jost-radius-lg);
-  box-shadow: var(--jost-shadow-card);
-
-  &::backdrop {
-    background: var(--jost-color-backdrop);
-  }
-
-  h2 {
-    margin: 0 0 var(--jost-space-3);
-    font-size: 1.15rem;
-    overflow-wrap: anywhere;
-  }
-
-  jost-label-picker {
-    display: block;
-    margin-bottom: var(--jost-space-4);
-  }
+.primary {
+  @include touch.button-kind(primary);
 }
 
-.actions {
-  display: flex;
-  gap: var(--jost-space-2);
-
-  .primary {
-    border-color: var(--jost-color-primary);
-    color: var(--jost-color-on-primary);
-    background: var(--jost-color-primary);
-  }
+dialog jost-label-picker {
+  display: block;
+  margin-bottom: var(--jost-space-4);
 }

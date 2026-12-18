@@ -1,3 +1,6 @@
+@use 'sheet';
+@use 'touch-controls' as touch;
+
 :host {
   display: block;
   outline: none;
@@ -8,31 +11,16 @@
   color: var(--jost-color-text-soft);
 }
 
+// Rows on the page's sheet
 .list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include sheet.rows;
 }
 
-// Rows on the page's sheet: a line between, none after the last
 .item {
   display: flex;
   flex-wrap: wrap;
   gap: var(--jost-space-3);
   justify-content: space-between;
-  padding-block: var(--jost-space-3);
-  border-bottom: 1px solid var(--jost-color-border);
-
-  // As in the words list: a little room under the gold line
-  &:first-child {
-    padding-block-start: var(--jost-space-1);
-  }
-
-  &:last-child {
-    padding-block-end: 0;
-    border-bottom: 0;
-  }
 
   > jost-source-details-form {
     flex: 1;
@@ -60,88 +48,38 @@ h3 {
   list-style: none;
 }
 
-.primary {
-  border-color: var(--jost-color-primary);
-  color: var(--jost-color-on-primary);
-  background: var(--jost-color-primary);
-}
-
 .reel {
-  color: var(--jost-color-primary);
+  color: var(--jost-color-link);
 }
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--jost-space-2);
   align-items: flex-start;
 }
 
-button {
-  padding: var(--jost-space-2) var(--jost-space-3);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-md);
-  font: inherit;
-  color: var(--jost-color-text);
-  background: transparent;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: progress;
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
-  }
-}
-
+button,
 .mark {
-  padding: var(--jost-space-2) var(--jost-space-3);
-  border-radius: var(--jost-radius-md);
-  color: var(--jost-color-on-primary);
-  background: var(--jost-color-primary);
-  font-weight: 500;
-  text-decoration: none;
-
-  &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
-  }
+  @include touch.button;
 }
 
-.danger {
-  border-color: var(--jost-color-danger);
-  color: var(--jost-color-danger);
+.mark,
+.primary {
+  @include touch.button-kind(primary);
 }
 
-// Rare and harmful in the list: it should not draw the eye before Mark words
+// In the list it only asks; the dialog's button is the strong one
 .item .danger {
-  border-color: transparent;
+  @include touch.button-kind(quiet-danger);
+}
 
-  &:hover {
-    text-decoration: underline;
-  }
+dialog .danger {
+  @include touch.button-kind(danger);
 }
 
 dialog {
-  max-width: 26rem;
-  padding: var(--jost-space-6);
-  border: 0;
-  border-radius: var(--jost-radius-lg);
-  box-shadow: var(--jost-shadow-card);
-
-  &::backdrop {
-    background: var(--jost-color-backdrop);
-  }
-
-  h2 {
-    margin: 0 0 var(--jost-space-2);
-    font-size: 1.15rem;
-  }
-
   .hint {
-    margin: 0 0 var(--jost-space-3);
     color: var(--jost-color-text-soft);
     font-size: 0.9rem;
   }
@@ -150,13 +88,4 @@ dialog {
     display: block;
     margin-bottom: var(--jost-space-4);
   }
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

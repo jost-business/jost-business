@@ -1,3 +1,4 @@
+@use 'sheet';
 @use '../controls';
 
 // A sheet lying on the page, like the learn app's cards
@@ -27,13 +28,10 @@ td {
 
 // The head as a label: small capitals over the site's gold line
 thead th {
+  @include sheet.label-text;
+
   padding-block: var(--jost-space-3) var(--jost-space-2);
   border-bottom: 2px solid var(--jost-color-accent-line);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--jost-color-text-soft);
 }
 
 tbody {
@@ -90,23 +88,10 @@ a {
   }
 }
 
-@include controls.buttons;
-@include controls.dialog;
-@include controls.visually-hidden;
 @include controls.chips;
 
 th > .chip {
   margin-inline-start: var(--jost-space-2);
-}
-
-// Rare and harmful: it should not draw the eye before Progress does
-button.quiet-danger {
-  border-color: transparent;
-  color: var(--jost-color-danger);
-
-  &:hover {
-    text-decoration: underline;
-  }
 }
 
 // On a phone each account becomes a card of its own; the head is hidden, so

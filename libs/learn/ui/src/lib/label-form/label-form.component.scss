@@ -1,3 +1,4 @@
+@use 'touch-controls' as touch;
 @use '../label-colors';
 
 form {
@@ -16,15 +17,7 @@ legend {
 }
 
 input:not([type='radio']) {
-  padding: var(--jost-space-2) var(--jost-space-3);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-md);
-  font: inherit;
-  background: var(--jost-color-surface);
-
-  &[aria-invalid='true'] {
-    border-color: var(--jost-color-danger);
-  }
+  @include touch.text-input;
 }
 
 .errors {
@@ -49,8 +42,9 @@ input:not([type='radio']) {
 // The radio itself stays for the keyboard and screen readers; the swatch shows it
 .swatch {
   position: relative;
-  width: 2rem;
-  height: 2rem;
+  // A thumb's size, like every control in the app
+  width: 2.75rem;
+  height: 2.75rem;
   border: 2px solid var(--label-fg);
   border-radius: 50%;
   background: var(--label-bg);
@@ -70,8 +64,8 @@ input:not([type='radio']) {
   &:has(:checked)::after {
     content: '';
     position: absolute;
-    top: 0.35rem;
-    left: 0.6rem;
+    top: 0.7rem;
+    left: 0.95rem;
     width: 0.4rem;
     height: 0.75rem;
     border: solid var(--label-fg);
@@ -81,8 +75,7 @@ input:not([type='radio']) {
   }
 
   &:has(:focus-visible) {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
+    @include touch.focus-ring;
   }
 }
 
@@ -92,40 +85,9 @@ input:not([type='radio']) {
 }
 
 button {
-  padding: var(--jost-space-2) var(--jost-space-4);
-  border-radius: var(--jost-radius-md);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: progress;
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
-  }
+  @include touch.button;
 }
 
 .primary {
-  border: 1px solid var(--jost-color-primary);
-  color: var(--jost-color-on-primary);
-  background: var(--jost-color-primary);
-}
-
-.secondary {
-  border: 1px solid var(--jost-color-border);
-  color: var(--jost-color-text);
-  background: transparent;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  @include touch.button-kind(primary);
 }

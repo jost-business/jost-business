@@ -1,3 +1,5 @@
+@use 'touch-controls' as touch;
+
 :host {
   display: flex;
   justify-content: center;
@@ -32,7 +34,6 @@ button {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
+    @include touch.focus-ring;
   }
 }

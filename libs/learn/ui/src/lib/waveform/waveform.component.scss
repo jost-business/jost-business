@@ -1,3 +1,5 @@
+@use 'touch-controls' as touch;
+
 :host {
   display: block;
 }
@@ -67,8 +69,7 @@ canvas {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
+    @include touch.focus-ring;
     border-radius: var(--jost-radius-md);
   }
 

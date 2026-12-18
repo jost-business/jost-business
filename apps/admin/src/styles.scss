@@ -1,2 +1,11 @@
 // Font, colours and the page surface come from the site theme
 // (libs/shared/src/styles), so the admin app reads like the other apps
+
+@use 'touch-controls' as touch;
+
+// Buttons, dialogs and hidden labels once for every page. Inside <main> only:
+// the site header is a custom element in the light DOM next to it and keeps
+// its own controls. :where() keeps the specificity of a plain element selector.
+:where(main) {
+  @include touch.global-controls;
+}

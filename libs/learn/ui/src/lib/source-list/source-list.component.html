@@ -68,7 +68,7 @@
 <dialog #deleteDialog aria-labelledby="delete-title" (close)="deleting.set(null)">
   <h2 id="delete-title">Delete "{{ deleting()?.title }}"?</h2>
   <p>The recording goes. Cards made from it stay, with their sound.</p>
-  <div class="actions">
+  <div class="dialog-actions">
     <button type="button" class="danger" (click)="confirmDelete()">Delete</button>
     <!-- The safe choice has the keyboard: Enter must not delete -->
     <button type="button" autofocus (click)="deleteDialog.close()">Keep it</button>
@@ -81,7 +81,7 @@
       <h2 id="labels-title">Labels of the cards of "{{ labelling.source.title }}"</h2>
       <p class="hint">Ticked: all its cards have the label. Half ticked: some do, and keep it as it is unless you change it.</p>
       <jost-label-picker [labels]="labels()" [selected]="labelling.selected" [partly]="labelling.partly" [legendHidden]="true" (changed)="pick($event)" />
-      <div class="actions">
+      <div class="dialog-actions">
         <button type="submit" class="primary">Save</button>
         <button type="button" (click)="labelDialog.close()">Cancel</button>
       </div>

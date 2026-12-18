@@ -1,4 +1,6 @@
 @use 'scene';
+@use 'sheet';
+@use 'touch-controls' as touch;
 
 :host {
   display: grid;
@@ -9,7 +11,7 @@
 }
 
 h1 {
-  margin: 0;
+  @include sheet.page-title;
 }
 
 .back {
@@ -19,30 +21,12 @@ h1 {
   color: var(--jost-color-text);
 }
 
-// Each part a sheet, like the other pages'
+// Each part a sheet, like every page's
 .panel {
-  padding: var(--jost-space-3) var(--jost-space-4) var(--jost-space-4);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-surface);
-  box-shadow: var(--jost-shadow-card);
+  @include sheet.sheet;
 
-  // Titles as labels over the site's gold line
   > h2 {
-    margin: 0 calc(-1 * var(--jost-space-4)) var(--jost-space-4);
-    padding: 0 var(--jost-space-4) var(--jost-space-2);
-    border-bottom: 2px solid var(--jost-color-accent-line);
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--jost-color-text-soft);
-
-    // Focused from code after a delete; the keyboard should see where it landed
-    &:focus-visible {
-      outline: 2px solid var(--jost-color-focus);
-      outline-offset: 2px;
-    }
+    @include sheet.sheet-title;
   }
 }
 
@@ -68,33 +52,30 @@ h1 {
 }
 
 button {
-  padding: var(--jost-space-2) var(--jost-space-4);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-md);
-  font: inherit;
-  font-weight: 500;
-  // Solid, so the label reads on the scene behind the page
-  background: var(--jost-color-surface);
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 3px solid var(--jost-color-text);
-    outline-offset: 2px;
-  }
+  @include touch.button;
 }
 
 .primary {
+  @include touch.button-kind(primary);
+
   // Wide enough for both labels, so the button does not jump
   min-width: 9rem;
-  border-color: var(--jost-color-primary);
-  color: var(--jost-color-on-primary);
-  background: var(--jost-color-primary);
+}
+
+// Opens the dialog that asks first; the dialog's button is the strong one
+.quiet-danger {
+  @include touch.button-kind(quiet-danger);
+}
+
+.danger {
+  @include touch.button-kind(danger);
 }
 
 .loop {
   display: flex;
   gap: var(--jost-space-2);
   align-items: center;
+  min-height: 2.75rem;
 
   input {
     width: 1.2rem;
@@ -108,41 +89,11 @@ button {
   padding: var(--jost-space-4);
   border-radius: var(--jost-radius-lg);
   background: var(--jost-color-surface-muted);
-}
-
-.danger {
-  border-color: var(--jost-color-danger);
-  color: var(--jost-color-danger);
-}
-
-.actions {
-  display: flex;
-  gap: var(--jost-space-2);
-}
-
-dialog {
-  max-width: 28rem;
-  padding: var(--jost-space-6);
-  border: 0;
-  border-radius: var(--jost-radius-lg);
-  box-shadow: var(--jost-shadow-card);
-
-  &::backdrop {
-    background: var(--jost-color-backdrop);
-  }
-
-  h2 {
-    margin: 0 0 var(--jost-space-3);
-    font-size: 1.15rem;
-  }
+  line-height: 1.45;
 }
 
 .error {
-  // A box of its own, as on the other pages: the scene behind the page is too busy for red text
-  padding: var(--jost-space-2) var(--jost-space-3);
-  border-radius: var(--jost-radius-md);
-  color: var(--jost-color-danger);
-  background: var(--jost-color-danger-soft);
+  @include sheet.error-box;
 }
 
 #done-note:focus {

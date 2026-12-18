@@ -1,11 +1,10 @@
+@use 'sheet';
 @use 'touch-controls';
 
 :host {
+  @include sheet.tile;
+
   display: block;
-  padding: var(--jost-space-3) var(--jost-space-4) var(--jost-space-4);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-md);
-  background: var(--jost-color-page-light);
 }
 
 form,
@@ -94,9 +93,9 @@ button {
 }
 
 .primary {
-  @include touch-controls.button(primary);
+  @include touch-controls.button-kind(primary);
 }
 
 .stop {
-  @include touch-controls.button(danger);
+  @include touch-controls.button-kind(danger);
 }

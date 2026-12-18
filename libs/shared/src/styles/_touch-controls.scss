@@ -1,15 +1,23 @@
-// Controls big enough to hit with a thumb, for pages used on the phone (the
-// learn app's words and wishes). The apps and the libraries' tests find this
-// partial by name, like scene and breakpoints.
+// The controls every page of the site shares: fields, buttons, dialogs. Big
+// enough to hit with a thumb, since the learn app is used on the phone and the
+// admin app should not feel like another site. The apps and the libraries'
+// tests find this partial by name, like scene and breakpoints.
+
+// One ring for everything the keyboard reaches
+@mixin focus-ring($offset: 2px) {
+  outline: 3px solid var(--jost-color-focus);
+  outline-offset: $offset;
+}
 
 // The 2.75rem are the whole height, padding and border included: a thumb's size
 @mixin text-input {
   box-sizing: border-box;
   min-height: 2.75rem;
   padding: var(--jost-space-2) var(--jost-space-3);
-  border: 1px solid var(--jost-color-border);
+  border: 1px solid var(--jost-color-border-strong);
   border-radius: var(--jost-radius-md);
   font: inherit;
+  color: var(--jost-color-text);
   background: var(--jost-color-surface);
 
   &[aria-invalid='true'] {
@@ -17,42 +25,33 @@
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 1px;
+    @include focus-ring(1px);
   }
 }
 
-@mixin button($kind: secondary) {
+// $kind: primary (the page's main step), secondary, danger (confirming a
+// loss, in a dialog), quiet-danger (deleting from a list), quiet (a second
+// action in a list). $size: large for the few actions a page is about, such
+// as showing the answer on a card.
+@mixin button($kind: secondary, $size: regular) {
+  display: inline-flex;
   box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
   min-height: 2.75rem;
   padding: 0 var(--jost-space-4);
   border-radius: var(--jost-radius-md);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 
-  @if $kind == primary {
-    border: 1px solid var(--jost-color-primary);
-    color: var(--jost-color-on-primary);
-    background: var(--jost-color-primary);
-  } @else if $kind == quiet-danger {
-    // Rare and harmful: it should not draw the eye like the main actions
-    border: 1px solid transparent;
-    color: var(--jost-color-danger);
-    background: transparent;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  } @else if $kind == danger {
-    border: 1px solid var(--jost-color-danger);
-    color: var(--jost-color-on-primary);
-    background: var(--jost-color-danger);
-  } @else {
-    border: 1px solid var(--jost-color-border);
-    color: var(--jost-color-text);
-    background: var(--jost-color-surface);
+  @if $size == large {
+    min-height: 3rem;
+    padding: 0 var(--jost-space-6);
   }
+
+  @include button-kind($kind);
 
   &:disabled {
     opacity: 0.6;
@@ -60,7 +59,127 @@
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
+    @include focus-ring;
+  }
+}
+
+// Only the colours of a kind: for a class on an element that already has
+// button(), so the shared part is written once
+@mixin button-kind($kind) {
+  @if $kind == primary {
+    border: 1px solid var(--jost-color-primary);
+    color: var(--jost-color-on-primary);
+    background: var(--jost-color-primary);
+
+    &:hover:not(:disabled) {
+      border-color: var(--jost-color-primary-hover);
+      color: var(--jost-color-on-primary);
+      background: var(--jost-color-primary-hover);
+    }
+  } @else if $kind == danger {
+    border: 1px solid var(--jost-color-danger);
+    color: var(--jost-color-on-primary);
+    background: var(--jost-color-danger);
+
+    &:hover:not(:disabled) {
+      border-color: var(--jost-color-danger);
+      color: var(--jost-color-on-primary);
+    }
+  } @else if $kind == quiet-danger {
+    // Rare and harmful: it should not draw the eye like the main actions
+    border: 1px solid transparent;
+    color: var(--jost-color-danger);
+    background: transparent;
+
+    &:hover:not(:disabled) {
+      border-color: transparent;
+      text-decoration: underline;
+    }
+  } @else if $kind == quiet {
+    border: 1px solid transparent;
+    color: var(--jost-color-link);
+    background: transparent;
+
+    &:hover:not(:disabled) {
+      border-color: transparent;
+      color: var(--jost-color-link-hover);
+      text-decoration: underline;
+    }
+  } @else {
+    border: 1px solid var(--jost-color-border-strong);
+    color: var(--jost-color-text);
+    // Solid, so the label reads on the learn app's scene too
+    background: var(--jost-color-surface);
+
+    &:hover:not(:disabled) {
+      border-color: var(--jost-color-primary);
+    }
+  }
+}
+
+// A native <dialog> opened with showModal(); its buttons sit in .dialog-actions
+@mixin dialog {
+  dialog {
+    box-sizing: border-box;
+    max-width: min(28rem, calc(100vw - 2 * var(--jost-space-4)));
+    padding: var(--jost-space-6);
+    border: 1px solid var(--jost-color-border);
+    border-radius: var(--jost-radius-lg);
+    color: var(--jost-color-text);
+    background: var(--jost-color-surface);
+    box-shadow: var(--jost-shadow-card);
+
+    &::backdrop {
+      background: var(--jost-color-backdrop);
+    }
+
+    h2 {
+      margin: 0 0 var(--jost-space-3);
+      font-size: 1.15rem;
+      overflow-wrap: anywhere;
+    }
+
+    p {
+      margin: 0 0 var(--jost-space-3);
+      line-height: 1.45;
+    }
+  }
+
+  .dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--jost-space-2);
+    margin-top: var(--jost-space-4);
+  }
+}
+
+// Still there for screen readers
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// The controls as global styles, for an app whose components have no buttons
+// of their own making (the admin app): written once for the whole app instead
+// of into every component's budget. Components still set their own layout.
+@mixin global-controls {
+  button {
+    @include button;
+  }
+
+  @each $kind in (primary, danger, quiet-danger) {
+    .#{$kind} {
+      @include button-kind($kind);
+    }
+  }
+
+  @include dialog;
+
+  .visually-hidden {
+    @include visually-hidden;
   }
 }

@@ -34,7 +34,7 @@
 <dialog #deleteDialog aria-labelledby="delete-card-title" (close)="deleting.set(null)">
   <h2 id="delete-card-title">Delete "{{ deleting()?.front }}"?</h2>
   <p>The card, its sound and what you learned of it go.</p>
-  <div class="actions">
+  <div class="dialog-actions">
     <button type="button" class="danger" (click)="confirmDelete()">Delete</button>
     <!-- The safe choice has the keyboard: Enter must not delete -->
     <button type="button" autofocus (click)="deleteDialog.close()">Keep it</button>

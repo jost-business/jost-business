@@ -40,7 +40,7 @@
     <form (submit)="saveLabels($event)">
       <h2 id="word-labels-title">Labels of "{{ labelling.word.front }}"</h2>
       <jost-label-picker [labels]="labels()" [selected]="labelling.labelIds" [legendHidden]="true" (changed)="pick($event)" />
-      <div class="actions">
+      <div class="dialog-actions">
         <button type="submit" class="primary">Save</button>
         <button type="button" (click)="labelDialog.close()">Cancel</button>
       </div>

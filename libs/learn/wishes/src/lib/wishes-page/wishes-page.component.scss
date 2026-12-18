@@ -1,4 +1,6 @@
 @use 'scene';
+@use 'sheet';
+@use 'touch-controls' as touch;
 
 :host {
   display: grid;
@@ -6,33 +8,27 @@
   gap: var(--jost-space-6);
 }
 
-h1,
-h2,
+h1 {
+  @include sheet.page-title;
+}
+
 p {
   margin: 0;
 }
 
-// Each part a sheet, like the admin app's: it reads on the scene as it is
+// Each part a sheet, like every page's: it reads on the scene as it is
 section {
+  @include sheet.sheet;
+
   display: grid;
   gap: var(--jost-space-3);
-  padding: var(--jost-space-3) var(--jost-space-4) var(--jost-space-4);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-surface);
-  box-shadow: var(--jost-shadow-card);
 }
 
-// Titles as labels over the site's gold line
 h2 {
-  margin: 0 calc(-1 * var(--jost-space-4)) var(--jost-space-1);
-  padding: 0 var(--jost-space-4) var(--jost-space-2);
-  border-bottom: 2px solid var(--jost-color-accent-line);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--jost-color-text-soft);
+  @include sheet.sheet-title;
+
+  // The section's gap keeps the room below
+  margin-bottom: 0;
 }
 
 .recorders {
@@ -43,47 +39,25 @@ h2 {
   list-style: none;
 }
 
-.lead,
-.status {
-  color: var(--jost-color-text);
-}
-
 .error {
-  padding: var(--jost-space-3);
-  border-radius: var(--jost-radius-md);
-  background: var(--jost-color-danger-soft);
+  @include sheet.error-box;
 }
 
 .message {
+  @include sheet.sheet;
+
   display: grid;
   gap: var(--jost-space-3);
   justify-items: start;
 }
 
 .primary {
-  min-height: 3rem;
-  padding: 0 var(--jost-space-6);
-  border: 0;
-  border-radius: var(--jost-radius-md);
-  font: inherit;
-  font-weight: 600;
-  color: var(--jost-color-on-primary);
-  background: var(--jost-color-primary);
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
-  }
+  @include touch.button(primary);
 }
 
 // On a phone the page lies on the language's scene itself; the sheets carry
 // their own ground
 h1,
-.status {
+:host > .status {
   @include scene.on-scene;
-}
-
-.message {
-  @include scene.on-scene(var(--jost-space-3) var(--jost-space-4));
 }

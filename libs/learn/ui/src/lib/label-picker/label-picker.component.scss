@@ -16,7 +16,8 @@
     display: flex;
     gap: var(--jost-space-2);
     align-items: center;
-    min-height: 2.25rem;
+    // A thumb's size, like every control in the app
+    min-height: 2.75rem;
     cursor: pointer;
   }
 
@@ -30,13 +31,4 @@
 .none {
   margin: 0;
   color: var(--jost-color-text-soft);
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

@@ -1,0 +1,116 @@
+// What the two card pages share, Cards (browse) and Learn SRS (review): a card
+// with where you are above it, the actions below it, and a sheet when there
+// is no card. The parts come from the site's partials like every page's.
+
+@use 'scene';
+@use 'sheet';
+@use 'touch-controls' as touch;
+
+@mixin card-page {
+  :host {
+    display: grid;
+    // Never wider than the screen: a long line that cannot wrap (the chosen
+    // labels) would otherwise widen the column and cut off the right edge
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--jost-space-4);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  // Where you are: a label like the sheets' titles, over a gold bar
+  .where {
+    display: grid;
+    gap: var(--jost-space-2);
+  }
+
+  .progress {
+    @include sheet.label-text;
+
+    // On the scene, where the soft grey is too faint to read
+    color: var(--jost-color-text);
+  }
+
+  .bar {
+    @include sheet.gold-bar;
+  }
+
+  .error {
+    @include sheet.error-box;
+  }
+
+  // No card: a sheet like every page's parts, its heading the sheet's label
+  .message {
+    @include sheet.sheet;
+
+    display: grid;
+    gap: var(--jost-space-3);
+    justify-items: start;
+
+    h2 {
+      @include sheet.sheet-title;
+
+      justify-self: stretch;
+      margin-bottom: 0;
+    }
+
+    p {
+      line-height: 1.45;
+    }
+  }
+
+  .card-area {
+    // Only the script focuses it, to land on the new card; the card shows where you are
+    outline: none;
+  }
+
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--jost-space-2);
+  }
+
+  // What the page is about, so a size up from the other pages' buttons
+  .primary,
+  .secondary {
+    @include touch.button(primary, large);
+  }
+
+  .secondary {
+    @include touch.button-kind(secondary);
+
+    // Solid even when there is nothing to go back to: faded, the scene would show through
+    &:disabled {
+      opacity: 1;
+      color: var(--jost-color-text-soft);
+      cursor: default;
+    }
+  }
+
+  // Keys only help where there is a keyboard
+  .keys {
+    font-size: 0.85rem;
+    // On the scene, where the soft grey is too faint to read
+    color: var(--jost-color-text);
+
+    @media (hover: none) {
+      display: none;
+    }
+  }
+
+  kbd {
+    padding: 0 var(--jost-space-1);
+    border: 1px solid var(--jost-color-border);
+    border-radius: var(--jost-radius-sm);
+    background: var(--jost-color-surface);
+    font: inherit;
+  }
+
+  // On a phone the page lies on the language's scene itself
+  .progress,
+  .keys,
+  :host > .status {
+    @include scene.on-scene;
+  }
+}

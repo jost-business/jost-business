@@ -1,3 +1,5 @@
+@use 'touch-controls' as touch;
+
 .face {
   display: grid;
   gap: var(--jost-space-6);
@@ -27,28 +29,13 @@
 }
 
 .play {
-  display: inline-flex;
+  // A pill with its label, gold like the round play buttons in the lists
+  @include touch.button($size: large);
+
   gap: var(--jost-space-2);
-  align-items: center;
-  min-height: 3rem;
-  padding: 0 var(--jost-space-6);
-  border: 1px solid var(--jost-color-border);
+  border-color: var(--jost-color-border);
   border-radius: 999px;
-  // Gold like the words list's play buttons
   background: var(--jost-color-accent-soft);
-  color: var(--jost-color-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    border-color: var(--jost-color-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--jost-color-focus);
-    outline-offset: 2px;
-  }
 }
 
 .answer {
@@ -59,8 +46,7 @@
   border-top: 2px solid var(--jost-color-accent-line);
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-focus);
-    outline-offset: 4px;
+    @include touch.focus-ring(4px);
   }
 
   p {

@@ -97,7 +97,7 @@
   <section class="panel" aria-labelledby="finish">
     <h2 id="finish">All words marked?</h2>
     <p class="hint">Mark the recording as done to delete its sound and save space. Its cards keep theirs.</p>
-    <button type="button" class="danger" [disabled]="library.isSaving()" (click)="doneDialog.showModal()">Done with this recording</button>
+    <button type="button" class="quiet-danger" [disabled]="library.isSaving()" (click)="doneDialog.showModal()">Done with this recording</button>
   </section>
 }
 
@@ -112,7 +112,7 @@
     }
     but you cannot mark more words in it or change where a card starts and ends.
   </p>
-  <div class="actions">
+  <div class="dialog-actions">
     <button type="button" class="danger" (click)="markDone(doneDialog)">Delete the sound</button>
     <!-- The safe choice has the keyboard: Enter must not delete -->
     <button type="button" autofocus (click)="doneDialog.close()">Keep it</button>

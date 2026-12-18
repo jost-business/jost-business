@@ -1,4 +1,6 @@
 @use 'scene';
+@use 'sheet';
+@use 'touch-controls' as touch;
 
 :host {
   display: grid;
@@ -9,34 +11,16 @@
 }
 
 h1 {
-  margin: 0;
+  @include sheet.page-title;
 }
 
-// Each part a sheet, like the other pages': it reads on the scene as it is
+// Each part a sheet, like every page's
 .sheet {
-  padding: var(--jost-space-3) var(--jost-space-4) var(--jost-space-4);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-surface);
-  box-shadow: var(--jost-shadow-card);
+  @include sheet.sheet;
 }
 
-// Titles as labels over the site's gold line
 h2 {
-  margin: 0 calc(-1 * var(--jost-space-4)) var(--jost-space-4);
-  padding: 0 var(--jost-space-4) var(--jost-space-2);
-  border-bottom: 2px solid var(--jost-color-accent-line);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--jost-color-text-soft);
-
-  // Focused from code after a delete; the keyboard should see where it landed
-  &:focus-visible {
-    outline: 2px solid var(--jost-color-focus);
-    outline-offset: 2px;
-  }
+  @include sheet.sheet-title;
 }
 
 // The two ways in as tiles, like the admin app's groups
@@ -46,10 +30,7 @@ h2 {
   gap: var(--jost-space-3);
 
   > div {
-    padding: var(--jost-space-3) var(--jost-space-4) var(--jost-space-4);
-    border: 1px solid var(--jost-color-border);
-    border-radius: var(--jost-radius-md);
-    background: var(--jost-color-page-light);
+    @include sheet.tile;
   }
 }
 
@@ -62,15 +43,7 @@ h2 {
 
 .primary,
 .file {
-  display: inline-block;
-  padding: var(--jost-space-3) var(--jost-space-4);
-  border: 0;
-  border-radius: var(--jost-radius-md);
-  font: inherit;
-  font-weight: 500;
-  color: var(--jost-color-on-primary);
-  background: var(--jost-color-primary);
-  cursor: pointer;
+  @include touch.button(primary);
 }
 
 // The real input stays reachable by keyboard and screen readers, only unseen
@@ -85,14 +58,8 @@ h2 {
   }
 
   &:focus-within {
-    outline: 3px solid var(--jost-color-text);
-    outline-offset: 2px;
+    @include touch.focus-ring;
   }
-}
-
-.primary:focus-visible {
-  outline: 3px solid var(--jost-color-text);
-  outline-offset: 2px;
 }
 
 .recording::before {
@@ -112,25 +79,26 @@ h2 {
 
   progress {
     width: 100%;
+    accent-color: var(--jost-color-accent-line);
   }
 }
 
 .error {
-  margin: var(--jost-space-3) 0 0;
-  padding: var(--jost-space-2) var(--jost-space-3);
-  border-radius: var(--jost-radius-md);
-  color: var(--jost-color-danger);
-  background: var(--jost-color-danger-soft);
+  @include sheet.error-box;
+
+  margin-top: var(--jost-space-3);
 }
 
 .manage {
-  margin-bottom: var(--jost-space-4);
-  padding: var(--jost-space-3) var(--jost-space-4);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-md);
-  background: var(--jost-color-page-light);
+  @include sheet.tile;
 
+  margin-bottom: var(--jost-space-4);
+  padding-bottom: var(--jost-space-3);
+
+  // As tall as the label filter's summary below it; a line height, since a
+  // flex summary would lose its triangle
   summary {
+    line-height: 2.75rem;
     font-weight: 500;
     cursor: pointer;
   }

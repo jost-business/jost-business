@@ -1,3 +1,4 @@
+@use 'touch-controls' as touch;
 @use '../label-colors';
 
 summary {
@@ -30,8 +31,7 @@ summary {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
+    @include touch.focus-ring;
   }
 }
 
@@ -70,7 +70,9 @@ details[open] summary {
   display: inline-flex;
   gap: var(--jost-space-1);
   align-items: center;
-  min-height: 2.25rem;
+  // A thumb's size, like every control in the app
+  box-sizing: border-box;
+  min-height: 2.75rem;
   padding: var(--jost-space-1) var(--jost-space-3);
   border: 1px solid var(--jost-color-border);
   border-radius: 999px;
@@ -111,8 +113,7 @@ details[open] summary {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
+    @include touch.focus-ring;
   }
 }
 

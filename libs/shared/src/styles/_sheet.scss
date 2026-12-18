@@ -1,0 +1,117 @@
+// The site's surfaces, shared by the admin and the learn app so their pages
+// look alike: a page title, sheets for a page's parts with a label over the
+// gold line, light tiles inside them, rows with a line between, a gold bar.
+// The apps and the libraries' tests find this partial by name, like scene.
+
+@use 'breakpoints';
+@use 'touch-controls' as touch;
+
+@mixin page-title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+// Small capitals: a sheet's title, a table's head, where you are in the cards
+@mixin label-text {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jost-color-text-soft);
+}
+
+// The inline padding lives in a property, so the title's gold line can reach
+// the sheet's edges whatever the padding is
+@mixin sheet {
+  --jost-sheet-inline: var(--jost-space-4);
+
+  padding: var(--jost-space-3) var(--jost-sheet-inline) var(--jost-space-4);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-surface);
+  box-shadow: var(--jost-shadow-card);
+
+  @include breakpoints.sm {
+    --jost-sheet-inline: var(--jost-space-6);
+
+    padding-bottom: var(--jost-space-6);
+  }
+}
+
+// The first heading of a sheet: a label over the gold line from edge to edge
+@mixin sheet-title {
+  @include label-text;
+
+  margin: 0 calc(-1 * var(--jost-sheet-inline, var(--jost-space-4))) var(--jost-space-4);
+  padding: 0 var(--jost-sheet-inline, var(--jost-space-4)) var(--jost-space-2);
+  border-bottom: 2px solid var(--jost-color-accent-line);
+
+  // Some are focused from code (after a delete): the keyboard sees where it landed
+  &:focus-visible {
+    @include touch.focus-ring;
+  }
+}
+
+// A light box inside a sheet: a group of choices, one way among several
+@mixin tile {
+  padding: var(--jost-space-3) var(--jost-space-4) var(--jost-space-4);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-md);
+  background: var(--jost-color-page-light);
+}
+
+// A list on a sheet: rows with a line between, none after the last
+@mixin rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding-block: var(--jost-space-3);
+    border-bottom: 1px solid var(--jost-color-border);
+
+    // A little room under the sheet's gold line
+    &:first-child {
+      padding-block-start: var(--jost-space-1);
+    }
+
+    &:last-child {
+      padding-block-end: 0;
+      border-bottom: 0;
+    }
+  }
+}
+
+// How far along: gold on the surface. Its fill is a <span> with a width
+@mixin gold-bar($height: 0.35rem) {
+  height: $height;
+  overflow: hidden;
+  border-radius: 999px;
+  // Solid, so it reads on the learn app's scene too
+  background: var(--jost-color-surface);
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--jost-color-accent-line);
+    transition: width 200ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+}
+
+// Something went wrong: a box of its own, which reads on the scene too
+@mixin error-box {
+  margin: 0;
+  padding: var(--jost-space-2) var(--jost-space-3);
+  border-radius: var(--jost-radius-md);
+  color: var(--jost-color-text);
+  background: var(--jost-color-danger-soft);
+  line-height: 1.45;
+}

@@ -1,14 +1,13 @@
+@use 'sheet';
+@use 'touch-controls' as touch;
+
 :host {
   display: grid;
   gap: var(--jost-space-3);
 }
 
 .labels {
-  display: grid;
-  gap: var(--jost-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include sheet.rows;
 
   li {
     display: flex;
@@ -16,8 +15,6 @@
     gap: var(--jost-space-2);
     align-items: center;
     justify-content: space-between;
-    padding: var(--jost-space-2) 0;
-    border-bottom: 1px solid var(--jost-color-border);
 
     > jost-label-form {
       flex: 1;
@@ -30,73 +27,24 @@ h3 {
   font-size: 1rem;
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-focus);
-    outline-offset: 4px;
+    @include touch.focus-ring(4px);
   }
 }
 
-.actions,
-.dialog-actions {
+.actions {
   display: flex;
   gap: var(--jost-space-2);
 }
 
 button {
-  padding: var(--jost-space-1) var(--jost-space-3);
-  border: 1px solid var(--jost-color-border);
-  border-radius: var(--jost-radius-md);
-  font: inherit;
-  color: var(--jost-color-text);
-  background: transparent;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: progress;
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--jost-color-focus);
-    outline-offset: 2px;
-  }
-}
-
-.danger {
-  border-color: var(--jost-color-danger);
-  color: var(--jost-color-danger);
+  @include touch.button;
 }
 
 // Rare and harmful in the list: it should not draw the eye like Edit
 li .danger {
-  border-color: transparent;
-
-  &:hover {
-    text-decoration: underline;
-  }
+  @include touch.button-kind(quiet-danger);
 }
 
-dialog {
-  max-width: 26rem;
-  padding: var(--jost-space-6);
-  border: 0;
-  border-radius: var(--jost-radius-lg);
-  box-shadow: var(--jost-shadow-card);
-
-  &::backdrop {
-    background: var(--jost-color-backdrop);
-  }
-
-  h2 {
-    margin: 0 0 var(--jost-space-2);
-    font-size: 1.15rem;
-  }
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+dialog .danger {
+  @include touch.button-kind(danger);
 }

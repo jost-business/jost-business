@@ -22,7 +22,7 @@
         }
       </div>
     } @else {
-      <div class="tools sheet">
+      <div class="sheet">
         <label class="search">
           <span>Search words</span>
           <input #search type="search" autocomplete="off" spellcheck="false" [value]="store.query()" (input)="dispatch.searched({ query: search.value })" />

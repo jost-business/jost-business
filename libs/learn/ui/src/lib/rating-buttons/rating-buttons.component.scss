@@ -1,3 +1,5 @@
+@use 'touch-controls' as touch;
+
 .ratings {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -23,8 +25,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--jost-color-focus);
-    outline-offset: 2px;
+    @include touch.focus-ring;
   }
 
   &.again {
