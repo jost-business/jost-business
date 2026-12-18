@@ -78,6 +78,14 @@ describe('HeaderDesktopComponent', () => {
     await expect.element(page.getByRole('link', { name: 'Learn' })).toBeVisible();
   });
 
+  it('lists Learn for a learner of any language set, without capture', async () => {
+    await render(LOGGED_IN, ['can_view set:german']);
+
+    await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
+    await expect.element(page.getByRole('link', { name: 'Words' })).toBeVisible();
+    expect(page.getByRole('link', { name: 'Capture' }).elements()).toHaveLength(0);
+  });
+
   it('lists no Learn for an account that is in no language set', async () => {
     await render(LOGGED_IN, []);
 

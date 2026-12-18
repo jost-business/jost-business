@@ -1,4 +1,9 @@
+import { TestBed } from '@angular/core/testing';
+import type { Dispatcher } from '@ngrx/signals/events';
 import type { LearnCardDto, LearnQueueCardDto, LearnSourceDto, LearnWordDto } from '@jost/models';
+
+import { LanguageStore } from './language.store';
+import { learnApiEvents } from './learn-events';
 
 // Test data in the shape the API sends. Only imported by specs.
 
@@ -42,6 +47,7 @@ export function wordDto(id: string, overrides: Partial<LearnWordDto> = {}): Lear
 export function sourceDto(id: string, overrides: Partial<LearnSourceDto> = {}): LearnSourceDto {
   return {
     id,
+    language: 'darija',
     title: `Reel ${id}`,
     reelUrl: 'https://www.instagram.com/reel/abc',
     creator: 'darija.daily',
@@ -81,4 +87,20 @@ export function wavFile(seconds: number, toneFrom = 0, sampleRate = 48_000): Arr
     view.setInt16(44 + index * 2, loud ? Math.round(Math.sin((2 * Math.PI * 440 * index) / sampleRate) * 0.8 * 32767) : 0, true);
   }
   return view.buffer;
+}
+
+/**
+ * The account learns Darija only, and its cards have every label, so the
+ * chosen language narrows no filter; the LanguageStore asks nothing more.
+ */
+export function languagesKnown(dispatcher: Dispatcher): void {
+  TestBed.inject(LanguageStore);
+  dispatcher.dispatch(
+    learnApiEvents.languagesLoaded({ chosen: 'darija', languages: ['darija'], labelIds: Array.from({ length: 100 }, (_, index) => index + 1) }),
+  );
+}
+
+/** No labels, known already: for specs of stores that do not filter by them. */
+export function noLabels(dispatcher: Dispatcher): void {
+  dispatcher.dispatch(learnApiEvents.labelsLoaded({ labels: [] }));
 }

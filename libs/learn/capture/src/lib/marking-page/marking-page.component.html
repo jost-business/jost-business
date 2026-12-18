@@ -1,4 +1,4 @@
-<a class="back" routerLink="..">← Recordings</a>
+<a class="back" routerLink="../..">← Recordings</a>
 <h1>{{ source()?.title ?? 'Mark words' }}</h1>
 
 @switch (marking.status()) {
@@ -33,7 +33,7 @@
   }
   @case ('failed') {
     <p class="error" role="alert">{{ marking.error() }}</p>
-    <button type="button" (click)="dispatch.opened({ sourceId: sourceId() })">Try again</button>
+    <button type="button" (click)="dispatch.opened({ sourceId: sourceId(), language: language() })">Try again</button>
   }
   @default {
     <p class="status" role="status" aria-busy="true">Loading the sound…</p>
@@ -52,6 +52,7 @@
     </h2>
     <jost-card-form
       idPrefix="card"
+      [language]="language()"
       [initial]="cardText()"
       [labels]="labels.labels()"
       [submitLabel]="editingCard() ? 'Save' : 'Save & next'"
@@ -82,7 +83,7 @@
     @case ('failed') {
       <p class="error" role="alert">{{ library.error() }}</p>
       <!-- Opening again loads what is missing: the library, the sound, or both -->
-      <button type="button" (click)="dispatch.opened({ sourceId: sourceId() })">Try again</button>
+      <button type="button" (click)="dispatch.opened({ sourceId: sourceId(), language: language() })">Try again</button>
     }
     @default {
       <p class="status" role="status" aria-busy="true">Loading the cards…</p>

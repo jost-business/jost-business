@@ -1,7 +1,7 @@
-import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
-import { browsePageEvents, BrowseStore, labelIdsFrom, LabelStore } from '@jost/learn/state';
+import { browsePageEvents, BrowseStore, chosenSet, labelIdsFrom, LabelStore, LanguageStore } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent, SwipeCardComponent } from '@jost/learn/ui';
 import { AccessStore } from '@jost/shared';
 import { handlesSpace, isTyping } from '../keys';
@@ -22,8 +22,10 @@ import { handlesSpace, isTyping } from '../keys';
 export class BrowsePageComponent {
   protected readonly store = inject(BrowseStore);
   protected readonly labels = inject(LabelStore);
+  protected readonly language = inject(LanguageStore);
+  private readonly capture = inject(AccessStore).decision('can_capture', () => chosenSet(this.language.chosen()));
   /** Undefined until the answer is there: the empty state waits for it, so its text does not change under a screen reader. */
-  protected readonly captureDecision = inject(AccessStore).decision('can_capture', { type: 'set', id: 'darija' });
+  protected readonly captureDecision = computed(() => (this.language.status() === 'ready' ? this.capture() : undefined));
   protected readonly dispatch = injectDispatch(browsePageEvents);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

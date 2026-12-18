@@ -1,6 +1,6 @@
-import { Component, input, linkedSignal, output } from '@angular/core';
+import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, pattern, required } from '@angular/forms/signals';
-import type { LearnLabelDto } from '@jost/models';
+import { LEARN_LANGUAGES, type LearnLabelDto, type LearnLanguage, type LearnLanguageInfo } from '@jost/models';
 import { type LabelChoice, LabelPickerComponent } from '../label-picker/label-picker.component';
 
 /** What a card says, and its labels (ADR 0010). Empty usage and example are null. */
@@ -24,7 +24,7 @@ interface CardModel {
 const ONE_LINE = /^[^\p{Cc}]*$/u;
 
 /**
- * The text of a card: the Darija word in Arabizi, its English meaning, and
+ * The text of a card: the word in its language (Darija in Arabizi), its English meaning, and
  * optionally how it is used and an example. Starts again from `initial`
  * whenever the parent gives a new one, e.g. after "Save & next".
  */
@@ -45,6 +45,13 @@ export class CardFormComponent {
   readonly cancellable = input(false);
   /** Ids must be unique on the page. */
   readonly idPrefix = input('card');
+  /** The language of the card's set, which names its first field; "Word" while it is not known. */
+  readonly language = input<LearnLanguage | null>(null);
+
+  protected readonly languageInfo = computed<LearnLanguageInfo>(() => {
+    const language = this.language();
+    return language ? LEARN_LANGUAGES[language] : { name: 'Word', spelling: null, lang: '' };
+  });
 
   readonly submitted = output<CardText>();
   readonly cancelled = output<void>();

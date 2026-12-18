@@ -23,9 +23,10 @@ export const msSchema = { type: 'integer', minimum: 0, maximum: MAX_SOURCE_MS } 
 
 export const sourceSchema = {
   type: 'object',
-  required: ['id', 'title', 'reelUrl', 'creator', 'durationMs', 'createdAt', 'doneAt', 'cardCount', 'labelIds'],
+  required: ['id', 'language', 'title', 'reelUrl', 'creator', 'durationMs', 'createdAt', 'doneAt', 'cardCount', 'labelIds'],
   properties: {
     id: { type: 'string' },
+    language: { type: 'string' },
     title: { type: 'string' },
     reelUrl: { type: ['string', 'null'] },
     creator: { type: ['string', 'null'] },
@@ -162,11 +163,22 @@ export function labelFilter(labels: string | undefined): number[] | null {
 
 export const LABEL_COLUMNS = 'id, name, color';
 
+/** GET /learn/languages, PUT /learn/language/:language. */
+export const languagesSchema = {
+  type: 'object',
+  required: ['chosen', 'languages', 'labelIds'],
+  properties: {
+    chosen: { type: ['string', 'null'] },
+    languages: { type: 'array', items: { type: 'string' } },
+    labelIds: { type: 'array', items: { type: 'integer' } },
+  },
+} as const;
+
 /**
  * The columns of a LearnSourceDto, for SELECT and RETURNING on learn_sources (through sql.unsafe).
  * Its labels are those of its cards (ADR 0010): what the recording is about, to show and filter by.
  */
-export const SOURCE_COLUMNS = `id, title, reel_url AS "reelUrl", creator, duration_ms AS "durationMs", created_at AS "createdAt", done_at AS "doneAt",
+export const SOURCE_COLUMNS = `id, language, title, reel_url AS "reelUrl", creator, duration_ms AS "durationMs", created_at AS "createdAt", done_at AS "doneAt",
   (SELECT count(*)::int FROM learn_cards c WHERE c.source_id = learn_sources.id) AS "cardCount",
   ARRAY(SELECT DISTINCT cl.label_id FROM learn_card_labels cl JOIN learn_cards c ON c.id = cl.card_id
     WHERE c.source_id = learn_sources.id ORDER BY cl.label_id) AS "labelIds"`;

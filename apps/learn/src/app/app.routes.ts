@@ -1,8 +1,13 @@
-import { Route } from '@angular/router';
+import { Route, UrlSegment } from '@angular/router';
+import { isLearnLanguage, LEARN_LANGUAGE_CODES } from '@jost/models';
 import { accessGuard, authGuard } from '@jost/shared';
 
-/** Capture is for editors of the set; it gets the language switch's set later. */
-const captureGuard = accessGuard('can_capture', { type: 'set', id: 'darija' });
+/**
+ * Capture is for editors. Editors are the site's admins and edit every set
+ * (ADR 0013), so asking about one set answers it for all; the API decides on
+ * the set in the path of every request.
+ */
+const captureGuard = accessGuard('can_capture', { type: 'set', id: LEARN_LANGUAGE_CODES[0] });
 
 /**
  * Every page needs a login (ADR 0013): the cards are for the learners of
@@ -40,11 +45,14 @@ export const LEARN_ROUTES: Route[] = [
     loadComponent: () => import('@jost/learn/capture').then(m => m.CapturePageComponent),
   },
   {
-    // The id comes in as the page's sourceId input (withComponentInputBinding)
-    path: 'capture/:sourceId',
-    canMatch: [captureGuard],
+    // The set and the id come in as the page's inputs (withComponentInputBinding);
+    // the set is the recording's, which need not be the language chosen
+    path: 'capture/:language/:sourceId',
+    canMatch: [(_route: Route, segments: UrlSegment[]) => isLearnLanguage(segments[1]?.path ?? ''), captureGuard],
     title: 'Mark words · Learn',
     loadComponent: () => import('@jost/learn/capture').then(m => m.MarkingPageComponent),
   },
+  // Marking pages had no language in their address before: back to the list
+  { path: 'capture/:sourceId', redirectTo: 'capture' },
   { path: '**', redirectTo: '' },
 ];

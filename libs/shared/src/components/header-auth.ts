@@ -1,4 +1,5 @@
-import { computed, Directive, inject } from '@angular/core';
+import { computed, Directive, inject, type Signal } from '@angular/core';
+import { LEARN_LANGUAGE_CODES } from '@jost/models';
 import { AccessStore } from '../state/access.store';
 import { AuthStore } from '../state/auth.store';
 import { loginHref } from '../state/login-page';
@@ -14,10 +15,25 @@ export abstract class HeaderAuth {
 
   // Menu entries an account may not use are not listed at all (ADR 0012)
   protected readonly canOpenPlayground = this.access.can('can_view', { type: 'app', id: 'playground' });
-  /** Undefined while the answer is on its way: neither menu is shown then, so none flashes up. */
-  protected readonly learnDecision = this.access.decision('can_view', { type: 'set', id: 'darija' });
+  /**
+   * Whether the account learns or edits any language set (ADR 0013).
+   * Undefined while an answer is on its way: neither menu is shown then, so
+   * none flashes up.
+   */
+  protected readonly learnDecision = this.anySet('can_view');
   protected readonly canLearn = computed(() => this.learnDecision() === true);
-  protected readonly canCapture = this.access.can('can_capture', { type: 'set', id: 'darija' });
+  private readonly anySetCapture = this.anySet('can_capture');
+  protected readonly canCapture = computed(() => this.anySetCapture() === true);
+
+  /** Yes if any set says yes, no once all say no, undefined until then. */
+  private anySet(action: 'can_view' | 'can_capture'): Signal<boolean | undefined> {
+    const answers = LEARN_LANGUAGE_CODES.map(id => this.access.decision(action, { type: 'set', id }));
+    return computed(() => {
+      const known = answers.map(answer => answer());
+      if (known.includes(true)) return true;
+      return known.includes(undefined) ? undefined : false;
+    });
+  }
 
   /**
    * Opens the login page and remembers the current page. Read on click, not

@@ -1,12 +1,14 @@
 import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, output, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { LearnLabelDto } from '@jost/models';
+import { LEARN_LANGUAGES, type LearnLabelDto, type LearnLanguage } from '@jost/models';
 import { LabelChipComponent } from '../label-chip/label-chip.component';
 import { type LabelChoice, LabelPickerComponent } from '../label-picker/label-picker.component';
 
 /** A word as the list shows it; the learn state's LearnWord fits. */
 export interface WordListItem {
   id: string;
+  /** The set it belongs to (ADR 0013): its words are marked up in that language. */
+  language: LearnLanguage;
   front: string;
   back: string;
   usage: string | null;
@@ -38,6 +40,7 @@ export interface WordLabelsChange {
 })
 export class WordListComponent {
   readonly words = input.required<readonly WordListItem[]>();
+  protected readonly languages = LEARN_LANGUAGES;
   /** All labels, to show a word's by name and colour. */
   readonly labels = input<readonly LearnLabelDto[]>([]);
   /** Whether the words' labels may be changed here: editors of the set only. */

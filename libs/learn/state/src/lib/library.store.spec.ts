@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
 import { Dispatcher } from '@ngrx/signals/events';
 import { capturePageEvents, learnApiEvents, markingPageEvents } from './learn-events';
 import { LearnLibraryStore } from './library.store';
 import { toCard, toQueueCard } from './learn-models';
-import { at, cardDto, DAY, queueCardDto, sourceDto } from './test-data';
+import { at, cardDto, DAY, languagesKnown, noLabels, queueCardDto, sourceDto } from './test-data';
 
 describe('LearnLibraryStore', () => {
   let store: InstanceType<typeof LearnLibraryStore>;
@@ -13,10 +14,12 @@ describe('LearnLibraryStore', () => {
   let dispatcher: Dispatcher;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'capture', children: [] }])] });
     store = TestBed.inject(LearnLibraryStore);
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
+    languagesKnown(dispatcher);
+    noLabels(dispatcher);
   });
 
   afterEach(() => http.verify());
@@ -25,15 +28,15 @@ describe('LearnLibraryStore', () => {
 
   function open(sources = [sourceDto('source-1', { cardCount: 2 })], cards = [cardDto('b', { startMs: 3000, endMs: 3500 }), cardDto('a')]) {
     dispatcher.dispatch(capturePageEvents.opened());
-    http.expectOne('/api/learn/sources').flush(sources);
-    http.expectOne('/api/learn/cards').flush(cards);
+    http.expectOne('/api/learn/sets/darija/sources').flush(sources);
+    http.expectOne('/api/learn/sets/darija/cards').flush(cards);
   }
 
   it('loads sources and cards when the page opens, cards in the order of the recording', () => {
     dispatcher.dispatch(capturePageEvents.opened());
     expect(store.status()).toBe('loading');
-    http.expectOne('/api/learn/sources').flush([sourceDto('source-1', { cardCount: 2 })]);
-    http.expectOne('/api/learn/cards').flush([cardDto('b', { startMs: 3000, endMs: 3500 }), cardDto('a')]);
+    http.expectOne('/api/learn/sets/darija/sources').flush([sourceDto('source-1', { cardCount: 2 })]);
+    http.expectOne('/api/learn/sets/darija/cards').flush([cardDto('b', { startMs: 3000, endMs: 3500 }), cardDto('a')]);
 
     expect(store.status()).toBe('ready');
     expect(store.sources()[0].audioUrl).toBe('/api/learn/sources/source-1/audio');
@@ -60,34 +63,109 @@ describe('LearnLibraryStore', () => {
   });
 
   it('loads for the marking page only what is not there yet', () => {
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
     expect(store.status()).toBe('loading');
-    http.expectOne('/api/learn/sources').flush([sourceDto('source-1')]);
-    http.expectOne('/api/learn/cards').flush([]);
+    http.expectOne('/api/learn/sets/darija/sources').flush([sourceDto('source-1')]);
+    http.expectOne('/api/learn/sets/darija/cards').flush([]);
 
     // Coming from the list: everything is there, nothing is asked again
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
-    http.expectNone('/api/learn/sources');
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
+    http.expectNone('/api/learn/sets/darija/sources');
     expect(store.status()).toBe('ready');
   });
 
   it('tries again for the marking page after the library failed', () => {
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
-    http.expectOne('/api/learn/sources').flush(null, { status: 502, statusText: 'Bad Gateway' });
-    expect(http.expectOne('/api/learn/cards').cancelled).toBe(true);
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
+    http.expectOne('/api/learn/sets/darija/sources').flush(null, { status: 502, statusText: 'Bad Gateway' });
+    expect(http.expectOne('/api/learn/sets/darija/cards').cancelled).toBe(true);
     expect(store.status()).toBe('failed');
 
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
-    http.expectOne('/api/learn/sources').flush([sourceDto('source-1')]);
-    http.expectOne('/api/learn/cards').flush([]);
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
+    http.expectOne('/api/learn/sets/darija/sources').flush([sourceDto('source-1')]);
+    http.expectOne('/api/learn/sets/darija/cards').flush([]);
     expect(store.status()).toBe('ready');
+  });
+
+  describe('another language (ADR 0013)', () => {
+    const german = { chosen: 'german' as const, languages: ['darija' as const, 'german' as const], labelIds: [] };
+
+    it('lists the recordings of the new language on the open capture page', () => {
+      open();
+
+      dispatcher.dispatch(learnApiEvents.languageChanged(german));
+
+      expect(store.status()).toBe('loading');
+      http.expectOne('/api/learn/sets/german/sources').flush([]);
+      http.expectOne('/api/learn/sets/german/cards').flush([]);
+      expect(store.sources()).toEqual([]);
+    });
+
+    it('loads nothing while no capture page is open, and again when one opens', () => {
+      open();
+      dispatcher.dispatch(capturePageEvents.closed());
+
+      dispatcher.dispatch(learnApiEvents.languageChanged(german));
+
+      expect(store.status()).toBe('idle');
+      dispatcher.dispatch(capturePageEvents.opened());
+      http.expectOne('/api/learn/sets/german/sources').flush([]);
+      http.expectOne('/api/learn/sets/german/cards').flush([]);
+    });
+
+    it('loads the set of the recording for the marking page, whatever is chosen or loaded', () => {
+      open();
+      dispatcher.dispatch(capturePageEvents.closed());
+
+      dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-9', language: 'german' }));
+
+      expect(store.status()).toBe('loading');
+      http.expectOne('/api/learn/sets/german/sources').flush([sourceDto('source-9', { language: 'german' })]);
+      http.expectOne('/api/learn/sets/german/cards').flush([]);
+      expect(store.language()).toBe('german');
+      expect(store.sources().map(source => source.id)).toEqual(['source-9']);
+    });
+
+    it('does not list a recording that finished uploading after the list moved to another set', () => {
+      open();
+      dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording()));
+      const upload = http.expectOne({ method: 'POST', url: '/api/learn/sets/darija/sources' });
+
+      dispatcher.dispatch(learnApiEvents.languageChanged(german));
+      http.expectOne('/api/learn/sets/german/sources').flush([]);
+      http.expectOne('/api/learn/sets/german/cards').flush([]);
+      upload.flush(sourceDto('late'));
+
+      expect(store.sources()).toEqual([]);
+      expect(store.isUploading()).toBe(false);
+    });
+
+    it('sends the marking page back to the list: its recording is of the language left', async () => {
+      open();
+      dispatcher.dispatch(capturePageEvents.closed());
+      dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
+
+      dispatcher.dispatch(learnApiEvents.languageChanged(german));
+
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/capture'));
+    });
+
+    it('drops labels the new language does not use from the filter', () => {
+      open();
+      dispatcher.dispatch(capturePageEvents.labelsFiltered({ labelIds: [2, 3] }));
+
+      dispatcher.dispatch(learnApiEvents.languageChanged({ ...german, labelIds: [3] }));
+
+      expect(store.labelFilter()).toEqual([3]);
+      http.expectOne('/api/learn/sets/german/sources').flush([]);
+      http.expectOne('/api/learn/sets/german/cards').flush([]);
+    });
   });
 
   it('says why the library could not be loaded', () => {
     dispatcher.dispatch(capturePageEvents.opened());
-    http.expectOne('/api/learn/sources').flush({ message: 'Login required' }, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/learn/sets/darija/sources').flush({ message: 'Login required' }, { status: 401, statusText: 'Unauthorized' });
     // forkJoin drops the other request once one fails
-    expect(http.expectOne('/api/learn/cards').cancelled).toBe(true);
+    expect(http.expectOne('/api/learn/sets/darija/cards').cancelled).toBe(true);
 
     expect(store.status()).toBe('failed');
     expect(store.error()).toBe('Login required');
@@ -100,7 +178,7 @@ describe('LearnLibraryStore', () => {
     dispatcher.dispatch(capturePageEvents.recordingSubmitted({ file, fileName: 'tab.webm', title: 'Greetings', reelUrl: null, creator: 'darija.daily' }));
 
     expect(store.upload()).toEqual({ status: 'uploading', percent: 0 });
-    const request = http.expectOne('/api/learn/sources');
+    const request = http.expectOne('/api/learn/sets/darija/sources');
     expect([...(request.request.body as FormData).keys()]).toEqual(['title', 'creator', 'file']);
     request.event({ type: HttpEventType.UploadProgress, loaded: 40, total: 100 });
     expect(store.upload()).toEqual({ status: 'uploading', percent: 40 });
@@ -116,7 +194,7 @@ describe('LearnLibraryStore', () => {
     open([], []);
     dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording()));
 
-    const request = http.expectOne('/api/learn/sources');
+    const request = http.expectOne('/api/learn/sets/darija/sources');
     request.event({ type: HttpEventType.UploadProgress, loaded: 40 });
 
     expect(store.upload()).toEqual({ status: 'uploading', percent: 0 });
@@ -126,7 +204,7 @@ describe('LearnLibraryStore', () => {
   it('takes one recording at a time and drops a second one sent meanwhile', () => {
     open([], []);
     dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording('first')));
-    const request = http.expectOne('/api/learn/sources');
+    const request = http.expectOne('/api/learn/sets/darija/sources');
     request.event({ type: HttpEventType.UploadProgress, loaded: 50, total: 100 });
 
     dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording('second')));
@@ -134,7 +212,7 @@ describe('LearnLibraryStore', () => {
     expect(store.upload().percent).toBe(50);
     expect(store.isUploading()).toBe(true);
     request.flush(sourceDto('first'));
-    http.expectNone('/api/learn/sources');
+    http.expectNone('/api/learn/sets/darija/sources');
     expect(store.isUploading()).toBe(false);
   });
 
@@ -142,7 +220,7 @@ describe('LearnLibraryStore', () => {
     open();
 
     dispatcher.dispatch(capturePageEvents.recordingSubmitted(recording()));
-    http.expectOne('/api/learn/sources').flush({ message: 'No audio found in this file' }, { status: 415, statusText: 'Unsupported Media Type' });
+    http.expectOne('/api/learn/sets/darija/sources').flush({ message: 'No audio found in this file' }, { status: 415, statusText: 'Unsupported Media Type' });
     expect(store.upload().status).toBe('failed');
     expect(store.error()).toBe('No audio found in this file');
     expect(store.isSaving()).toBe(false);
@@ -160,7 +238,7 @@ describe('LearnLibraryStore', () => {
     dispatcher.dispatch(markingPageEvents.cardSubmitted({ sourceId: 'source-1', startMs: 5000, endMs: 5600, front: 'bzzaf', back: 'a lot' }));
     expect(store.isSaving()).toBe(true);
     expect(store.cards()).toHaveLength(2);
-    http.expectOne({ method: 'POST', url: '/api/learn/cards' }).flush(cardDto('c', { front: 'bzzaf', startMs: 5000, endMs: 5600 }));
+    http.expectOne({ method: 'POST', url: '/api/learn/sources/source-1/cards' }).flush(cardDto('c', { front: 'bzzaf', startMs: 5000, endMs: 5600 }));
 
     expect(store.isSaving()).toBe(false);
     expect(
@@ -201,7 +279,7 @@ describe('LearnLibraryStore', () => {
   it('does not list a new card twice when a reload brought it first', () => {
     open();
     dispatcher.dispatch(markingPageEvents.cardSubmitted({ sourceId: 'source-1', startMs: 5000, endMs: 5600, front: 'bzzaf', back: 'a lot' }));
-    const save = http.expectOne({ method: 'POST', url: '/api/learn/cards' });
+    const save = http.expectOne({ method: 'POST', url: '/api/learn/sources/source-1/cards' });
 
     open([sourceDto('source-1', { cardCount: 3 })], [cardDto('a'), cardDto('b'), cardDto('c')]);
     save.flush(cardDto('c'));

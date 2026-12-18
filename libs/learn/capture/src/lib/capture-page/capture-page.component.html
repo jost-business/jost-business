@@ -90,11 +90,11 @@
 
   @switch (library.status()) {
     @case ('ready') {
-      @if (labels.labels().length > 0 && library.sources().length > 0) {
+      @if (language.filterLabels().length > 0 && library.sources().length > 0) {
         <jost-label-filter
           class="filter"
           groupLabel="Show recordings with the labels"
-          [labels]="labels.labels()"
+          [labels]="language.filterLabels()"
           [selected]="library.labelFilter()"
           (changed)="dispatch.labelsFiltered({ labelIds: $event })"
         />

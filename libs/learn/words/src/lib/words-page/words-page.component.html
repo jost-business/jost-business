@@ -27,10 +27,10 @@
           <span>Search words</span>
           <input #search type="search" autocomplete="off" spellcheck="false" [value]="store.query()" (input)="dispatch.searched({ query: search.value })" />
         </label>
-        @if (labels.labels().length > 0) {
+        @if (language.filterLabels().length > 0) {
           <jost-label-filter
             groupLabel="Labels to show"
-            [labels]="labels.labels()"
+            [labels]="language.filterLabels()"
             [selected]="store.labelIds()"
             (changed)="dispatch.labelsFiltered({ labelIds: $event })"
           />

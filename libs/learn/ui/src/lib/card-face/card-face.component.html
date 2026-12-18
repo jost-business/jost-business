@@ -1,6 +1,6 @@
 <article class="face">
   <div class="question">
-    <p class="front" lang="ary-Latn">{{ card().front }}</p>
+    <p class="front" [attr.lang]="languages[card().language].lang">{{ card().front }}</p>
     <button type="button" class="play" [attr.aria-keyshortcuts]="playKeys()" (click)="played.emit()">
       <span aria-hidden="true">▶</span>
       Play
@@ -14,7 +14,7 @@
         <p class="usage">{{ usage }}</p>
       }
       @if (card().example; as example) {
-        <p class="example" lang="ary-Latn">{{ example }}</p>
+        <p class="example" [attr.lang]="languages[card().language].lang">{{ example }}</p>
       }
     </div>
   }

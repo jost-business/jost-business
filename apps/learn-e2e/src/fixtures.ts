@@ -6,9 +6,11 @@ import type {
   LearnCardPatch,
   LearnLabelDto,
   LearnLabelInput,
+  LearnLanguage,
   LearnQueueCardDto,
   LearnSourceCardLabelsRequest,
   LearnSourceDto,
+  LearnCardCreate,
   NewLearnCard,
   SessionDto,
 } from '@jost/models';
@@ -44,7 +46,7 @@ export function wav(seconds: number, sampleRate = 8000): Buffer {
 
 /** Its card count and labels come from its cards, as in the API (ADR 0010). */
 export function source(id: string, title: string): LearnSourceDto {
-  return { id, title, reelUrl: null, creator: null, durationMs: 3000, createdAt: at(0), doneAt: null, cardCount: 0, labelIds: [] };
+  return { id, language: 'darija', title, reelUrl: null, creator: null, durationMs: 3000, createdAt: at(0), doneAt: null, cardCount: 0, labelIds: [] };
 }
 
 export function queueCard(id: string, front: string, back: string, sourceId = 's0', labelIds: number[] = []): LearnQueueCardDto {
@@ -91,6 +93,11 @@ export class FakeLearnApi {
     { id: 3, name: 'Food & drink', color: 'sand' },
     { id: 2, name: 'Shopping & souk', color: 'coral' },
   ];
+  /** The sets the account may choose, and the one it chose. */
+  languages: LearnLanguage[] = ['darija'];
+  chosen: LearnLanguage = 'darija';
+  /** The sets the app asked for lists of, in order (/learn/sets/:language/...). */
+  readonly askedSets: string[] = [];
   readonly ratings: { id: string; rating: number }[] = [];
   readonly newCards: NewLearnCard[] = [];
 
@@ -125,8 +132,11 @@ export class FakeLearnApi {
 
   private async answer(route: Route): Promise<void> {
     const request = route.request();
-    const path = new URL(request.url()).pathname.replace(/^\/api\/learn/, '');
     const method = request.method();
+    // One set of cards for all languages; the set asked for is noted
+    const set = /^\/api\/learn\/sets\/([a-z]+)\//.exec(new URL(request.url()).pathname);
+    if (set) this.askedSets.push(set[1]);
+    const path = new URL(request.url()).pathname.replace(/^\/api\/learn/, '').replace(/^\/sets\/[a-z]+/, '');
 
     // Like the API: the cards with any of the labels
     const labels = new URL(request.url()).searchParams.get('labels')?.split(',').map(Number);
@@ -138,6 +148,15 @@ export class FakeLearnApi {
     if (method === 'GET' && path === '/browse') return route.fulfill({ json: { cards: labelled([...this.queue, ...this.notDue]) } });
     if (method === 'GET' && path === '/words') return route.fulfill({ json: { words: this.words() } });
     if (method === 'GET' && path === '/labels') return route.fulfill({ json: this.labels });
+    // Every label counts as used in every language here
+    const languages = () => ({ chosen: this.chosen, languages: this.languages, labelIds: this.labels.map(label => label.id) });
+    if (method === 'GET' && path === '/languages') return route.fulfill({ json: languages() });
+    const chosen = /^\/language\/([a-z]+)$/.exec(path);
+    if (method === 'PUT' && chosen) {
+      if (!this.languages.includes(chosen[1] as LearnLanguage)) return route.fulfill({ status: 404, json: { message: 'Not found' } });
+      this.chosen = chosen[1] as LearnLanguage;
+      return route.fulfill({ json: languages() });
+    }
     if (method === 'POST' && path === '/labels') {
       const input = request.postDataJSON() as LearnLabelInput;
       if (this.labels.some(label => label.name.toLowerCase() === input.name.toLowerCase())) {
@@ -178,8 +197,9 @@ export class FakeLearnApi {
       this.sources = [created, ...this.sources];
       return route.fulfill({ status: 201, json: created });
     }
-    if (method === 'POST' && path === '/cards') {
-      const input = request.postDataJSON() as NewLearnCard;
+    const cutFrom = /^\/sources\/([^/]+)\/cards$/.exec(path);
+    if (method === 'POST' && cutFrom) {
+      const input: NewLearnCard = { sourceId: cutFrom[1], ...(request.postDataJSON() as LearnCardCreate) };
       this.newCards.push(input);
       const created = card(`c${this.newCards.length}`, input);
       this.cards = [...this.cards, created];

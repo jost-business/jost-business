@@ -1,8 +1,11 @@
 import { Component, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { LEARN_LANGUAGES, type LearnLanguage } from '@jost/models';
 
 /** A card as the list shows it; the learn state's LearnCard fits. */
 export interface CardListItem {
   id: string;
+  /** The set it belongs to (ADR 0013): its words are marked up in that language. */
+  language: LearnLanguage;
   front: string;
   back: string;
   startMs: number;
@@ -21,6 +24,7 @@ export interface CardListItem {
 })
 export class CardListComponent {
   readonly cards = input.required<readonly CardListItem[]>();
+  protected readonly languages = LEARN_LANGUAGES;
   /** The card being changed right now; it is marked and cannot be chosen again. */
   readonly editingId = input<string | null>(null);
   /** While a change is on its way: edit and delete wait. */

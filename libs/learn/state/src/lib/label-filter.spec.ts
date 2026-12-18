@@ -7,6 +7,7 @@ import { Dispatcher, eventGroup } from '@ngrx/signals/events';
 import { labelIdsFrom, withLabelFilter } from './label-filter';
 import { LabelStore } from './label.store';
 import { capturePageEvents } from './learn-events';
+import { languagesKnown } from './test-data';
 
 describe('labelIdsFrom', () => {
   it('reads ids and drops repeats', () => {
@@ -47,6 +48,7 @@ describe('withLabelFilter', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
+    languagesKnown(dispatcher);
     router = TestBed.inject(Router);
     store = TestBed.inject(OneStore);
     TestBed.inject(OtherStore);

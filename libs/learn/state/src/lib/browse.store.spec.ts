@@ -6,7 +6,7 @@ import { Dispatcher } from '@ngrx/signals/events';
 import { LEAVE_APP } from '@jost/shared';
 import { BrowseStore, SWIPED_KEY } from './browse.store';
 import { browsePageEvents, capturePageEvents } from './learn-events';
-import { cardDto } from './test-data';
+import { cardDto, languagesKnown } from './test-data';
 
 describe('BrowseStore', () => {
   let store: InstanceType<typeof BrowseStore>;
@@ -23,6 +23,7 @@ describe('BrowseStore', () => {
     store = TestBed.inject(BrowseStore);
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
+    languagesKnown(dispatcher);
     // The labels are there already, as after the capture page
     dispatcher.dispatch(capturePageEvents.opened());
     http.expectOne('/api/learn/labels').flush([2, 3].map(id => ({ id, name: `Label ${id}`, color: 'mint' })));
@@ -32,7 +33,7 @@ describe('BrowseStore', () => {
 
   function openWith(ids: string[], labelIds: number[] = []) {
     dispatcher.dispatch(browsePageEvents.opened({ labelIds }));
-    const request = http.expectOne(req => req.url === '/api/learn/browse');
+    const request = http.expectOne(req => req.url === '/api/learn/sets/darija/browse');
     request.flush({ cards: ids.map(id => cardDto(id)) });
     return request;
   }
@@ -72,7 +73,7 @@ describe('BrowseStore', () => {
     dispatcher.dispatch(browsePageEvents.movedOn({ swiped: false }));
 
     dispatcher.dispatch(browsePageEvents.reshuffled());
-    http.expectOne('/api/learn/browse').flush({ cards: [cardDto('b'), cardDto('a')] });
+    http.expectOne('/api/learn/sets/darija/browse').flush({ cards: [cardDto('b'), cardDto('a')] });
 
     expect(shown()).toBe('b');
     expect(store.isFinished()).toBe(false);
@@ -80,7 +81,7 @@ describe('BrowseStore', () => {
 
   it('says why the cards could not be loaded', () => {
     dispatcher.dispatch(browsePageEvents.opened({ labelIds: [] }));
-    http.expectOne('/api/learn/browse').flush({ message: 'Database down' }, { status: 503, statusText: 'Service Unavailable' });
+    http.expectOne('/api/learn/sets/darija/browse').flush({ message: 'Database down' }, { status: 503, statusText: 'Service Unavailable' });
 
     expect(store.status()).toBe('failed');
     expect(store.error()).toBe('Database down');
@@ -89,7 +90,7 @@ describe('BrowseStore', () => {
 
   it('sends a visitor to the login, and back here, while no account is shared', () => {
     dispatcher.dispatch(browsePageEvents.opened({ labelIds: [] }));
-    http.expectOne('/api/learn/browse').flush({ message: 'Login required' }, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/learn/sets/darija/browse').flush({ message: 'Login required' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(leaveApp).toHaveBeenCalledWith('/login?returnUrl=%2F');
     // No error flashes up while the page leaves
@@ -98,14 +99,14 @@ describe('BrowseStore', () => {
 
   it('keeps the filter in the address and drops labels that do not exist', async () => {
     dispatcher.dispatch(browsePageEvents.opened({ labelIds: [2, 99] }));
-    const [first, second] = http.match(req => req.url === '/api/learn/browse');
+    const [first, second] = http.match(req => req.url === '/api/learn/sets/darija/browse');
     expect(first.cancelled).toBe(true);
     expect(second.request.params.get('labels')).toBe('2');
     second.flush({ cards: [] });
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?labels=2'));
 
     dispatcher.dispatch(browsePageEvents.labelsFiltered({ labelIds: [2, 3] }));
-    http.expectOne(req => req.url === '/api/learn/browse').flush({ cards: [] });
+    http.expectOne(req => req.url === '/api/learn/sets/darija/browse').flush({ cards: [] });
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?labels=2,3'));
   });
 

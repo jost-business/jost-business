@@ -2,10 +2,10 @@
 
 @if (labels.status() === 'failed') {
   <p class="error">The labels could not be loaded: {{ labels.error() }}</p>
-} @else if (labels.labels().length > 0) {
+} @else if (language.filterLabels().length > 0) {
   <jost-label-filter
     groupLabel="Labels to browse"
-    [labels]="labels.labels()"
+    [labels]="language.filterLabels()"
     [selected]="store.labelIds()"
     (changed)="dispatch.labelsFiltered({ labelIds: $event })"
   />

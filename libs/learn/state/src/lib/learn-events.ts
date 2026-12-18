@@ -1,6 +1,15 @@
 import { type } from '@ngrx/signals';
 import { eventGroup } from '@ngrx/signals/events';
-import type { LearnCardPatch, LearnLabelDto, LearnLabelInput, LearnRating, LearnSourceInput, NewLearnCard } from '@jost/models';
+import type {
+  LearnCardPatch,
+  LearnLabelDto,
+  LearnLabelInput,
+  LearnLanguage,
+  LearnLanguagesDto,
+  LearnRating,
+  LearnSourceInput,
+  NewLearnCard,
+} from '@jost/models';
 import type { LearnBrowseCard, LearnCard, LearnQueueCard, LearnRange, LearnSource, LearnWord, NewLearnSource } from './learn-models';
 
 // Events say what happened, from the view of where it happened, in the past
@@ -72,6 +81,7 @@ export const capturePageEvents = eventGroup({
   source: 'Capture Page',
   events: {
     opened: type<void>(),
+    closed: type<void>(),
     tabRecordingStarted: type<void>(),
     tabRecordingStopped: type<void>(),
     fileChosen: type<{ file: File }>(),
@@ -93,7 +103,8 @@ export const capturePageEvents = eventGroup({
 export const markingPageEvents = eventGroup({
   source: 'Marking Page',
   events: {
-    opened: type<{ sourceId: string }>(),
+    /** With the recording and its set, both from the page's address. */
+    opened: type<{ sourceId: string; language: LearnLanguage }>(),
     closed: type<void>(),
     rangeChanged: type<LearnRange>(),
     previewStarted: type<void>(),
@@ -170,6 +181,14 @@ export type LearnLibraryChange = ReturnType<
   | typeof markingPageEvents.sourceMarkedDone
 >;
 
+/** The switch at the top of every page, for accounts with more than one set (ADR 0013). */
+export const languageSwitchEvents = eventGroup({
+  source: 'Language Switch',
+  events: {
+    languageChosen: type<{ language: LearnLanguage }>(),
+  },
+});
+
 /** What the learning API answered. */
 export const learnApiEvents = eventGroup({
   source: 'Learn API',
@@ -186,7 +205,7 @@ export const learnApiEvents = eventGroup({
     cardRated: type<{ card: LearnQueueCard; rating: LearnRating }>(),
     ratingFailed: type<{ card: LearnQueueCard; rating: LearnRating; message: string }>(),
 
-    libraryLoaded: type<{ sources: LearnSource[]; cards: LearnCard[] }>(),
+    libraryLoaded: type<{ language: LearnLanguage; sources: LearnSource[]; cards: LearnCard[] }>(),
     libraryLoadFailed: type<{ message: string }>(),
     uploadProgressed: type<{ percent: number }>(),
     uploadFailed: type<{ message: string }>(),
@@ -207,6 +226,11 @@ export const learnApiEvents = eventGroup({
     labelUpdated: type<LearnLabelDto>(),
     labelRemoved: type<{ id: number }>(),
     labelChangeFailed: type<{ message: string }>(),
+    languagesLoaded: type<LearnLanguagesDto>(),
+    languagesLoadFailed: type<{ message: string }>(),
+    /** The choice is saved: pages showing cards load those of the new language. */
+    languageChanged: type<LearnLanguagesDto>(),
+    languageChangeFailed: type<{ message: string }>(),
     /** A change was not saved; cause is the event that asked for it. */
     changeFailed: type<{ cause: LearnLibraryChange; message: string }>(),
   },

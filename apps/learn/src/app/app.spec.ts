@@ -11,6 +11,7 @@ import { Subject } from 'rxjs';
 import { page, userEvent } from 'vitest/browser';
 import { App } from './app';
 import { LEARN_ROUTES } from './app.routes';
+import { answerLanguages, darijaOnly } from '@jost/learn/state/testing';
 
 const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
 const EMPTY_QUEUE: LearnReviewQueueDto = { cards: [] };
@@ -43,15 +44,21 @@ describe('learn app', () => {
   });
 
   afterEach(() => {
+    delete document.body.dataset['language'];
     // The start page asks whether the account may capture
     answerAccess(http, ADMIN_ACCESS);
+    answerLanguages(http);
     http.verify();
   });
 
   /** Answers a request once the app has made it. */
   async function answer(url: string, body: object): Promise<void> {
     const request = await vi.waitFor(() => {
-      const [found] = http.match(url);
+      // The newest: a store that asked again dropped the older one
+      const found = http
+        .match(url)
+        .filter(request => !request.cancelled)
+        .at(-1);
       if (!found) throw new Error(`no request to ${url} yet`);
       return found;
     });
@@ -70,16 +77,44 @@ describe('learn app', () => {
   it('opens on the cards, without rating', async () => {
     await start('/', LOGGED_IN);
     await answer('/api/learn/labels', []);
-    await answer('/api/learn/browse', NO_CARDS);
+    answerLanguages(http);
+    await answer('/api/learn/sets/darija/browse', NO_CARDS);
 
     await expect.element(page.getByRole('heading', { name: 'Cards' })).toBeVisible();
     await expect.element(page.getByRole('heading', { name: 'No cards to browse' })).toBeVisible();
   });
 
+  it('switches the language for an account with two sets, and shows its scene', async () => {
+    await start('/', LOGGED_IN);
+    await answer('/api/learn/labels', []);
+    await answer('/api/learn/languages', { chosen: 'darija', languages: ['darija', 'german'], labelIds: [] });
+    await answer('/api/learn/sets/darija/browse', NO_CARDS);
+    await vi.waitFor(() => expect(document.body.dataset['language']).toBe('darija'));
+
+    await userEvent.click(page.getByRole('button', { name: 'German' }));
+    await answer('/api/learn/language/german', { chosen: 'german', languages: ['darija', 'german'], labelIds: [] });
+
+    await expect.element(page.getByRole('button', { name: 'German' })).toHaveAttribute('aria-pressed', 'true');
+    await vi.waitFor(() => expect(document.body.dataset['language']).toBe('german'));
+    // The page shows the cards of the new language
+    await answer('/api/learn/sets/german/browse', NO_CARDS);
+  });
+
+  it('shows no switch to an account with one set', async () => {
+    await start('/', LOGGED_IN);
+    await answer('/api/learn/labels', []);
+    await answer('/api/learn/languages', { chosen: 'german', languages: ['german'], labelIds: [] });
+    await answer('/api/learn/sets/german/browse', NO_CARDS);
+
+    await expect.element(page.getByRole('heading', { name: 'No cards to browse' })).toBeVisible();
+    expect(page.getByRole('group', { name: 'Language' }).elements()).toHaveLength(0);
+  });
+
   it('rates what is due today on its own page', async () => {
     await start('/srs', LOGGED_IN);
     await answer('/api/learn/labels', []);
-    await answer('/api/learn/review-queue', EMPTY_QUEUE);
+    answerLanguages(http);
+    await answer('/api/learn/sets/darija/review-queue', EMPTY_QUEUE);
 
     await expect.element(page.getByRole('heading', { name: 'Learn SRS' })).toBeVisible();
     await expect.element(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
@@ -88,7 +123,8 @@ describe('learn app', () => {
   it('sends the old browsing address to the start page, with its labels', async () => {
     await start('/browse?labels=3', LOGGED_IN);
     await answer('/api/learn/labels', [{ id: 3, name: 'Food', color: 'mint' }]);
-    await answer('/api/learn/browse?labels=3', NO_CARDS);
+    answerLanguages(http, darijaOnly([3]));
+    await answer('/api/learn/sets/darija/browse?labels=3', NO_CARDS);
 
     expect(TestBed.inject(Router).url).toBe('/?labels=3');
   });
@@ -101,8 +137,9 @@ describe('learn app', () => {
     await navigation;
     await fixture.whenStable();
     await answer('/api/learn/labels', []);
-    await answer('/api/learn/sources', []);
-    await answer('/api/learn/cards', []);
+    answerLanguages(http);
+    await answer('/api/learn/sets/darija/sources', []);
+    await answer('/api/learn/sets/darija/cards', []);
 
     await expect.element(page.getByRole('heading', { name: 'Capture' })).toBeVisible();
     await expect.element(page.getByText('No recordings yet. Record a tab or choose a file above.')).toBeVisible();
@@ -124,13 +161,14 @@ describe('learn app', () => {
     await vi.waitFor(() => expect(answerAccess(http, ['can_view set:darija'])).toBe(1));
 
     await vi.waitFor(() => expect(leaveApp).toHaveBeenCalledWith('/'));
-    expect(http.match('/api/learn/sources')).toEqual([]);
+    expect(http.match('/api/learn/sets/darija/sources')).toEqual([]);
   });
 
   it('sends unknown paths to the start page', async () => {
     await start('/nothing-here', LOGGED_IN);
     await answer('/api/learn/labels', []);
-    await answer('/api/learn/browse', NO_CARDS);
+    answerLanguages(http);
+    await answer('/api/learn/sets/darija/browse', NO_CARDS);
 
     expect(TestBed.inject(Router).url).toBe('/');
   });
@@ -138,7 +176,8 @@ describe('learn app', () => {
   it('offers a new version when the service worker has it ready, and reloads on request', async () => {
     await start('/', LOGGED_IN);
     await answer('/api/learn/labels', []);
-    await answer('/api/learn/browse', NO_CARDS);
+    answerLanguages(http);
+    await answer('/api/learn/sets/darija/browse', NO_CARDS);
 
     versions.next({ type: 'VERSION_READY', currentVersion: { hash: 'old' }, latestVersion: { hash: 'new' } });
 

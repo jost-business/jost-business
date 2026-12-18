@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router } from '@angular/router';
 import { Dispatcher } from '@ngrx/signals/events';
 import { capturePageEvents, learnApiEvents, wordsPageEvents } from './learn-events';
-import { cardDto, wordDto } from './test-data';
+import { cardDto, languagesKnown, wordDto } from './test-data';
 import { WordsStore } from './words.store';
 
 describe('WordsStore', () => {
@@ -24,6 +24,7 @@ describe('WordsStore', () => {
     store = TestBed.inject(WordsStore);
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
+    languagesKnown(dispatcher);
     // The labels are there already, as after the capture page
     dispatcher.dispatch(capturePageEvents.opened());
     http.expectOne('/api/learn/labels').flush([2, 3].map(id => ({ id, name: `Label ${id}`, color: 'mint' })));
@@ -33,7 +34,7 @@ describe('WordsStore', () => {
 
   function open(labelIds: number[] = []) {
     dispatcher.dispatch(wordsPageEvents.opened({ labelIds }));
-    http.expectOne('/api/learn/words').flush({ words: WORDS });
+    http.expectOne('/api/learn/sets/darija/words').flush({ words: WORDS });
   }
 
   const shown = () => store.shown().map(word => word.id);
@@ -88,10 +89,11 @@ describe('WordsStore', () => {
     store = TestBed.inject(WordsStore);
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
+    languagesKnown(dispatcher);
 
     dispatcher.dispatch(wordsPageEvents.opened({ labelIds: [2] }));
     http.expectOne('/api/learn/labels').flush({ message: 'Database down' }, { status: 500, statusText: 'Server Error' });
-    http.expectOne('/api/learn/words').flush({ words: WORDS });
+    http.expectOne('/api/learn/sets/darija/words').flush({ words: WORDS });
 
     expect(store.labelIds()).toEqual([]);
     expect(shown()).toHaveLength(4);
@@ -111,13 +113,13 @@ describe('WordsStore', () => {
 
   it('says why the words could not be loaded, and loads them again', () => {
     dispatcher.dispatch(wordsPageEvents.opened({ labelIds: [] }));
-    http.expectOne('/api/learn/words').flush({ message: 'Database down' }, { status: 500, statusText: 'Server Error' });
+    http.expectOne('/api/learn/sets/darija/words').flush({ message: 'Database down' }, { status: 500, statusText: 'Server Error' });
     expect(store.status()).toBe('failed');
     expect(store.error()).toBe('Database down');
 
     dispatcher.dispatch(wordsPageEvents.retried());
     expect(store.status()).toBe('loading');
-    http.expectOne('/api/learn/words').flush({ words: WORDS });
+    http.expectOne('/api/learn/sets/darija/words').flush({ words: WORDS });
     expect(store.status()).toBe('ready');
   });
 

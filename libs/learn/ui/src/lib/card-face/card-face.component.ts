@@ -1,7 +1,10 @@
 import { afterRenderEffect, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { LEARN_LANGUAGES, type LearnLanguage } from '@jost/models';
 
 /** What a card shows; the learn state's LearnQueueCard fits. */
 export interface CardFaceItem {
+  /** The set it belongs to (ADR 0013): its words are marked up in that language. */
+  language: LearnLanguage;
   front: string;
   back: string;
   usage: string | null;
@@ -9,7 +12,7 @@ export interface CardFaceItem {
 }
 
 /**
- * One card while learning: the Darija word with its clip to hear, and once
+ * One card while learning: the word with its clip to hear, and once
  * revealed the English meaning, how it is used and an example.
  */
 @Component({
@@ -19,6 +22,7 @@ export interface CardFaceItem {
 })
 export class CardFaceComponent {
   readonly card = input.required<CardFaceItem>();
+  protected readonly languages = LEARN_LANGUAGES;
   readonly revealed = input(false);
   /** The page's key for playing again, named on the button for assistive tech. */
   readonly playKeys = input<string | null>(null);

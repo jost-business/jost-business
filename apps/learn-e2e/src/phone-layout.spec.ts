@@ -54,7 +54,7 @@ test.describe('the pages on a narrow phone', () => {
   }
 
   test('keeps the marking page within the screen', async ({ page }) => {
-    await page.goto('/capture/souk');
+    await page.goto('/capture/darija/souk');
     await expect(page.getByRole('heading', { name: 'At the souk' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Mark a word' })).toBeVisible();
 

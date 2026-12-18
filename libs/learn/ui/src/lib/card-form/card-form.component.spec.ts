@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { page, userEvent } from 'vitest/browser';
-import type { LearnLabelDto } from '@jost/models';
+import type { LearnLabelDto, LearnLanguage } from '@jost/models';
 import { type CardText, CardFormComponent } from './card-form.component';
 
 const EMPTY: CardText = { front: '', back: '', usage: null, example: null, labelIds: [] };
@@ -10,8 +10,9 @@ const LABELS: LearnLabelDto[] = [
 ];
 
 describe('CardFormComponent', () => {
-  function render(initial: CardText = EMPTY, cancellable = false) {
+  function render(initial: CardText = EMPTY, cancellable = false, language: LearnLanguage = 'darija') {
     const fixture = TestBed.createComponent(CardFormComponent);
+    fixture.componentRef.setInput('language', language);
     fixture.componentRef.setInput('initial', initial);
     fixture.componentRef.setInput('submitLabel', 'Save & next');
     fixture.componentRef.setInput('cancellable', cancellable);
@@ -23,6 +24,13 @@ describe('CardFormComponent', () => {
     fixture.detectChanges();
     return { fixture, submitted, cancelled: () => cancelled };
   }
+
+  it('names the word field after the language of the set, with its spelling where it has one', async () => {
+    render(EMPTY, false, 'german');
+
+    await expect.element(page.getByLabelText('German', { exact: true })).toBeVisible();
+    expect(page.getByLabelText(/Arabizi/).elements()).toHaveLength(0);
+  });
 
   it('sends the card trimmed, with empty extras as null', async () => {
     const { submitted } = render();

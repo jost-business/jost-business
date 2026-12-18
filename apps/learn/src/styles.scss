@@ -7,8 +7,9 @@ body {
   overscroll-behavior: none;
 }
 
-// A scene of the language being learnt behind every page; for now every card
-// is Darija. It lies on the site's sheet of paper (_page.scss in
+// A scene of the language being learnt behind every page (ADR 0013): the
+// app puts the chosen language on body (data-language). A language without
+// a picture yet, or before the choice is known, shows the plain paper. It lies on the site's sheet of paper (_page.scss in
 // libs/shared/src/styles), as wide as it, with a soft shadow on the table.
 // On its own fixed layer rather than background-attachment: fixed, which iOS
 // ignores (the picture would stretch over the whole page height).
@@ -29,11 +30,15 @@ body::before {
   // beyond it the table of the page surface is left
   width: min(100%, var(--jost-sheet-width));
   translate: -50% 0;
+  background: var(--jost-color-page);
+  box-shadow: 0 0 48px var(--jost-color-shadow-strong);
+}
+
+body[data-language='darija']::before {
   background:
     linear-gradient(color-mix(in srgb, var(--jost-color-page) 15%, transparent), color-mix(in srgb, var(--jost-color-page) 40%, transparent)),
     url('./backgrounds/darija.webp') center 30% / cover no-repeat,
     var(--jost-color-page);
-  box-shadow: 0 0 48px var(--jost-color-shadow-strong);
 }
 
 // From tablet width each page lies on a frosted panel as high as its
@@ -44,8 +49,8 @@ body::before {
 // libs/shared/src/styles, included by each component).
 // The page is the element the router puts next to its outlet in main.content
 // (app.html); global here, since the app's own styles do not reach a routed
-// component.
-main.content > :not(router-outlet) {
+// component. The language switch above it has a surface of its own.
+main.content > :not(router-outlet, .language, .language-error) {
   @include breakpoints.md {
     padding: var(--jost-space-4);
     border-radius: var(--jost-radius-lg);

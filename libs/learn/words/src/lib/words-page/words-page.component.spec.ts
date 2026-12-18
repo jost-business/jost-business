@@ -6,6 +6,7 @@ import { page, userEvent } from 'vitest/browser';
 import type { LearnLabelDto, LearnWordDto, SessionDto } from '@jost/models';
 import { ADMIN_ACCESS, answerAccess } from '@jost/shared/testing';
 import { WordsPageComponent } from './words-page.component';
+import { answerLanguages, darijaOnly } from '@jost/learn/state/testing';
 
 const at = (offset: number) => new Date(Date.now() + offset).toISOString();
 
@@ -57,6 +58,8 @@ describe('WordsPageComponent', () => {
   /** The page asks whether the account may label words (an admin may). */
   async function answerSession(access: readonly string[]): Promise<void> {
     (await vi.waitFor(() => http.expectOne('/api/auth/session'))).flush(LOGGED_IN);
+    // The question is about the chosen language's set
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
     await vi.waitFor(() => expect(answerAccess(http, access)).toBe(1));
   }
 
@@ -65,7 +68,8 @@ describe('WordsPageComponent', () => {
     const fixture = TestBed.createComponent(WordsPageComponent);
     await answerSession(access);
     http.expectOne('/api/learn/labels').flush(LABELS);
-    http.expectOne('/api/learn/words').flush({ words });
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne('/api/learn/sets/darija/words').flush({ words });
     await fixture.whenStable();
     return fixture;
   }
@@ -169,12 +173,13 @@ describe('WordsPageComponent', () => {
     const fixture = TestBed.createComponent(WordsPageComponent);
     await answerSession(ADMIN_ACCESS);
     http.expectOne('/api/learn/labels').flush(LABELS);
-    http.expectOne('/api/learn/words').flush({ message: 'Database down' }, { status: 500, statusText: 'Server Error' });
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne('/api/learn/sets/darija/words').flush({ message: 'Database down' }, { status: 500, statusText: 'Server Error' });
     await fixture.whenStable();
     await expect.element(page.getByRole('alert')).toHaveTextContent('The words could not be loaded: Database down');
 
     await userEvent.click(page.getByRole('button', { name: 'Try again' }));
-    http.expectOne('/api/learn/words').flush({ words: WORDS });
+    http.expectOne('/api/learn/sets/darija/words').flush({ words: WORDS });
 
     await expect.element(page.getByRole('status')).toHaveTextContent('3 words');
   });

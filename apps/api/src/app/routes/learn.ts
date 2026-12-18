@@ -12,6 +12,7 @@ import type {
   LearnCardPatch,
   LearnLabelDto,
   LearnLanguage,
+  LearnLanguagesDto,
   LearnLabelInput,
   LearnQueueCardDto,
   LearnReviewRequest,
@@ -19,8 +20,9 @@ import type {
   LearnSourceCardLabelsRequest,
   LearnSourceInput,
   LearnWordDto,
-  NewLearnCard,
+  LearnCardCreate,
 } from '@jost/models';
+import { LEARN_LANGUAGE_CODES } from '@jost/models';
 import { AudioError, CLIPS_DIR, cutClip, deleteClipFile, deleteSourceFile, MAX_CLIP_MS, MIN_CLIP_MS, SOURCES_DIR, toSourceAudio } from '../learn/audio';
 import { FSRS_COLUMNS, type FsrsState, newCardState, nextDue, review } from '../learn/fsrs';
 import {
@@ -44,6 +46,7 @@ import {
   labelIdsSchema,
   labelNameSchema,
   labelSchema,
+  languagesSchema,
   queueCardSchema,
   reelUrlSchema,
   SOURCE_COLUMNS,
@@ -75,6 +78,11 @@ const DONE_MESSAGE = 'This recording is done: its sound was deleted, so nothing 
 const RECUT_MESSAGE = "The recording's sound is deleted, so the range of this card cannot change";
 
 const idParams = { type: 'object', required: ['id'], properties: { id: uuidSchema } } as const;
+/** A language set (ADR 0013), named in the path so the PEP decides on it. */
+const setParams = { type: 'object', required: ['language'], properties: { language: { type: 'string', enum: LEARN_LANGUAGE_CODES } } } as const;
+interface SetParams {
+  language: LearnLanguage;
+}
 const labelIdParams = { type: 'object', required: ['id'], properties: { id: labelIdSchema } } as const;
 
 const LABEL_EXISTS_MESSAGE = 'There is a label with this name already';
@@ -105,14 +113,14 @@ function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
 }
 
-/** Until the language switch, recordings and their cards go to Darija. */
-const CAPTURE_LANGUAGE: LearnLanguage = 'darija';
-
 /**
  * The learning app (ADR 0002–0005): sources recorded from reels, cards cut
  * from them, and reviews scheduled with FSRS. Cards belong to a language set;
  * each account learns the sets it is a member of, with its own progress
- * (ADR 0013). Everything needs a login.
+ * (ADR 0013). Everything needs a login. Learning lists, capture and new
+ * recordings name their set in the path (/learn/sets/:language/...), so the
+ * PEP decides on that set and every tab gets the set it asks for; the
+ * account's stored choice (users.learn_language) is only where the app starts.
  *
  * Each route declares the permission it needs (ADR 0012), checked onRequest,
  * before the body is read and validated: a caller without one gets 401, 403
@@ -136,9 +144,42 @@ export default async function (fastify: FastifyInstance) {
   const cardsAllowed = (request: FastifyRequest, action: 'can_view' | 'can_learn' | 'can_edit') =>
     fastify.pdp.filter(subject(request), action, 'card', sql`c.id`);
 
-  // Lists: any account may ask, and gets only the cards it may see (pdp.filter)
+  /** The sets the caller may choose, in catalog order, as `l.code`. */
+  const choosable = (request: FastifyRequest) => sql`
+    unnest(${LEARN_LANGUAGE_CODES}::text[]) WITH ORDINALITY AS l(code, n)
+    WHERE ${fastify.pdp.filter(subject(request), 'can_choose', 'set', sql`l.code`)}
+  `;
+
+  // The stored choice while the account may still choose it, else the first set it may
+  async function startLanguage(request: FastifyRequest): Promise<LearnLanguage | undefined> {
+    const [row] = await sql<{ code: LearnLanguage }[]>`
+      SELECT l.code FROM ${choosable(request)}
+      ORDER BY l.code IS NOT DISTINCT FROM (SELECT learn_language FROM users WHERE id = ${userId(request)}) DESC, l.n
+      LIMIT 1
+    `;
+    return row?.code;
+  }
+
+  /** Cards (as `c`) of this set. */
+  const inLanguage = (language: LearnLanguage) => sql`c.language = ${language}`;
+
+  /** Where the app starts: the given language, else the stored one; with the labels its cards use. */
+  async function languagesOf(request: FastifyRequest, chosen?: LearnLanguage): Promise<LearnLanguagesDto> {
+    const language = chosen ?? (await startLanguage(request)) ?? null;
+    const languages = await sql<{ code: LearnLanguage }[]>`SELECT l.code FROM ${choosable(request)} ORDER BY l.n`;
+    const labels = await sql<{ id: number }[]>`
+      SELECT DISTINCT cl.label_id AS id FROM learn_card_labels cl JOIN learn_cards c ON c.id = cl.card_id
+      WHERE c.language = ${language} ORDER BY 1
+    `;
+    return { chosen: language, languages: languages.map(row => row.code), labelIds: labels.map(row => row.id) };
+  }
+
+  // Any account may ask, and gets only what it may see (pdp.filter)
   const loggedIn = authorizeOnSite('can_view');
-  const captureOnSet = authorize('set', 'can_capture', CAPTURE_LANGUAGE);
+  // The set in the path: its learners and editors see its lists (cards still
+  // filtered per card), only its editors capture for it
+  const viewSet = authorize('set', 'can_view', { param: 'language' });
+  const captureOnSet = authorize('set', 'can_capture', { param: 'language' });
   const editSource = authorize('source', 'can_edit', { param: 'id' });
   const editCard = authorize('card', 'can_edit', { param: 'id' });
   // Labels are shared by all sets
@@ -168,11 +209,11 @@ export default async function (fastify: FastifyInstance) {
 
   // multipart/form-data: the text fields (title, reelUrl, creator) first, then
   // the file. Tab audio from the browser (WebM) or a screen recording (MP4).
-  fastify.post(
-    '/learn/sources',
+  fastify.post<{ Params: SetParams }>(
+    '/learn/sets/:language/sources',
     {
       config: { authorize: captureOnSet },
-      schema: { response: { 201: sourceSchema } },
+      schema: { params: setParams, response: { 201: sourceSchema } },
     },
     async (request, reply) => {
       const file = await request.file({ limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 3, fieldSize: 1000 } });
@@ -191,7 +232,7 @@ export default async function (fastify: FastifyInstance) {
       try {
         const [source] = await sql<LearnSourceDto[]>`
           INSERT INTO learn_sources (id, language, title, reel_url, creator, audio_file, duration_ms)
-          VALUES (${randomUUID()}, ${CAPTURE_LANGUAGE}, ${input.title}, ${input.reelUrl}, ${input.creator}, ${converted.file}, ${converted.durationMs})
+          VALUES (${randomUUID()}, ${request.params.language}, ${input.title}, ${input.reelUrl}, ${input.creator}, ${converted.file}, ${converted.durationMs})
           RETURNING ${sourceColumns}
         `;
         return reply.code(201).send(source);
@@ -202,9 +243,15 @@ export default async function (fastify: FastifyInstance) {
     },
   );
 
-  fastify.get('/learn/sources', { config: { authorize: captureOnSet }, schema: { response: { 200: { type: 'array', items: sourceSchema } } } }, async () => {
-    return sql<LearnSourceDto[]>`SELECT ${sourceColumns} FROM learn_sources WHERE language = ${CAPTURE_LANGUAGE} ORDER BY created_at DESC`;
-  });
+  fastify.get<{ Params: SetParams }>(
+    '/learn/sets/:language/sources',
+    { config: { authorize: captureOnSet }, schema: { params: setParams, response: { 200: { type: 'array', items: sourceSchema } } } },
+    async request => {
+      return sql<LearnSourceDto[]>`
+      SELECT ${sourceColumns} FROM learn_sources WHERE language = ${request.params.language} ORDER BY created_at DESC
+    `;
+    },
+  );
 
   fastify.patch<{ Params: { id: string }; Body: LearnSourceInput }>(
     '/learn/sources/:id',
@@ -287,23 +334,28 @@ export default async function (fastify: FastifyInstance) {
 
   // ---- Cards ---------------------------------------------------------------
 
-  fastify.get('/learn/cards', { config: { authorize: captureOnSet }, schema: { response: { 200: { type: 'array', items: cardSchema } } } }, async request => {
-    return sql<LearnCardDto[]>`
-      SELECT ${cardColumns} FROM ${cardsWithProgress(request)} WHERE c.language = ${CAPTURE_LANGUAGE} ORDER BY c.created_at
+  fastify.get<{ Params: SetParams }>(
+    '/learn/sets/:language/cards',
+    { config: { authorize: captureOnSet }, schema: { params: setParams, response: { 200: { type: 'array', items: cardSchema } } } },
+    async request => {
+      return sql<LearnCardDto[]>`
+      SELECT ${cardColumns} FROM ${cardsWithProgress(request)} WHERE ${inLanguage(request.params.language)} ORDER BY c.created_at
     `;
-  });
+    },
+  );
 
-  fastify.post<{ Body: NewLearnCard }>(
-    '/learn/cards',
+  // Cut from a recording, into the recording's set: its editors may
+  fastify.post<{ Params: { id: string }; Body: LearnCardCreate }>(
+    '/learn/sources/:id/cards',
     {
-      config: { authorize: captureOnSet },
+      config: { authorize: editSource },
       schema: {
+        params: idParams,
         body: {
           type: 'object',
-          required: ['sourceId', 'startMs', 'endMs', 'front', 'back'],
+          required: ['startMs', 'endMs', 'front', 'back'],
           additionalProperties: false,
           properties: {
-            sourceId: uuidSchema,
             startMs: msSchema,
             endMs: msSchema,
             front: frontSchema,
@@ -317,11 +369,10 @@ export default async function (fastify: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const { sourceId, startMs, endMs } = request.body;
-      // The card goes into the recording's set, so the caller must be its editor
+      const { id: sourceId } = request.params;
+      const { startMs, endMs } = request.body;
       const [source] = await sql<{ audioFile: string | null; durationMs: number; language: LearnLanguage }[]>`
-        SELECT s.audio_file AS "audioFile", s.duration_ms AS "durationMs", s.language FROM learn_sources s
-        WHERE s.id = ${sourceId} AND ${fastify.pdp.filter(subject(request), 'can_edit', 'source', sql`s.id`)}
+        SELECT audio_file AS "audioFile", duration_ms AS "durationMs", language FROM learn_sources WHERE id = ${sourceId}
       `;
       if (!source) return reply.notFound('No such source');
       if (!source.audioFile) return reply.conflict(DONE_MESSAGE);
@@ -497,12 +548,12 @@ export default async function (fastify: FastifyInstance) {
   // Due cards first (longest overdue first), then all new cards: no daily
   // limit, the user learns as much as they like (ADR 0009). Only cards of
   // the caller's sets, with the caller's own progress (ADR 0013).
-  fastify.get<{ Querystring: { labels?: string } }>(
-    '/learn/review-queue',
-    { config: { authorize: loggedIn }, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
+  fastify.get<{ Params: SetParams; Querystring: { labels?: string } }>(
+    '/learn/sets/:language/review-queue',
+    { config: { authorize: viewSet }, schema: { params: setParams, querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
     async request => {
       const labels = labelFilter(request.query.labels);
-      const learnable = sql`${cardsAllowed(request, 'can_learn')} AND ${withLabels(labels)}`;
+      const learnable = sql`${cardsAllowed(request, 'can_learn')} AND ${inLanguage(request.params.language)} AND ${withLabels(labels)}`;
       const rows = await sql<QueueRow[]>`
         (SELECT ${cardColumns}, ${progressColumns} FROM ${cardsWithProgress(request)}
           WHERE p.fsrs_state <> 0 AND p.due <= now() AND ${learnable} ORDER BY p.due)
@@ -516,14 +567,14 @@ export default async function (fastify: FastifyInstance) {
   );
 
   // Practice whether due or not; the app does not send these ratings (ADR 0009)
-  fastify.get<{ Querystring: { labels?: string } }>(
-    '/learn/practice',
-    { config: { authorize: loggedIn }, schema: { querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
+  fastify.get<{ Params: SetParams; Querystring: { labels?: string } }>(
+    '/learn/sets/:language/practice',
+    { config: { authorize: viewSet }, schema: { params: setParams, querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
     async request => {
       const labels = labelFilter(request.query.labels);
       const rows = await sql<QueueRow[]>`
         SELECT ${cardColumns}, ${progressColumns} FROM ${cardsWithProgress(request)}
-        WHERE ${cardsAllowed(request, 'can_learn')} AND ${withLabels(labels)}
+        WHERE ${cardsAllowed(request, 'can_learn')} AND ${inLanguage(request.params.language)} AND ${withLabels(labels)}
         ORDER BY random() LIMIT ${PRACTICE_ROUND}
       `;
       const now = new Date();
@@ -533,14 +584,14 @@ export default async function (fastify: FastifyInstance) {
 
   // Every card of the labels to go through without rating: nothing changes,
   // like a practice round (ADR 0009), and no round limit
-  fastify.get<{ Querystring: { labels?: string } }>(
-    '/learn/browse',
-    { config: { authorize: loggedIn }, schema: { querystring: labelFilterQuerySchema, response: { 200: browseSchema } } },
+  fastify.get<{ Params: SetParams; Querystring: { labels?: string } }>(
+    '/learn/sets/:language/browse',
+    { config: { authorize: viewSet }, schema: { params: setParams, querystring: labelFilterQuerySchema, response: { 200: browseSchema } } },
     async request => {
       const labels = labelFilter(request.query.labels);
       const cards = await sql<LearnCardDto[]>`
         SELECT ${cardColumns} FROM ${cardsWithProgress(request)}
-        WHERE ${cardsAllowed(request, 'can_view')} AND ${withLabels(labels)}
+        WHERE ${cardsAllowed(request, 'can_view')} AND ${inLanguage(request.params.language)} AND ${withLabels(labels)}
         ORDER BY random()
       `;
       return { cards };
@@ -550,15 +601,19 @@ export default async function (fastify: FastifyInstance) {
   // Every card in the order of its word, to look through what is there
   // already; the recording's title comes along so the list can show and
   // search it without loading the recordings too
-  fastify.get('/learn/words', { config: { authorize: loggedIn }, schema: { response: { 200: wordsSchema } } }, async request => {
-    const words = await sql<LearnWordDto[]>`
+  fastify.get<{ Params: SetParams }>(
+    '/learn/sets/:language/words',
+    { config: { authorize: viewSet }, schema: { params: setParams, response: { 200: wordsSchema } } },
+    async request => {
+      const words = await sql<LearnWordDto[]>`
       SELECT card.*, source.title AS "sourceTitle"
-      FROM (SELECT ${cardColumns} FROM ${cardsWithProgress(request)} WHERE ${cardsAllowed(request, 'can_view')}) AS card
+      FROM (SELECT ${cardColumns} FROM ${cardsWithProgress(request)} WHERE ${cardsAllowed(request, 'can_view')} AND ${inLanguage(request.params.language)}) AS card
       LEFT JOIN learn_sources AS source ON source.id = card."sourceId"
       ORDER BY lower(card.front), card.front, card."createdAt"
     `;
-    return { words };
-  });
+      return { words };
+    },
+  );
 
   // The rater's new state and the review log are written together or not at
   // all. Progress is the rater's own: another learner of the card keeps theirs.
@@ -610,6 +665,26 @@ export default async function (fastify: FastifyInstance) {
       });
       if (!saved) return reply.notFound('No such card');
       return toQueueCard(saved, now);
+    },
+  );
+
+  // ---- Languages (ADR 0013) ----------------------------------------------
+
+  fastify.get('/learn/languages', { config: { authorize: loggedIn }, schema: { response: { 200: languagesSchema } } }, async request => languagesOf(request));
+
+  // The switch: the language is in the URL, so the PEP decides can_choose on it
+  fastify.put<{ Params: { language: LearnLanguage } }>(
+    '/learn/language/:language',
+    {
+      config: { authorize: authorize('set', 'can_choose', { param: 'language' }) },
+      schema: {
+        params: setParams,
+        response: { 200: languagesSchema },
+      },
+    },
+    async request => {
+      await sql`UPDATE users SET learn_language = ${request.params.language} WHERE id = ${userId(request)}`;
+      return languagesOf(request, request.params.language);
     },
   );
 

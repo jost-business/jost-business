@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { page, userEvent } from 'vitest/browser';
 import { type CardFaceItem, CardFaceComponent } from './card-face.component';
 
-const CARD: CardFaceItem = { front: 'ghali bzaf', back: "It's too expensive", usage: 'When haggling', example: 'Had chi ghali bzaf!' };
+const CARD: CardFaceItem = { language: 'darija', front: 'ghali bzaf', back: "It's too expensive", usage: 'When haggling', example: 'Had chi ghali bzaf!' };
 
 describe('CardFaceComponent', () => {
   function render(card: CardFaceItem, revealed: boolean) {

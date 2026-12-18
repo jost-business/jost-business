@@ -3,7 +3,11 @@ import type { FastifyInstance, FastifyReply, FastifyRequest, onRequestHookHandle
 import { type ActionOf, type Decision, type EvaluationRequest, isActionOf, type Resource, type ResourceType, SITE } from '@jost/models';
 import { createPdp, type Pdp } from '../authz/pdp';
 
-/** Which object a route acts on: a fixed id, or one of the route's params. */
+/**
+ * Which object a route acts on: a fixed id or one of the route's params.
+ * Always named by the request itself, never by state on the server (like a
+ * stored choice), so the same request is decided the same way from any tab.
+ */
 export type ResourceId = string | { param: string };
 
 /** What a route needs permitted (ADR 0012). Several actions: one of them is enough. */
@@ -146,7 +150,8 @@ export default fp(
 
 /** The resource the request acts on, or undefined when its id cannot belong to anything. */
 function resourceOf(authorization: RouteAuthorization, request: FastifyRequest): Resource | undefined {
-  const id = typeof authorization.id === 'string' ? authorization.id : (request.params as Record<string, unknown>)[authorization.id.param];
+  const { id: declared } = authorization;
+  const id = typeof declared === 'string' ? declared : (request.params as Record<string, unknown>)[declared.param];
   // eslint-disable-next-line no-control-regex -- refusing control characters is the point
   if (typeof id !== 'string' || id.length === 0 || id.length > MAX_ID_LENGTH || /[\u0000-\u001f\u007f]/.test(id)) return undefined;
   return { type: authorization.type, id };

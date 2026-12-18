@@ -12,6 +12,7 @@ const LABELS: LearnLabelDto[] = [
 const WORDS: WordListItem[] = [
   {
     id: 'a',
+    language: 'darija',
     front: 'bshhal',
     back: 'how much',
     usage: 'asking a price',
@@ -21,7 +22,18 @@ const WORDS: WordListItem[] = [
     labelIds: [2, 99],
     clipUrl: '/api/learn/clips/a.m4a',
   },
-  { id: 'b', front: 'daba', back: 'now', usage: null, example: null, sourceId: null, sourceTitle: null, labelIds: [], clipUrl: '/api/learn/clips/b.m4a' },
+  {
+    id: 'b',
+    language: 'german',
+    front: 'jetzt',
+    back: 'now',
+    usage: null,
+    example: null,
+    sourceId: null,
+    sourceTitle: null,
+    labelIds: [],
+    clipUrl: '/api/learn/clips/b.m4a',
+  },
 ];
 
 describe('WordListComponent', () => {
@@ -46,7 +58,10 @@ describe('WordListComponent', () => {
     for (const text of ['bshhal', 'how much', 'asking a price', 'bshhal hada?']) {
       await expect.element(first.getByText(text, { exact: true })).toBeVisible();
     }
-    await expect.element(page.getByRole('link', { name: 'At the souk' })).toHaveAttribute('href', '/capture/souk');
+    await expect.element(page.getByRole('link', { name: 'At the souk' })).toHaveAttribute('href', '/capture/darija/souk');
+    // Each word in its own language, for screen readers (ADR 0013)
+    await expect.element(page.getByText('bshhal', { exact: true })).toHaveAttribute('lang', 'ary-Latn');
+    await expect.element(page.getByText('jetzt', { exact: true })).toHaveAttribute('lang', 'de');
     await expect.element(first.getByText('Shopping & souk')).toBeVisible();
     // Label 99 is gone: no empty chip for it
     expect(first.element().querySelectorAll('jost-label-chip')).toHaveLength(1);
@@ -56,14 +71,14 @@ describe('WordListComponent', () => {
   it('offers no labelling where the words may not change', async () => {
     render(false);
 
-    await expect.element(page.getByRole('button', { name: 'Play daba' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Play jetzt' })).toBeVisible();
     expect(page.getByRole('button', { name: /^Labels of/ }).elements()).toHaveLength(0);
   });
 
   it('plays a word', async () => {
     const { played } = render();
 
-    await userEvent.click(page.getByRole('button', { name: 'Play daba' }));
+    await userEvent.click(page.getByRole('button', { name: 'Play jetzt' }));
 
     expect(played).toEqual(['/api/learn/clips/b.m4a']);
   });
@@ -71,15 +86,15 @@ describe('WordListComponent', () => {
   it('labels one word, and gives the keyboard back to its Labels button', async () => {
     const { labelled } = render();
 
-    await userEvent.click(page.getByRole('button', { name: 'Labels of daba' }));
-    const dialog = page.getByRole('dialog', { name: 'Labels of "daba"' });
+    await userEvent.click(page.getByRole('button', { name: 'Labels of jetzt' }));
+    const dialog = page.getByRole('dialog', { name: 'Labels of "jetzt"' });
     await expect.element(dialog).toBeVisible();
     await userEvent.click(dialog.getByRole('checkbox', { name: 'Time' }));
     await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
 
     expect(labelled).toEqual([{ id: 'b', labelIds: [3] }]);
     await expect.element(dialog).not.toBeInTheDocument();
-    await expect.element(page.getByRole('button', { name: 'Labels of daba' })).toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Labels of jetzt' })).toHaveFocus();
   });
 
   it('sends nothing when the labels stay as they were', async () => {
@@ -110,10 +125,10 @@ describe('WordListComponent', () => {
 
   it('gives the keyboard to the list when the labelled word leaves it', async () => {
     const { fixture } = render();
-    await userEvent.click(page.getByRole('button', { name: 'Labels of daba' }));
+    await userEvent.click(page.getByRole('button', { name: 'Labels of jetzt' }));
     await userEvent.click(page.getByRole('checkbox', { name: 'Time' }));
     await userEvent.click(page.getByRole('button', { name: 'Save' }));
-    await expect.element(page.getByRole('button', { name: 'Labels of daba' })).toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Labels of jetzt' })).toHaveFocus();
 
     // Saved, and a filter for other labels takes it out
     fixture.componentRef.setInput('words', [WORDS[0]]);
@@ -124,9 +139,9 @@ describe('WordListComponent', () => {
 
   it('leaves the keyboard alone when the word goes after it moved on', async () => {
     const { fixture } = render();
-    await userEvent.click(page.getByRole('button', { name: 'Labels of daba' }));
+    await userEvent.click(page.getByRole('button', { name: 'Labels of jetzt' }));
     await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
-    await expect.element(page.getByRole('button', { name: 'Labels of daba' })).toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Labels of jetzt' })).toHaveFocus();
     await userEvent.click(page.getByRole('button', { name: 'Play bshhal' }));
 
     fixture.componentRef.setInput('words', [WORDS[0]]);

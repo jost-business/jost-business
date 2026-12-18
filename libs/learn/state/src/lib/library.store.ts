@@ -1,12 +1,14 @@
 import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { HttpClient, type HttpEvent, HttpEventType, type HttpProgressEvent, HttpRequest, type HttpResponse } from '@angular/common/http';
-import { concatMap, exhaustMap, filter, forkJoin, map, merge, type Observable, switchMap } from 'rxjs';
+import { concatMap, exhaustMap, filter, forkJoin, ignoreElements, map, merge, type Observable, switchMap, throwError } from 'rxjs';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { mapResponse } from '@ngrx/operators';
-import type { LearnCardDto, LearnSourceCardLabelsRequest, LearnSourceDto } from '@jost/models';
+import type { LearnCardCreate, LearnCardDto, LearnLanguage, LearnSourceCardLabelsRequest, LearnSourceDto } from '@jost/models';
 import { API_BASE_URL } from '@jost/shared';
-import { apiErrorMessage } from './api-error';
+import { apiErrorMessage, LearnError } from './api-error';
+import { forChosenLanguage, LanguageStore } from './language.store';
 import { capturePageEvents, learnApiEvents, type LearnLibraryChange, markingPageEvents } from './learn-events';
 import { type LearnCard, type LearnSource, toCard, toSource } from './learn-models';
 
@@ -37,6 +39,10 @@ interface LibraryState {
   error: string | null;
   /** The list shows recordings with any of these labels; all when empty. */
   labelFilter: number[];
+  /** The capture page that is open, if one is. */
+  page: 'capture' | 'marking' | null;
+  /** The set the recordings and cards are of; null before the first load. */
+  language: LearnLanguage | null;
 }
 
 /**
@@ -47,7 +53,17 @@ interface LibraryState {
 export const LearnLibraryStore = signalStore(
   { providedIn: 'root' },
 
-  withState<LibraryState>({ status: 'idle', sources: [], cards: [], upload: { status: 'idle', percent: 0 }, pending: 0, error: null, labelFilter: [] }),
+  withState<LibraryState>({
+    status: 'idle',
+    sources: [],
+    cards: [],
+    upload: { status: 'idle', percent: 0 },
+    pending: 0,
+    error: null,
+    labelFilter: [],
+    page: null,
+    language: null,
+  }),
 
   withComputed(({ cards }) => ({
     /** Each source's cards in the order they appear in the recording. */
@@ -83,10 +99,22 @@ export const LearnLibraryStore = signalStore(
   })),
 
   withReducer(
-    on(capturePageEvents.opened, () => ({ status: 'loading' as const, error: null })),
+    on(capturePageEvents.opened, () => ({ status: 'loading' as const, error: null, page: 'capture' as const })),
     // Coming from the list, everything is there; opened by its address, it is loaded first
-    on(markingPageEvents.opened, (_event, state) => (state.status === 'ready' ? {} : { status: 'loading' as const, error: null })),
-    on(learnApiEvents.libraryLoaded, ({ payload }) => ({ status: 'ready' as const, sources: payload.sources, cards: payload.cards })),
+    // (of the recording's set, from the address: not necessarily the chosen one)
+    on(markingPageEvents.opened, ({ payload }, state) => ({
+      page: 'marking' as const,
+      ...(state.status === 'ready' && state.language === payload.language ? {} : { status: 'loading' as const, error: null }),
+    })),
+    on(capturePageEvents.closed, markingPageEvents.closed, () => ({ page: null })),
+    // Another language (ADR 0013): the list shows its recordings. The marking
+    // page goes back to that list, as its recording is of the other language;
+    // otherwise the library loads when a capture page opens
+    on(learnApiEvents.languageChanged, ({ payload }, state) => ({
+      ...(state.page === 'capture' ? { status: 'loading' as const, error: null } : { status: 'idle' as const }),
+      labelFilter: state.labelFilter.filter(id => payload.labelIds.includes(id)),
+    })),
+    on(learnApiEvents.libraryLoaded, ({ payload }) => ({ status: 'ready' as const, ...payload })),
     on(learnApiEvents.libraryLoadFailed, ({ payload }) => ({ status: 'failed' as const, error: payload.message })),
 
     // A second recording while one is on its way is dropped, here and by the handler
@@ -96,8 +124,9 @@ export const LearnLibraryStore = signalStore(
     on(learnApiEvents.uploadProgressed, ({ payload }) => ({
       upload: { status: payload.percent >= 100 ? ('processing' as const) : ('uploading' as const), percent: payload.percent },
     })),
+    // Listed only with the recordings of its set: the language may have changed while it uploaded
     on(learnApiEvents.sourceCreated, ({ payload }, state) => ({
-      sources: upsert(state.sources, payload, 'start'),
+      sources: payload.language === state.language ? upsert(state.sources, payload, 'start') : state.sources,
       upload: { status: 'idle' as const, percent: 0 },
     })),
     on(learnApiEvents.uploadFailed, ({ payload }) => ({ upload: { status: 'failed' as const, percent: 0 }, error: payload.message })),
@@ -130,10 +159,14 @@ export const LearnLibraryStore = signalStore(
       cards: state.cards.map(card => (card.sourceId === payload.id ? { ...card, sourceId: null } : card)),
     })),
     // A reload while saving may already have brought the card: no double, no double count
-    on(learnApiEvents.cardCreated, ({ payload }, state) => ({
-      cards: upsert(state.cards, payload),
-      sources: state.cards.some(card => card.id === payload.id) ? state.sources : countCards(state.sources, payload.sourceId, +1),
-    })),
+    on(learnApiEvents.cardCreated, ({ payload }, state) =>
+      payload.language !== state.language
+        ? {}
+        : {
+            cards: upsert(state.cards, payload),
+            sources: state.cards.some(card => card.id === payload.id) ? state.sources : countCards(state.sources, payload.sourceId, +1),
+          },
+    ),
     on(learnApiEvents.cardUpdated, ({ payload }, state) => ({ cards: upsert(state.cards, payload) })),
     on(learnApiEvents.cardRemoved, ({ payload }, state) => {
       const removed = state.cards.find(card => card.id === payload.id);
@@ -166,114 +199,158 @@ export const LearnLibraryStore = signalStore(
     }),
   ),
 
-  withEventHandlers((store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL)) => {
-    const api = `${apiBaseUrl}/learn`;
+  withEventHandlers(
+    (
+      store,
+      events = inject(Events),
+      http = inject(HttpClient),
+      apiBaseUrl = inject(API_BASE_URL),
+      router = inject(Router),
+      language = inject(LanguageStore),
+    ) => {
+      const api = `${apiBaseUrl}/learn`;
 
-    /** The request for a change, answering with the event for its result. */
-    const save = (change: LearnLibraryChange): Observable<ReturnType<(typeof learnApiEvents)[keyof typeof learnApiEvents]>> => {
-      switch (change.type) {
-        case capturePageEvents.sourceEdited.type: {
-          const { id, changes } = change.payload;
-          return http
-            .patch<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}`, changes)
-            .pipe(map(dto => learnApiEvents.sourceUpdated(toSource(dto, apiBaseUrl))));
+      /** The request for a change, answering with the event for its result. */
+      const save = (change: LearnLibraryChange): Observable<ReturnType<(typeof learnApiEvents)[keyof typeof learnApiEvents]>> => {
+        switch (change.type) {
+          case capturePageEvents.sourceEdited.type: {
+            const { id, changes } = change.payload;
+            return http
+              .patch<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}`, changes)
+              .pipe(map(dto => learnApiEvents.sourceUpdated(toSource(dto, apiBaseUrl))));
+          }
+          case capturePageEvents.sourceDeleted.type: {
+            const { id } = change.payload;
+            return http.delete(`${api}/sources/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.sourceRemoved({ id })));
+          }
+          case capturePageEvents.sourceCardLabelsChanged.type: {
+            const { id, add, remove } = change.payload;
+            const body: LearnSourceCardLabelsRequest = { add, remove };
+            return http
+              .patch<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}/card-labels`, body)
+              .pipe(map(dto => learnApiEvents.sourceCardsLabelled({ source: toSource(dto, apiBaseUrl), add, remove })));
+          }
+          case markingPageEvents.cardSubmitted.type: {
+            // Cut from the recording, into its set
+            const { sourceId, ...card } = change.payload;
+            const body: LearnCardCreate = card;
+            return http
+              .post<LearnCardDto>(`${api}/sources/${encodeURIComponent(sourceId)}/cards`, body)
+              .pipe(map(dto => learnApiEvents.cardCreated(toCard(dto, apiBaseUrl))));
+          }
+          case markingPageEvents.cardEdited.type: {
+            const { id, changes } = change.payload;
+            return http
+              .patch<LearnCardDto>(`${api}/cards/${encodeURIComponent(id)}`, changes)
+              .pipe(map(dto => learnApiEvents.cardUpdated(toCard(dto, apiBaseUrl))));
+          }
+          case markingPageEvents.cardDeleted.type: {
+            const { id } = change.payload;
+            return http.delete(`${api}/cards/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.cardRemoved({ id })));
+          }
+          case markingPageEvents.sourceMarkedDone.type: {
+            const { id } = change.payload;
+            return http
+              .post<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}/done`, null)
+              .pipe(map(dto => learnApiEvents.sourceUpdated(toSource(dto, apiBaseUrl))));
+          }
         }
-        case capturePageEvents.sourceDeleted.type: {
-          const { id } = change.payload;
-          return http.delete(`${api}/sources/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.sourceRemoved({ id })));
-        }
-        case capturePageEvents.sourceCardLabelsChanged.type: {
-          const { id, add, remove } = change.payload;
-          const body: LearnSourceCardLabelsRequest = { add, remove };
-          return http
-            .patch<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}/card-labels`, body)
-            .pipe(map(dto => learnApiEvents.sourceCardsLabelled({ source: toSource(dto, apiBaseUrl), add, remove })));
-        }
-        case markingPageEvents.cardSubmitted.type:
-          return http.post<LearnCardDto>(`${api}/cards`, change.payload).pipe(map(dto => learnApiEvents.cardCreated(toCard(dto, apiBaseUrl))));
-        case markingPageEvents.cardEdited.type: {
-          const { id, changes } = change.payload;
-          return http
-            .patch<LearnCardDto>(`${api}/cards/${encodeURIComponent(id)}`, changes)
-            .pipe(map(dto => learnApiEvents.cardUpdated(toCard(dto, apiBaseUrl))));
-        }
-        case markingPageEvents.cardDeleted.type: {
-          const { id } = change.payload;
-          return http.delete(`${api}/cards/${encodeURIComponent(id)}`).pipe(map(() => learnApiEvents.cardRemoved({ id })));
-        }
-        case markingPageEvents.sourceMarkedDone.type: {
-          const { id } = change.payload;
-          return http
-            .post<LearnSourceDto>(`${api}/sources/${encodeURIComponent(id)}/done`, null)
-            .pipe(map(dto => learnApiEvents.sourceUpdated(toSource(dto, apiBaseUrl))));
-        }
-      }
-    };
+      };
 
-    return {
-      load$: merge(
-        events.on(capturePageEvents.opened),
-        // The reducer already moved to 'loading' when the library was not there
-        events.on(markingPageEvents.opened).pipe(filter(() => store.status() === 'loading')),
-      ).pipe(
-        switchMap(() =>
-          forkJoin({ sources: http.get<LearnSourceDto[]>(`${api}/sources`), cards: http.get<LearnCardDto[]>(`${api}/cards`) }).pipe(
-            mapResponse({
-              next: ({ sources, cards }) =>
-                learnApiEvents.libraryLoaded({
-                  sources: sources.map(source => toSource(source, apiBaseUrl)),
-                  cards: cards.map(card => toCard(card, apiBaseUrl)),
-                }),
-              error: error => learnApiEvents.libraryLoadFailed({ message: apiErrorMessage(error) }),
-            }),
+      return {
+        // The capture page lists the chosen set; the marking page loads the set
+        // of its recording, from its address. A newer load drops the older one.
+        load$: merge(
+          merge(events.on(capturePageEvents.opened), events.on(learnApiEvents.languageChanged).pipe(filter(() => store.status() === 'loading'))).pipe(
+            map(() => null),
+          ),
+          // The reducer already moved to 'loading' when the library was not there
+          events.on(markingPageEvents.opened).pipe(
+            filter(() => store.status() === 'loading'),
+            map(({ payload }) => payload.language),
+          ),
+        ).pipe(
+          switchMap(set => {
+            const load = (language: LearnLanguage) =>
+              forkJoin({
+                sources: http.get<LearnSourceDto[]>(`${api}/sets/${language}/sources`),
+                cards: http.get<LearnCardDto[]>(`${api}/sets/${language}/cards`),
+              }).pipe(map(({ sources, cards }) => ({ language, sources, cards })));
+            const loaded = set
+              ? load(set)
+              : forChosenLanguage(events, language, load, () => throwError(() => new LearnError('This account records for no language')));
+            return loaded.pipe(
+              mapResponse({
+                next: loaded =>
+                  learnApiEvents.libraryLoaded({
+                    language: loaded.language,
+                    sources: loaded.sources.map(source => toSource(source, apiBaseUrl)),
+                    cards: loaded.cards.map(card => toCard(card, apiBaseUrl)),
+                  }),
+                error: error => learnApiEvents.libraryLoadFailed({ message: apiErrorMessage(error) }),
+              }),
+            );
+          }),
+        ),
+
+        // The recording being marked is of the language left (see the reducer)
+        backToList$: events.on(learnApiEvents.languageChanged).pipe(
+          filter(() => store.page() === 'marking'),
+          switchMap(() => router.navigate(['/capture'])),
+          ignoreElements(),
+        ),
+
+        // The API reads the text fields before the file, so they go first.
+        // Upload progress needs withXhr() in the app: fetch cannot report it.
+        upload$: events.on(capturePageEvents.recordingSubmitted).pipe(
+          exhaustMap(({ payload }) => {
+            const body = new FormData();
+            body.append('title', payload.title);
+            if (payload.reelUrl) body.append('reelUrl', payload.reelUrl);
+            if (payload.creator) body.append('creator', payload.creator);
+            body.append('file', payload.file, payload.fileName);
+            // Into the set the page shows
+            return forChosenLanguage(
+              events,
+              language,
+              set => http.request<LearnSourceDto>(new HttpRequest('POST', `${api}/sets/${set}/sources`, body, { reportProgress: true })),
+              () => throwError(() => new LearnError('Choose a language to record for')),
+            ).pipe(
+              filter(isProgressOrResponse<LearnSourceDto>),
+              mapResponse({
+                next: event =>
+                  event.type === HttpEventType.Response
+                    ? learnApiEvents.sourceCreated(toSource(event.body as LearnSourceDto, apiBaseUrl))
+                    : learnApiEvents.uploadProgressed({ percent: event.total ? Math.round((event.loaded / event.total) * 100) : 0 }),
+                error: error => learnApiEvents.uploadFailed({ message: apiErrorMessage(error) }),
+              }),
+            );
+          }),
+        ),
+
+        // All changes in one line, in the order the user made them: editing a
+        // card and then deleting it must not reach the server the other way round
+        changes$: merge(
+          events.on(capturePageEvents.sourceEdited),
+          events.on(capturePageEvents.sourceDeleted),
+          events.on(capturePageEvents.sourceCardLabelsChanged),
+          events.on(markingPageEvents.cardSubmitted),
+          events.on(markingPageEvents.cardEdited),
+          events.on(markingPageEvents.cardDeleted),
+          events.on(markingPageEvents.sourceMarkedDone),
+        ).pipe(
+          concatMap(change =>
+            save(change).pipe(
+              mapResponse({
+                next: answer => answer,
+                error: error => learnApiEvents.changeFailed({ cause: change, message: apiErrorMessage(error) }),
+              }),
+            ),
           ),
         ),
-      ),
-
-      // The API reads the text fields before the file, so they go first.
-      // Upload progress needs withXhr() in the app: fetch cannot report it.
-      upload$: events.on(capturePageEvents.recordingSubmitted).pipe(
-        exhaustMap(({ payload }) => {
-          const body = new FormData();
-          body.append('title', payload.title);
-          if (payload.reelUrl) body.append('reelUrl', payload.reelUrl);
-          if (payload.creator) body.append('creator', payload.creator);
-          body.append('file', payload.file, payload.fileName);
-          return http.request<LearnSourceDto>(new HttpRequest('POST', `${api}/sources`, body, { reportProgress: true })).pipe(
-            filter(isProgressOrResponse<LearnSourceDto>),
-            mapResponse({
-              next: event =>
-                event.type === HttpEventType.Response
-                  ? learnApiEvents.sourceCreated(toSource(event.body as LearnSourceDto, apiBaseUrl))
-                  : learnApiEvents.uploadProgressed({ percent: event.total ? Math.round((event.loaded / event.total) * 100) : 0 }),
-              error: error => learnApiEvents.uploadFailed({ message: apiErrorMessage(error) }),
-            }),
-          );
-        }),
-      ),
-
-      // All changes in one line, in the order the user made them: editing a
-      // card and then deleting it must not reach the server the other way round
-      changes$: merge(
-        events.on(capturePageEvents.sourceEdited),
-        events.on(capturePageEvents.sourceDeleted),
-        events.on(capturePageEvents.sourceCardLabelsChanged),
-        events.on(markingPageEvents.cardSubmitted),
-        events.on(markingPageEvents.cardEdited),
-        events.on(markingPageEvents.cardDeleted),
-        events.on(markingPageEvents.sourceMarkedDone),
-      ).pipe(
-        concatMap(change =>
-          save(change).pipe(
-            mapResponse({
-              next: answer => answer,
-              error: error => learnApiEvents.changeFailed({ cause: change, message: apiErrorMessage(error) }),
-            }),
-          ),
-        ),
-      ),
-    };
-  }),
+      };
+    },
+  ),
 );
 
 function isBusy(status: UploadStatus): boolean {

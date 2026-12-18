@@ -4,11 +4,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { LearnCardDto, LearnLabelDto, LearnSourceDto } from '@jost/models';
+import { answerLanguages, darijaOnly } from '@jost/learn/state/testing';
 import { page, userEvent } from 'vitest/browser';
 import { MarkingPageComponent } from './marking-page.component';
 
 const SOURCE: LearnSourceDto = {
   id: 's1',
+  language: 'darija',
   title: 'Excuse me',
   reelUrl: null,
   creator: null,
@@ -76,7 +78,7 @@ describe('MarkingPageComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'capture/:sourceId', component: MarkingPageComponent }], withComponentInputBinding()),
+        provideRouter([{ path: 'capture/:language/:sourceId', component: MarkingPageComponent }], withComponentInputBinding()),
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -85,12 +87,14 @@ describe('MarkingPageComponent', () => {
   afterEach(() => http.verify());
 
   /** Opens the page by its address and answers what it asks for. */
-  async function open(cards: LearnCardDto[] = [cardDto('a')]) {
+  async function open(cards: LearnCardDto[] = [cardDto('a')], source = SOURCE) {
     const fixture = TestBed.createComponent(MarkingPageComponent);
+    fixture.componentRef.setInput('language', source.language);
     fixture.componentRef.setInput('sourceId', 's1');
     fixture.detectChanges();
-    http.expectOne('/api/learn/sources').flush([SOURCE]);
-    http.expectOne('/api/learn/cards').flush(cards);
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne(`/api/learn/sets/${source.language}/sources`).flush([source]);
+    http.expectOne(`/api/learn/sets/${source.language}/cards`).flush(cards);
     http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/sources/s1/audio').flush(silentWav(4));
     await expect.element(page.getByRole('slider', { name: 'Start' })).toBeVisible();
@@ -99,9 +103,10 @@ describe('MarkingPageComponent', () => {
 
   it('goes back to the list of recordings', async () => {
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/capture/s1');
-    http.expectOne('/api/learn/sources').flush([SOURCE]);
-    http.expectOne('/api/learn/cards').flush([]);
+    await harness.navigateByUrl('/capture/darija/s1');
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne('/api/learn/sets/darija/sources').flush([SOURCE]);
+    http.expectOne('/api/learn/sets/darija/cards').flush([]);
     http.expectOne('/api/learn/labels').flush(LABELS);
     http.expectOne('/api/learn/sources/s1/audio').flush(silentWav(1));
 
@@ -117,6 +122,16 @@ describe('MarkingPageComponent', () => {
     await expect.element(page.getByRole('link', { name: '← Recordings' })).toBeVisible();
   });
 
+  it('shows a recording of another set than the one chosen, from its address', async () => {
+    // Darija is chosen; the address names the German set, whose recordings load
+    await open([], { ...SOURCE, language: 'german' });
+
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Excuse me' })).toBeVisible();
+    await expect.element(page.getByLabelText('German')).toBeVisible();
+    await expect.element(page.getByLabelText('German')).toHaveAttribute('lang', 'de');
+    expect(page.getByLabelText('Darija (Arabizi)').elements()).toEqual([]);
+  });
+
   it('saves a marked word as a card and goes on where it ended', async () => {
     await open([]);
 
@@ -127,9 +142,9 @@ describe('MarkingPageComponent', () => {
     await userEvent.fill(page.getByLabelText('English'), 'hello');
     await userEvent.click(page.getByRole('button', { name: 'Save & next' }));
 
-    const create = http.expectOne('/api/learn/cards');
+    const create = http.expectOne('/api/learn/sources/s1/cards');
     expect(create.request.method).toBe('POST');
-    expect(create.request.body).toEqual({ sourceId: 's1', startMs: 200, endMs: 1500, front: 'salam', back: 'hello', usage: null, example: null, labelIds: [] });
+    expect(create.request.body).toEqual({ startMs: 200, endMs: 1500, front: 'salam', back: 'hello', usage: null, example: null, labelIds: [] });
     create.flush(cardDto('b', { front: 'salam', back: 'hello', startMs: 200, endMs: 1500 }));
 
     await expect.element(page.getByRole('button', { name: 'Play salam' })).toBeVisible();
@@ -173,7 +188,7 @@ describe('MarkingPageComponent', () => {
     await userEvent.fill(page.getByLabelText('Darija (Arabizi)'), 'khobz');
     await userEvent.fill(page.getByLabelText('English'), 'bread');
     await userEvent.click(page.getByRole('button', { name: 'Save & next' }));
-    const create = http.expectOne('/api/learn/cards');
+    const create = http.expectOne('/api/learn/sources/s1/cards');
     expect(create.request.body).toMatchObject({ front: 'khobz', labelIds: [2, 5] });
     create.flush(cardDto('khobz', { front: 'khobz', back: 'bread', startMs: 3500, endMs: 4000, labelIds: [2, 5], createdAt: '2026-12-12T12:00:00.000Z' }));
     await expect.element(page.getByRole('checkbox', { name: 'Greetings' })).toBeChecked();
@@ -192,7 +207,7 @@ describe('MarkingPageComponent', () => {
 
     await expect.element(page.getByLabelText('Darija (Arabizi)')).toBeDisabled();
     await expect.element(page.getByRole('slider', { name: 'Start' })).toHaveAttribute('aria-disabled', 'true');
-    http.expectOne('/api/learn/cards').flush(cardDto('b', { front: 'wakha', back: 'okay', startMs: 0, endMs: 1500 }));
+    http.expectOne('/api/learn/sources/s1/cards').flush(cardDto('b', { front: 'wakha', back: 'okay', startMs: 0, endMs: 1500 }));
     await expect.element(page.getByLabelText('Darija (Arabizi)')).toBeEnabled();
   });
 
@@ -213,17 +228,20 @@ describe('MarkingPageComponent', () => {
 
   it('says when the cards cannot be loaded, and tries again', async () => {
     const fixture = TestBed.createComponent(MarkingPageComponent);
+    fixture.componentRef.setInput('language', 'darija');
     fixture.componentRef.setInput('sourceId', 's1');
     fixture.detectChanges();
     http.expectOne('/api/learn/labels').flush(LABELS);
-    http.expectOne('/api/learn/sources').flush({ message: 'Bad gateway' }, { status: 502, statusText: 'Bad Gateway' });
-    expect(http.expectOne('/api/learn/cards').cancelled).toBe(true);
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne('/api/learn/sets/darija/sources').flush({ message: 'Bad gateway' }, { status: 502, statusText: 'Bad Gateway' });
+    expect(http.expectOne('/api/learn/sets/darija/cards').cancelled).toBe(true);
     http.expectOne('/api/learn/sources/s1/audio').flush(silentWav(1));
 
     await expect.element(page.getByRole('alert')).toHaveTextContent('Bad gateway');
     await userEvent.click(page.getByRole('button', { name: 'Try again' }));
-    http.expectOne('/api/learn/sources').flush([SOURCE]);
-    http.expectOne('/api/learn/cards').flush([cardDto('a')]);
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne('/api/learn/sets/darija/sources').flush([SOURCE]);
+    http.expectOne('/api/learn/sets/darija/cards').flush([cardDto('a')]);
     await expect.element(page.getByRole('button', { name: 'Play smahli' })).toBeVisible();
   });
 
@@ -259,11 +277,13 @@ describe('MarkingPageComponent', () => {
 
   it('changes only what a card of a done recording says', async () => {
     const fixture = TestBed.createComponent(MarkingPageComponent);
+    fixture.componentRef.setInput('language', 'darija');
     fixture.componentRef.setInput('sourceId', 's1');
     fixture.detectChanges();
     http.expectOne('/api/learn/labels').flush(LABELS);
-    http.expectOne('/api/learn/sources').flush([{ ...SOURCE, doneAt: '2026-12-13T12:00:00.000Z' }]);
-    http.expectOne('/api/learn/cards').flush([cardDto('a')]);
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne('/api/learn/sets/darija/sources').flush([{ ...SOURCE, doneAt: '2026-12-13T12:00:00.000Z' }]);
+    http.expectOne('/api/learn/sets/darija/cards').flush([cardDto('a')]);
     http.expectOne('/api/learn/sources/s1/audio').flush(new ArrayBuffer(0), { status: 410, statusText: 'Gone' });
 
     await userEvent.click(page.getByRole('button', { name: 'Edit smahli' }));
@@ -283,7 +303,9 @@ describe('MarkingPageComponent', () => {
     await userEvent.fill(page.getByLabelText('Darija (Arabizi)'), 'wakha');
     await userEvent.fill(page.getByLabelText('English'), 'okay');
     await userEvent.click(page.getByRole('button', { name: 'Save & next' }));
-    http.expectOne('/api/learn/cards').flush({ message: 'A clip must be between 0.2 and 15 seconds long' }, { status: 400, statusText: 'Bad Request' });
+    http
+      .expectOne('/api/learn/sources/s1/cards')
+      .flush({ message: 'A clip must be between 0.2 and 15 seconds long' }, { status: 400, statusText: 'Bad Request' });
 
     await expect.element(page.getByRole('alert')).toHaveTextContent('A clip must be between 0.2 and 15 seconds long');
     await expect.element(page.getByLabelText('Darija (Arabizi)')).toHaveValue('wakha');
@@ -291,11 +313,13 @@ describe('MarkingPageComponent', () => {
 
   it('says when the sound cannot be loaded, and tries again', async () => {
     const fixture = TestBed.createComponent(MarkingPageComponent);
+    fixture.componentRef.setInput('language', 'darija');
     fixture.componentRef.setInput('sourceId', 's1');
     fixture.detectChanges();
     http.expectOne('/api/learn/labels').flush(LABELS);
-    http.expectOne('/api/learn/sources').flush([SOURCE]);
-    http.expectOne('/api/learn/cards').flush([]);
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne('/api/learn/sets/darija/sources').flush([SOURCE]);
+    http.expectOne('/api/learn/sets/darija/cards').flush([]);
     // Asked for as bytes, the error answer comes as bytes too
     const notFound = new TextEncoder().encode(JSON.stringify({ message: 'Not found' })).buffer;
     http.expectOne('/api/learn/sources/s1/audio').flush(notFound, { status: 404, statusText: 'Not Found' });

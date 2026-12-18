@@ -40,7 +40,7 @@ describe('LabelStore', () => {
   });
 
   it('loads them for a recording opened by its address, to label its cards', () => {
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 's1' }));
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 's1', language: 'darija' }));
     http.expectOne('/api/learn/labels').flush([FOOD]);
     expect(store.labels()).toEqual([FOOD]);
   });

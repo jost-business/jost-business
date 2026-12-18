@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
 import type { LearnCardDto, LearnLabelDto, LearnQueueCardDto, LearnReviewQueueDto } from '@jost/models';
 import { ReviewPageComponent } from './review-page.component';
+import { answerLanguages, darijaOnly } from '@jost/learn/state/testing';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -57,7 +58,8 @@ describe('ReviewPageComponent', () => {
   async function open(queue: LearnReviewQueueDto) {
     const fixture = TestBed.createComponent(ReviewPageComponent);
     http.expectOne('/api/learn/labels').flush(LABELS);
-    http.expectOne('/api/learn/review-queue').flush(queue);
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne('/api/learn/sets/darija/review-queue').flush(queue);
     await fixture.whenStable();
     return fixture;
   }
@@ -199,11 +201,12 @@ describe('ReviewPageComponent', () => {
   it('offers to try again when the cards could not be loaded', async () => {
     const fixture = TestBed.createComponent(ReviewPageComponent);
     http.expectOne('/api/learn/labels').flush(LABELS);
-    http.expectOne('/api/learn/review-queue').flush({ message: 'Server down' }, { status: 502, statusText: 'Bad Gateway' });
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne('/api/learn/sets/darija/review-queue').flush({ message: 'Server down' }, { status: 502, statusText: 'Bad Gateway' });
     await fixture.whenStable();
 
     await userEvent.click(page.getByRole('button', { name: 'Try again' }));
-    http.expectOne('/api/learn/review-queue').flush({ cards: [BZAF] });
+    http.expectOne('/api/learn/sets/darija/review-queue').flush({ cards: [BZAF] });
 
     await expect.element(page.getByText('bzaf')).toBeVisible();
   });
@@ -223,7 +226,8 @@ describe('ReviewPageComponent', () => {
       await TestBed.inject(Router).navigateByUrl('/?labels=3');
       const fixture = TestBed.createComponent(ReviewPageComponent);
       http.expectOne('/api/learn/labels').flush(LABELS);
-      const request = http.expectOne(req => req.url === '/api/learn/review-queue');
+      answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+      const request = http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue');
       expect(request.request.params.get('labels')).toBe('3');
       request.flush({ cards: [SHUKRAN] });
       await fixture.whenStable();
@@ -239,7 +243,8 @@ describe('ReviewPageComponent', () => {
       await TestBed.inject(Router).navigateByUrl('/?labels=3,99');
       const fixture = TestBed.createComponent(ReviewPageComponent);
       http.expectOne('/api/learn/labels').flush(LABELS);
-      const [first, second] = http.match(req => req.url === '/api/learn/review-queue');
+      answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+      const [first, second] = http.match(req => req.url === '/api/learn/sets/darija/review-queue');
       expect(first.cancelled).toBe(true);
       expect(second.request.params.get('labels')).toBe('3');
       second.flush({ cards: [] });
@@ -254,7 +259,8 @@ describe('ReviewPageComponent', () => {
     it('says when the labels could not be loaded, and still shows the cards', async () => {
       const fixture = TestBed.createComponent(ReviewPageComponent);
       http.expectOne('/api/learn/labels').flush({ message: 'Database down' }, { status: 500, statusText: 'Server Error' });
-      http.expectOne('/api/learn/review-queue').flush({ cards: [SHUKRAN] });
+      answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+      http.expectOne('/api/learn/sets/darija/review-queue').flush({ cards: [SHUKRAN] });
       await fixture.whenStable();
 
       await expect.element(page.getByText('The labels could not be loaded: Database down')).toBeVisible();
@@ -265,7 +271,8 @@ describe('ReviewPageComponent', () => {
       await TestBed.inject(Router).navigateByUrl('/?labels=3');
       const fixture = TestBed.createComponent(ReviewPageComponent);
       http.expectOne('/api/learn/labels').flush(LABELS);
-      http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [SHUKRAN] });
+      answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+      http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue').flush({ cards: [SHUKRAN] });
       await fixture.whenStable();
       await userEvent.keyboard('5');
       await userEvent.keyboard('4');
@@ -279,7 +286,7 @@ describe('ReviewPageComponent', () => {
 
       await userEvent.click(page.getByText(/^Labels to learn:/));
       await userEvent.click(page.getByRole('button', { name: 'Shopping & souk' }));
-      const request = http.expectOne(req => req.url === '/api/learn/review-queue');
+      const request = http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue');
       expect(request.request.params.get('labels')).toBe('2');
       request.flush({ cards: [BZAF] });
 
@@ -295,7 +302,7 @@ describe('ReviewPageComponent', () => {
       await expect.element(page.getByText('No cards are due. Practise anyway, or mark new words in a recording.')).toBeVisible();
 
       await userEvent.click(page.getByRole('button', { name: 'Practice more' }));
-      http.expectOne('/api/learn/practice').flush({ cards: [SHUKRAN] });
+      http.expectOne('/api/learn/sets/darija/practice').flush({ cards: [SHUKRAN] });
 
       await expect.element(page.getByText('Practice round: your schedule stays as it is.')).toBeVisible();
       await userEvent.keyboard('5');
@@ -312,16 +319,16 @@ describe('ReviewPageComponent', () => {
     it('offers another round, and the way back to the due cards', async () => {
       await open({ cards: [] });
       await userEvent.click(page.getByRole('button', { name: 'Practice more' }));
-      http.expectOne('/api/learn/practice').flush({ cards: [SHUKRAN] });
+      http.expectOne('/api/learn/sets/darija/practice').flush({ cards: [SHUKRAN] });
       await userEvent.keyboard('5');
       await userEvent.keyboard('4');
 
       await userEvent.click(page.getByRole('button', { name: 'Another round' }));
-      http.expectOne('/api/learn/practice').flush({ cards: [] });
+      http.expectOne('/api/learn/sets/darija/practice').flush({ cards: [] });
       await expect.element(page.getByRole('heading', { name: 'No cards to practise' })).toBeVisible();
 
       await userEvent.click(page.getByRole('button', { name: 'Back to due cards' }));
-      http.expectOne('/api/learn/review-queue').flush({ cards: [BZAF] });
+      http.expectOne('/api/learn/sets/darija/review-queue').flush({ cards: [BZAF] });
       await expect.element(page.getByText('bzaf')).toBeVisible();
       await expect.element(page.getByText('Practice round: your schedule stays as it is.')).not.toBeInTheDocument();
     });

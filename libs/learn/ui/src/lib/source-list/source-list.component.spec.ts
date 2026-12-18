@@ -7,6 +7,7 @@ import { type CardLabelsChange, type SourceListItem, SourceListComponent } from 
 
 const SOURCE: SourceListItem = {
   id: 's1',
+  language: 'darija',
   title: 'Excuse me',
   reelUrl: 'https://www.instagram.com/reel/abc',
   creator: 'darija.daily',
@@ -46,14 +47,14 @@ describe('SourceListComponent', () => {
     await expect.element(page.getByRole('heading', { name: 'Excuse me' })).toBeVisible();
     await expect.element(page.getByText('13 Dec 2026 · 1:23 · 3 cards · darija.daily')).toBeVisible();
     await expect.element(page.getByRole('link', { name: 'Open the reel' })).toHaveAttribute('href', SOURCE.reelUrl);
-    await expect.element(page.getByRole('link', { name: 'Mark words in Excuse me' })).toHaveAttribute('href', '/s1');
+    await expect.element(page.getByRole('link', { name: 'Mark words in Excuse me' })).toHaveAttribute('href', '/darija/s1');
   });
 
   it('offers the cards of a done recording instead of marking', async () => {
     render([{ ...SOURCE, doneAt: new Date('2026-12-13T12:00:00Z') }]);
 
     await expect.element(page.getByText('13 Dec 2026 · 1:23 · 3 cards · darija.daily · done')).toBeVisible();
-    await expect.element(page.getByRole('link', { name: 'Cards of Excuse me' })).toHaveAttribute('href', '/s1');
+    await expect.element(page.getByRole('link', { name: 'Cards of Excuse me' })).toHaveAttribute('href', '/darija/s1');
     await expect.element(page.getByRole('link', { name: 'Mark words in Excuse me' })).not.toBeInTheDocument();
   });
 

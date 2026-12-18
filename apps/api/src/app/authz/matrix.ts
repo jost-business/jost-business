@@ -2,8 +2,8 @@ import type { ActionName, ResourceType } from '@jost/models';
 
 /**
  * Who asks. Visitors have no subject: the PDP says no to them, and only
- * public routes serve them. A user is an account outside the Darija set, a
- * learner one inside it; the admin is not a learner of it.
+ * public routes serve them. A user learns another set (German), a learner
+ * the Darija set the rows ask about; the admin learns neither.
  */
 export type Who = 'visitor' | 'user' | 'learner' | 'admin';
 export const EVERYONE: readonly Who[] = ['visitor', 'user', 'learner', 'admin'];
@@ -104,7 +104,7 @@ export const MATRIX: readonly MatrixRow[] = [
     derivedFrom: '`admin from parent`',
   },
   {
-    useCase: 'See a language set',
+    useCase: 'Open a set: its cards, Learn SRS, practice, words (each card checked as below)',
     action: 'can_view',
     resource: { type: 'set', id: 'darija' },
     allowed: ['learner', 'admin'],
@@ -118,28 +118,28 @@ export const MATRIX: readonly MatrixRow[] = [
     derivedFrom: '`learner or editor`',
   },
   {
-    useCase: 'Capture: record and cut cards for a set',
+    useCase: 'Capture: list, record and cut cards for a set',
     action: 'can_capture',
     resource: { type: 'set', id: 'darija' },
     allowed: ['admin'],
     derivedFrom: '`editor` (= `admin from parent`)',
   },
   {
-    useCase: 'Change, label, mark done or delete a recording',
+    useCase: 'Cut cards from, change, label, mark done or delete a recording',
     action: 'can_edit',
     resource: { type: 'source', id: FIXTURES.source },
     allowed: ['admin'],
     derivedFrom: '`editor from parent`',
   },
   {
-    useCase: 'Browse cards, list the words, hear clips',
+    useCase: 'See a card in the lists, hear its clip',
     action: 'can_view',
     resource: { type: 'card', id: FIXTURES.card },
     allowed: ['learner', 'admin'],
     derivedFrom: '`can_view from parent`',
   },
   {
-    useCase: 'Learn SRS, practice',
+    useCase: 'Rate a card (Learn SRS); in the review queue and practice',
     action: 'can_learn',
     resource: { type: 'card', id: FIXTURES.card },
     allowed: ['learner'],
@@ -175,7 +175,7 @@ export const MATRIX_END = '<!-- authz-matrix:end -->';
 export function matrixMarkdown(rows: readonly MatrixRow[] = MATRIX): string {
   const mark = (row: MatrixRow, who: Who) => (row.allowed.includes(who) ? '✓' : '–');
   const lines = [
-    '| Use case | Action | Resource | Visitor | User | Learner of the set | Admin | Derived from |',
+    '| Use case | Action | Resource | Visitor | User of another set | Learner of the set | Admin | Derived from |',
     '| --- | --- | --- | :-: | :-: | :-: | :-: | --- |',
     ...rows
       .map(row =>

@@ -8,7 +8,7 @@
           <span aria-hidden="true">▶</span><span class="visually-hidden">Play {{ card.front }}</span>
         </button>
         <div class="text">
-          <span class="front" lang="ary-Latn">{{ card.front }}</span>
+          <span class="front" [attr.lang]="languages[card.language].lang">{{ card.front }}</span>
           <span class="back" lang="en">{{ card.back }}</span>
           <span class="range">{{ range(card) }}</span>
         </div>

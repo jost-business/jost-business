@@ -39,7 +39,7 @@
             }
           </div>
           <div class="actions">
-            <a class="mark" [routerLink]="[source.id]">
+            <a class="mark" [routerLink]="[source.language, source.id]">
               @if (source.doneAt) {
                 Cards<span class="visually-hidden"> of {{ source.title }}</span>
               } @else {

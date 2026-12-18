@@ -1,7 +1,7 @@
 import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import type { LearnLabelDto } from '@jost/models';
+import type { LearnLabelDto, LearnLanguage } from '@jost/models';
 import { LabelChipComponent } from '../label-chip/label-chip.component';
 import { type LabelChoice, LabelPickerComponent } from '../label-picker/label-picker.component';
 import { type SourceDetails, SourceDetailsFormComponent } from '../source-details-form/source-details-form.component';
@@ -9,6 +9,8 @@ import { type SourceDetails, SourceDetailsFormComponent } from '../source-detail
 /** A recording as the list shows it; the learn state's LearnSource fits. */
 export interface SourceListItem extends SourceDetails {
   id: string;
+  /** The set it records for: its marking page is under it. */
+  language: LearnLanguage;
   createdAt: Date;
   durationMs: number;
   cardCount: number;

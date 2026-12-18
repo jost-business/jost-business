@@ -209,6 +209,14 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   freigegeben“ in einer Fehlerseite endete. Abhilfe: ein eigenes, schmales
   Antwortschema für das neue Publikum, das der Serializer durchsetzt.
   (2026-12-17)
+- **Den Reviewer nach Zustand fragen lassen, nicht nur nach Rechten.** Claude
+  hatte eine Auswahl des Nutzers (welche Sprache) auf dem Server gespeichert
+  und jede Anfrage danach beantwortet; Tests und Rechteprüfung waren grün.
+  Erst das Review spielte zwei offene Tabs durch: der eine zeigte noch das
+  Alte und bekam schon das Neue. Kontext, der eine Antwort bestimmt, gehört
+  in die Anfrage (Pfad, Parameter); gespeicherte Auswahl ist nur ein
+  Startwert. In Review-Aufträgen ausdrücklich nach „mehrere Tabs / Geräte
+  gleichzeitig" fragen. (2026-12-18)
 
 ## 4. Skills
 

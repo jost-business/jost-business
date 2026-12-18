@@ -1,6 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { concatMap, switchMap, takeUntil } from 'rxjs';
+import { concatMap, filter, merge, of, switchMap, takeUntil } from 'rxjs';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { mapResponse } from '@ngrx/operators';
@@ -9,6 +9,7 @@ import { API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
 import { learnApiEvents, wordsPageEvents, wordsStoreEvents } from './learn-events';
 import { withLabelFilter } from './label-filter';
+import { forChosenLanguage, LanguageStore } from './language.store';
 import { type LearnWord, toCard, toWord } from './learn-models';
 import { playClip } from './play-clip';
 
@@ -60,6 +61,9 @@ export const WordsStore = signalStore(
     // A fresh list each visit: words captured meanwhile are in it
     on(wordsPageEvents.opened, () => ({ status: 'loading' as const, query: '', error: null, labelError: null })),
     on(wordsPageEvents.retried, () => ({ status: 'loading' as const, error: null })),
+    // Another language: the open page shows its words (ADR 0013); a closed one loads when it opens
+    on(learnApiEvents.languageChanged, (_event, state) => (state.status === 'idle' ? {} : { status: 'loading' as const, error: null })),
+    on(wordsPageEvents.closed, () => ({ status: 'idle' as const })),
     on(wordsPageEvents.searched, ({ payload }) => ({ query: payload.query })),
     on(learnApiEvents.wordsLoaded, ({ payload }) => ({ status: 'ready' as const, words: payload.words })),
     on(learnApiEvents.wordsLoadFailed, ({ payload }) => ({ status: 'failed' as const, error: payload.message })),
@@ -75,14 +79,24 @@ export const WordsStore = signalStore(
     })),
   ),
 
-  withEventHandlers((store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL)) => ({
-    load$: events.on(wordsPageEvents.opened, wordsPageEvents.retried).pipe(
+  withEventHandlers((store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL), language = inject(LanguageStore)) => ({
+    load$: merge(
+      events.on(wordsPageEvents.opened, wordsPageEvents.retried),
+      events.on(learnApiEvents.languageChanged).pipe(filter(() => store.status() === 'loading')),
+    ).pipe(
       switchMap(() =>
-        http.get<LearnWordsDto>(`${apiBaseUrl}/learn/words`).pipe(
+        forChosenLanguage(
+          events,
+          language,
+          set => http.get<LearnWordsDto>(`${apiBaseUrl}/learn/sets/${set}/words`),
+          () => of<LearnWordsDto>({ words: [] }),
+        ).pipe(
           mapResponse({
             next: dto => learnApiEvents.wordsLoaded({ words: dto.words.map(word => toWord(word, apiBaseUrl)) }),
             error: error => learnApiEvents.wordsLoadFailed({ message: apiErrorMessage(error) }),
           }),
+          // Closed, the store is idle again and loads afresh when the page opens
+          takeUntil(events.on(wordsPageEvents.closed)),
         ),
       ),
     ),

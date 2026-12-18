@@ -1,7 +1,7 @@
 import { computed, inject } from '@angular/core';
 import { Location } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { distinctUntilChanged, EMPTY, filter, ignoreElements, map, merge, switchMap, takeUntil, tap } from 'rxjs';
+import { distinctUntilChanged, EMPTY, filter, ignoreElements, map, merge, of, switchMap, takeUntil, tap } from 'rxjs';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { mapResponse } from '@ngrx/operators';
@@ -10,6 +10,7 @@ import { API_BASE_URL, LEAVE_APP, loginHref } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
 import { browsePageEvents, browseStoreEvents, learnApiEvents } from './learn-events';
 import { withLabelFilter } from './label-filter';
+import { forChosenLanguage, LanguageStore } from './language.store';
 import { type LearnBrowseCard, toBrowseCard } from './learn-models';
 import { playClip } from './play-clip';
 
@@ -72,6 +73,9 @@ export const BrowseStore = signalStore(
   withReducer(
     on(browsePageEvents.opened, browsePageEvents.labelsFiltered, browseStoreEvents.unknownLabelsDropped, () => ({ status: 'loading' as const, error: null })),
     on(browsePageEvents.reshuffled, browsePageEvents.retried, () => ({ status: 'loading' as const, error: null })),
+    // Another language: the open page shows its cards (ADR 0013); a closed one loads when it opens
+    on(learnApiEvents.languageChanged, (_event, state) => (state.status === 'idle' ? {} : { status: 'loading' as const, error: null })),
+    on(browsePageEvents.closed, () => ({ status: 'idle' as const })),
     on(learnApiEvents.browseLoaded, ({ payload }) => ({ status: 'ready' as const, cards: payload.cards, index: 0, revealed: false })),
     on(learnApiEvents.browseLoadFailed, ({ payload }) => ({ status: 'failed' as const, error: payload.message })),
 
@@ -97,31 +101,41 @@ export const BrowseStore = signalStore(
       apiBaseUrl = inject(API_BASE_URL),
       leaveApp = inject(LEAVE_APP),
       location = inject(Location),
+      language = inject(LanguageStore),
     ) => ({
       // A newer filter or shuffle drops the older answer; the filter has the new labels already
-      load$: events
-        .on(
+      load$: merge(
+        events.on(
           browsePageEvents.opened,
           browsePageEvents.labelsFiltered,
           browsePageEvents.reshuffled,
           browsePageEvents.retried,
           browseStoreEvents.unknownLabelsDropped,
-        )
-        .pipe(
-          switchMap(() =>
-            http
-              .get<LearnBrowseDto>(`${apiBaseUrl}/learn/browse`, { params: store.labelIds().length > 0 ? { labels: store.labelIds().join(',') } : undefined })
-              .pipe(
-                mapResponse({
-                  next: dto => learnApiEvents.browseLoaded({ cards: dto.cards.map(card => toBrowseCard(card, apiBaseUrl)) }),
-                  error: error =>
-                    error instanceof HttpErrorResponse && error.status === HttpStatusCode.Unauthorized
-                      ? learnApiEvents.browseLoginRequired()
-                      : learnApiEvents.browseLoadFailed({ message: apiErrorMessage(error) }),
-                }),
-              ),
+        ),
+        events.on(learnApiEvents.languageChanged).pipe(filter(() => store.status() === 'loading')),
+      ).pipe(
+        switchMap(() =>
+          forChosenLanguage(
+            events,
+            language,
+            set =>
+              http.get<LearnBrowseDto>(`${apiBaseUrl}/learn/sets/${set}/browse`, {
+                params: store.labelIds().length > 0 ? { labels: store.labelIds().join(',') } : undefined,
+              }),
+            () => of<LearnBrowseDto>({ cards: [] }),
+          ).pipe(
+            mapResponse({
+              next: dto => learnApiEvents.browseLoaded({ cards: dto.cards.map(card => toBrowseCard(card, apiBaseUrl)) }),
+              error: error =>
+                error instanceof HttpErrorResponse && error.status === HttpStatusCode.Unauthorized
+                  ? learnApiEvents.browseLoginRequired()
+                  : learnApiEvents.browseLoadFailed({ message: apiErrorMessage(error) }),
+            }),
+            // Closed, the store is idle again and loads afresh when the page opens
+            takeUntil(events.on(browsePageEvents.closed)),
           ),
         ),
+      ),
       // The route needs a login (ADR 0013); a session that ended while the
       // page was open logs in again and comes back here
       loginRequired$: events.on(learnApiEvents.browseLoginRequired).pipe(

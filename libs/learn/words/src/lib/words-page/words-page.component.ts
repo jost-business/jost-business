@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
-import { LabelStore, labelIdsFrom, wordsPageEvents, WordsStore } from '@jost/learn/state';
+import { chosenSet, LabelStore, labelIdsFrom, LanguageStore, wordsPageEvents, WordsStore } from '@jost/learn/state';
 import { LabelFilterComponent, WordListComponent } from '@jost/learn/ui';
 import { AccessStore } from '@jost/shared';
 
@@ -19,12 +19,14 @@ export class WordsPageComponent {
   protected readonly store = inject(WordsStore);
   protected readonly labels = inject(LabelStore);
   protected readonly dispatch = injectDispatch(wordsPageEvents);
+  protected readonly language = inject(LanguageStore);
   /**
    * Whether the words' labels may change: can_edit on a card is the set's
-   * editor (ADR 0013), so one question on the set answers it for every word,
-   * instead of one per card.
+   * editor (ADR 0013), so one question on the chosen set answers it for
+   * every word, instead of one per card. Undefined until it is known.
    */
-  protected readonly editDecision = inject(AccessStore).decision('can_capture', { type: 'set', id: 'darija' });
+  private readonly capture = inject(AccessStore).decision('can_capture', () => chosenSet(this.language.chosen()));
+  protected readonly editDecision = computed(() => (this.language.status() === 'ready' ? this.capture() : undefined));
   protected readonly canEdit = computed(() => this.editDecision() === true);
 
   constructor() {

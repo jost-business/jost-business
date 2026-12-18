@@ -5,12 +5,38 @@
  * Darija is written in Arabizi (ADR 0005).
  */
 export const LEARN_LANGUAGES = {
-  darija: { name: 'Darija' },
-} as const satisfies Record<string, { name: string }>;
+  darija: { name: 'Darija', spelling: 'Arabizi', lang: 'ary-Latn' },
+  german: { name: 'German', spelling: null, lang: 'de' },
+} as const satisfies Record<string, LearnLanguageInfo>;
+
+/** What the app says about a language: its name, and how its words are spelled when that needs saying. */
+export interface LearnLanguageInfo {
+  name: string;
+  spelling: string | null;
+  /** BCP 47, for the lang attribute of its words: screen readers pick the voice by it. */
+  lang: string;
+}
 
 export type LearnLanguage = keyof typeof LEARN_LANGUAGES;
 
+/** In the order the switch shows them; the first one an account may choose is its default. */
 export const LEARN_LANGUAGE_CODES = Object.keys(LEARN_LANGUAGES) as LearnLanguage[];
+
+export function isLearnLanguage(code: string): code is LearnLanguage {
+  return Object.hasOwn(LEARN_LANGUAGES, code);
+}
+
+/**
+ * GET /learn/languages and PUT /learn/language/:language: the sets the
+ * account may choose (catalog order), the one the learn pages show, and the
+ * labels its cards use, for the label filters.
+ */
+export interface LearnLanguagesDto {
+  /** Null while the account is in no set. */
+  chosen: LearnLanguage | null;
+  languages: LearnLanguage[];
+  labelIds: number[];
+}
 
 /**
  * How long a card's clip may be. The API checks the same limits
@@ -28,6 +54,8 @@ export type LearnCardStatus = 'new' | 'learning' | 'review' | 'relearning';
 /** A recording of one reel. Its audio is at /learn/sources/<id>/audio. */
 export interface LearnSourceDto {
   id: string;
+  /** The set its cards go into (ADR 0013). */
+  language: LearnLanguage;
   title: string;
   reelUrl: string | null;
   creator: string | null;
@@ -52,7 +80,7 @@ export interface LearnSourceInput {
 export interface LearnCardDto {
   id: string;
   language: LearnLanguage;
-  /** Darija in Arabizi. */
+  /** The word in its set's language (Darija in Arabizi). */
   front: string;
   /** English meaning. */
   back: string;
@@ -73,7 +101,7 @@ export interface LearnCardDto {
   labelIds: number[];
 }
 
-/** POST /learn/cards: a range of a source and what the card says. */
+/** A card to cut from a recording, as the app hands it on. */
 export interface NewLearnCard {
   sourceId: string;
   startMs: number;
@@ -85,6 +113,9 @@ export interface NewLearnCard {
   /** Its labels; none without. */
   labelIds?: number[];
 }
+
+/** POST /learn/sources/:id/cards: the recording is in the path. */
+export type LearnCardCreate = Omit<NewLearnCard, 'sourceId'>;
 
 /** PATCH /learn/cards/:id. A new range (both ends) cuts the clip again. */
 export interface LearnCardPatch {

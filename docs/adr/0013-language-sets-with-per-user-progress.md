@@ -120,6 +120,34 @@ reads.
   read the session from `AuthStore`: a shared store of the site, not learn
   state, so it is the one exception to ADR 0006's events-only rule. Its
   questions are asked once per account and batched for every app.
+- **One language switch for the whole learn app**, shown only to accounts
+  with more than one set to choose (the admin chooses among all sets). Cards,
+  Learn SRS, Words and Capture show the chosen language, and new recordings
+  go into it. The choice is remembered per account (`users.learn_language`),
+  so the app starts there on every device; without one, or for a set the
+  account left, the first set of the catalog it may choose counts.
+  `PUT /learn/language/:language` stores it, with `can_choose` on that set
+  decided by the PEP; the app dispatches `[Language Switch] Language
+Chosen`, and once the API has saved it the open page loads again (the
+  marking page goes back to the list, its recording being of the other
+  language); pages not open load when they open.
+- **The set is in the path**: lists and capture are
+  `/learn/sets/:language/{browse,words,review-queue,practice,sources,cards}`,
+  declared `authorize('set', 'can_view' | 'can_capture', { param: 'language' })`;
+  a card is cut at `POST /learn/sources/:id/cards`, into the recording's set,
+  with `can_edit` on that recording. The app's marking page names the set
+  too (`/learn/capture/:language/:sourceId`): a recording opens in its own
+  set, whichever language is chosen. The stored choice only says where the
+  app starts, so a request means the same from every tab, and the PEP only
+  knows ids the request names. The first build read the set from the stored
+  choice through a resolver in the PEP; two tabs then disagreed about what
+  they showed, so it went.
+- **Label filters offer the labels the chosen language's cards use**
+  (`labelIds` in `GET /learn/languages`); labelling offers all of them. A
+  filter drops the labels it does not offer, from an address and after a
+  switch, so it never filters by a label it hides.
+- **Each language has its own scene** behind the pages (`data-language` on
+  `body`); a language without a picture shows the plain paper.
 
 ## Consequences
 
@@ -138,9 +166,13 @@ reads.
   on the set once, not `can_edit` per card: the same rule today (both are the
   set's editor), but it has to change with the model if card editing ever
   differs per card.
-- Follow-up: a language switch (`users.learn_language`) for accounts with
-  more than one set, German in the catalog, capture and labels per language,
-  and a scene per language.
+- Bad: every page waits for `GET /learn/languages` before it asks for its
+  cards, one round trip more on the first page; later pages have the
+  language already.
+- Bad: the page addresses (`/learn/`, `/learn/words`) do not name the
+  language; a bookmark opens the language the account last chose.
+- Follow-up: a German scene picture (`apps/learn/src/backgrounds/`) once
+  there is one.
 - Follow-up: the admin app assigns sets to accounts and shows each learner's
   progress from `learn_progress` and `learn_reviews`.
 

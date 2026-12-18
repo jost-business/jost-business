@@ -17,6 +17,20 @@
   --jost-color-focus: var(--jost-color-text);
 }
 
+// Above every page, the same on each, so the pages do not jump when switching
+.language {
+  margin-bottom: var(--jost-space-4);
+}
+
+.language-error {
+  margin: 0 0 var(--jost-space-4);
+  padding: var(--jost-space-2) var(--jost-space-3);
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-danger-soft);
+  color: var(--jost-color-text);
+  text-align: center;
+}
+
 // About as high as the notice when it wraps on a narrow phone
 .content.under-notice {
   padding-bottom: calc(9rem + env(safe-area-inset-bottom));

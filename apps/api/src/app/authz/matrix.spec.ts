@@ -17,7 +17,7 @@ describe('permission matrix (ADR 0012)', () => {
   beforeAll(async () => {
     test = await createTestApp();
     for (const [who, options] of [
-      ['user', {}],
+      ['user', { sets: ['german'] }],
       ['learner', { sets: ['darija'] }],
       ['admin', { admin: true }],
     ] as const) {
@@ -89,13 +89,14 @@ describe('permission matrix (ADR 0012)', () => {
     expect(test.app.authorizedRoutes.length).toBeGreaterThan(20);
     for (const route of test.app.authorizedRoutes) {
       await seedLearn();
-      const resource = { type: route.authorize.type, id: resourceId(route) };
       const url = urlOf(route);
+      const resource = { type: route.authorize.type, id: resourceId(route) };
       for (const who of EVERYONE) {
         const allowed = (await Promise.all(actionsOf(route).map(action => decision(who, action, resource)))).some(Boolean);
         const headers = cookies[who] ? { cookie: cookies[who] } : {};
         const response = await test.app.inject({ method: route.method as 'GET', url, headers });
-        const expected = who === 'visitor' ? 401 : allowed ? 'passes' : (await decision(who, 'can_view', resource)) ? 403 : 404;
+        const visible = await decision(who, 'can_view', resource);
+        const expected = who === 'visitor' ? 401 : allowed ? 'passes' : visible ? 403 : 404;
         const where = `${route.method} ${route.url}`;
         expect({ where, who, outcome: outcomeOf(response) }).toEqual({ where, who, outcome: expected });
         // Fastify adds a HEAD route for every GET: it must answer the same
@@ -185,6 +186,7 @@ function resourceId(route: AuthorizedRoute): string {
   if (type === 'trip') return FIXTURES.trip;
   if (type === 'card') return FIXTURES.card;
   if (type === 'source') return FIXTURES.source;
+  if (type === 'set') return 'darija';
   return randomUUID();
 }
 

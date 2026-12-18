@@ -3,6 +3,17 @@
 
 <!-- Room at the bottom while the notice lies over it -->
 <main class="content" [class.under-notice]="update.notice()">
+  @if (language.showsSwitch()) {
+  <jost-language-switch
+    class="language"
+    [languages]="language.languages()"
+    [chosen]="language.chosen()"
+    [saving]="language.saving()"
+    (languageChosen)="dispatchLanguage.languageChosen({ language: $event })"
+  />
+  @if (language.error(); as error) {
+  <p class="language-error" role="alert">The language was not changed: {{ error }}</p>
+  } }
   <router-outlet />
 </main>
 

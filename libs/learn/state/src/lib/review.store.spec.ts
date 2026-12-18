@@ -6,7 +6,7 @@ import { Dispatcher } from '@ngrx/signals/events';
 import type { LearnCardDto } from '@jost/models';
 import { capturePageEvents, reviewPageEvents } from './learn-events';
 import { ReviewStore } from './review.store';
-import { at, DAY, MINUTE, queueCardDto } from './test-data';
+import { at, DAY, languagesKnown, MINUTE, queueCardDto } from './test-data';
 
 // The server reviewed at at(0); due is relative to that
 const reviewed = (id: string, dueIn: number, overrides: Partial<LearnCardDto> = {}) =>
@@ -22,6 +22,7 @@ describe('ReviewStore', () => {
     store = TestBed.inject(ReviewStore);
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
+    languagesKnown(dispatcher);
     // The labels are there already, as after the capture page
     dispatcher.dispatch(capturePageEvents.opened());
     http.expectOne('/api/learn/labels').flush([2, 3, 4, 5, 7].map(id => ({ id, name: `Label ${id}`, color: 'mint' })));
@@ -37,7 +38,7 @@ describe('ReviewStore', () => {
 
   function openWith(...ids: string[]) {
     dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
-    http.expectOne('/api/learn/review-queue').flush({ cards: ids.map(id => queueCardDto(id)) });
+    http.expectOne('/api/learn/sets/darija/review-queue').flush({ cards: ids.map(id => queueCardDto(id)) });
   }
 
   function rate(rating: 1 | 2 | 3 | 4) {
@@ -50,7 +51,7 @@ describe('ReviewStore', () => {
     dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
     expect(store.status()).toBe('loading');
 
-    http.expectOne('/api/learn/review-queue').flush({ cards: [queueCardDto('a'), queueCardDto('b')] });
+    http.expectOne('/api/learn/sets/darija/review-queue').flush({ cards: [queueCardDto('a'), queueCardDto('b')] });
 
     expect(store.status()).toBe('ready');
     expect(current().id).toBe('a');
@@ -61,7 +62,7 @@ describe('ReviewStore', () => {
 
   it('says why the queue could not be loaded', () => {
     dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
-    http.expectOne('/api/learn/review-queue').flush({ message: 'Login required' }, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/learn/sets/darija/review-queue').flush({ message: 'Login required' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(store.status()).toBe('failed');
     expect(store.error()).toBe('Login required');
@@ -147,7 +148,7 @@ describe('ReviewStore', () => {
 
     // The server answers the reload before the rating is saved, with a's old state
     dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
-    http.expectOne('/api/learn/review-queue').flush({ cards: [queueCardDto('a'), queueCardDto('b')] });
+    http.expectOne('/api/learn/sets/darija/review-queue').flush({ cards: [queueCardDto('a'), queueCardDto('b')] });
     expect(store.queue().map(card => card.id)).toEqual(['b']);
 
     request.flush(reviewed('a', 4 * DAY));
@@ -158,7 +159,7 @@ describe('ReviewStore', () => {
     it('loads only the cards of the labels from the address', () => {
       dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [2, 5] }));
 
-      const request = http.expectOne(req => req.url === '/api/learn/review-queue');
+      const request = http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue');
       expect(request.request.params.get('labels')).toBe('2,5');
       request.flush({ cards: [queueCardDto('a')] });
       expect(store.labelIds()).toEqual([2, 5]);
@@ -169,7 +170,7 @@ describe('ReviewStore', () => {
       dispatcher.dispatch(reviewPageEvents.labelsFiltered({ labelIds: [3] }));
       dispatcher.dispatch(reviewPageEvents.labelsFiltered({ labelIds: [3, 4] }));
 
-      const [older, newer] = http.match(req => req.url === '/api/learn/review-queue');
+      const [older, newer] = http.match(req => req.url === '/api/learn/sets/darija/review-queue');
       expect(older.cancelled).toBe(true);
       expect(newer.request.params.get('labels')).toBe('3,4');
       newer.flush({ cards: [queueCardDto('b')] });
@@ -179,7 +180,7 @@ describe('ReviewStore', () => {
       await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?labels=3,4'));
 
       dispatcher.dispatch(reviewPageEvents.labelsFiltered({ labelIds: [] }));
-      const all = http.expectOne('/api/learn/review-queue');
+      const all = http.expectOne('/api/learn/sets/darija/review-queue');
       expect(all.request.params.has('labels')).toBe(false);
       all.flush({ cards: [] });
       await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
@@ -191,7 +192,7 @@ describe('ReviewStore', () => {
       openWith('a', 'b');
       const request = rate(1);
       dispatcher.dispatch(reviewPageEvents.labelsFiltered({ labelIds: [3] }));
-      http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [queueCardDto('c')] });
+      http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue').flush({ cards: [queueCardDto('c')] });
 
       // "Again" would bring it back at the end of the round it came from
       request.flush(reviewed('a', MINUTE));
@@ -205,7 +206,7 @@ describe('ReviewStore', () => {
       openWith('a');
       const request = rate(3);
       dispatcher.dispatch(reviewPageEvents.labelsFiltered({ labelIds: [3] }));
-      http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [queueCardDto('c')] });
+      http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue').flush({ cards: [queueCardDto('c')] });
 
       request.flush({ message: 'Offline' }, { status: 503, statusText: 'Service Unavailable' });
 
@@ -218,7 +219,7 @@ describe('ReviewStore', () => {
     it('drops labels that do not exist from the filter, and loads again', async () => {
       dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [3, 99] }));
 
-      const [first, second] = http.match(req => req.url === '/api/learn/review-queue');
+      const [first, second] = http.match(req => req.url === '/api/learn/sets/darija/review-queue');
       expect(first.cancelled).toBe(true);
       expect(second.request.params.get('labels')).toBe('3');
       second.flush({ cards: [] });
@@ -231,16 +232,16 @@ describe('ReviewStore', () => {
     function practiseWith(...ids: string[]) {
       dispatcher.dispatch(reviewPageEvents.practiceStarted());
       expect(store.status()).toBe('loading');
-      http.expectOne(req => req.url === '/api/learn/practice').flush({ cards: ids.map(id => queueCardDto(id)) });
+      http.expectOne(req => req.url === '/api/learn/sets/darija/practice').flush({ cards: ids.map(id => queueCardDto(id)) });
     }
 
     it('loads a round of the filtered cards, due or not', () => {
       dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [7] }));
-      http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [] });
+      http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue').flush({ cards: [] });
       expect(store.isDone()).toBe(true);
 
       dispatcher.dispatch(reviewPageEvents.practiceStarted());
-      const request = http.expectOne(req => req.url === '/api/learn/practice');
+      const request = http.expectOne(req => req.url === '/api/learn/sets/darija/practice');
       expect(request.request.params.get('labels')).toBe('7');
       request.flush({ cards: [queueCardDto('a'), queueCardDto('b')] });
 
@@ -264,12 +265,12 @@ describe('ReviewStore', () => {
 
     it('goes back to the due cards of the same labels', () => {
       dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [4] }));
-      http.expectOne(req => req.url === '/api/learn/review-queue').flush({ cards: [] });
+      http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue').flush({ cards: [] });
       practiseWith('a');
 
       dispatcher.dispatch(reviewPageEvents.practiceEnded());
 
-      const request = http.expectOne(req => req.url === '/api/learn/review-queue');
+      const request = http.expectOne(req => req.url === '/api/learn/sets/darija/review-queue');
       expect(request.request.params.get('labels')).toBe('4');
       request.flush({ cards: [queueCardDto('b')] });
       expect(store.mode()).toBe('review');
@@ -280,7 +281,7 @@ describe('ReviewStore', () => {
       practiseWith('a');
       dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
 
-      http.expectOne('/api/learn/review-queue').flush({ cards: [queueCardDto('b')] });
+      http.expectOne('/api/learn/sets/darija/review-queue').flush({ cards: [queueCardDto('b')] });
       expect(store.mode()).toBe('review');
     });
   });

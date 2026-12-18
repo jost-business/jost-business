@@ -4,10 +4,15 @@
     <div class="pair">
       @let front = card.front();
       <div class="field">
-        <label [for]="idPrefix() + '-front'">Darija <span class="optional">(Arabizi)</span></label>
+        <label [for]="idPrefix() + '-front'"
+          >{{ languageInfo().name }}
+          @if (languageInfo().spelling; as spelling) {
+            <span class="optional">({{ spelling }})</span>
+          }
+        </label>
         <input
           [id]="idPrefix() + '-front'"
-          lang="ary-Latn"
+          [attr.lang]="language() ? languageInfo().lang : null"
           autocapitalize="off"
           spellcheck="false"
           [formField]="card.front"

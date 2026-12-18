@@ -13,3 +13,4 @@ export * from './lib/label-manager/label-manager.component';
 export * from './lib/label-picker/label-picker.component';
 export * from './lib/word-list/word-list.component';
 export * from './lib/swipe-card/swipe-card.component';
+export * from './lib/language-switch/language-switch.component';

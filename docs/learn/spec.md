@@ -102,8 +102,14 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      Learn SRS, practice and Words of their sets, without Capture or the
      Labels buttons; the admin edits every set and learns only the sets they
      are a member of. Every page needs a login again: visitors see Learn in
-     the header and are sent to `/login`. Next: step 3, the language switch
-     and German.
+     the header and are sent to `/login`. Step 3 is built (migration
+     `015`): German is in the catalog; a switch at the top of every page
+     (only with more than one set) chooses the language Cards, Learn SRS,
+     Words and Capture show (the API names the set in the path,
+     `/learn/sets/:language/...`; the account remembers where to start); label filters offer the
+     labels that language uses; the scene follows the language (German:
+     plain paper until there is a picture). Next: step 4, deactivating
+     accounts and the last login.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:
@@ -119,7 +125,8 @@ Notes from building step 1:
   FormData.
 - The API side of deployment moved from step 3 into step 1, so the routes
   work when deployed: ffmpeg in the API image, volume `learn_data`, nginx
-  `location = /api/learn/sources` with a 180 s timeout, backup note in
+  location for uploads with a 180 s timeout (now
+  `~ ^/api/learn/sets/[a-z]+/sources$`), backup note in
   `DEPLOYMENT.md`. Step 3 still adds the `learn` app container and
   `/learn/`.
 - Angular 22's `HttpClient` uses fetch by default, which cannot report

@@ -2,6 +2,7 @@ import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, i
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
+import type { LearnLanguage } from '@jost/models';
 import { LabelStore, type LearnCard, LearnLibraryStore, MarkingStore, markingPageEvents } from '@jost/learn/state';
 import { CardFormComponent, CardListComponent, type CardText, WaveformComponent } from '@jost/learn/ui';
 
@@ -21,7 +22,8 @@ const NO_TEXT: CardText = { front: '', back: '', usage: null, example: null, lab
   styleUrl: './marking-page.component.scss',
 })
 export class MarkingPageComponent {
-  /** From the route, capture/:sourceId. */
+  /** From the route, capture/:language/:sourceId: the recording and its set (ADR 0013). */
+  readonly language = input.required<LearnLanguage>();
   readonly sourceId = input.required<string>();
 
   protected readonly library = inject(LearnLibraryStore);
@@ -55,8 +57,8 @@ export class MarkingPageComponent {
 
   constructor() {
     effect(() => {
-      const sourceId = this.sourceId();
-      untracked(() => this.dispatch.opened({ sourceId }));
+      const opened = { sourceId: this.sourceId(), language: this.language() };
+      untracked(() => this.dispatch.opened(opened));
     });
     // Leaving the page ends what it plays
     inject(DestroyRef).onDestroy(() => this.dispatch.closed());

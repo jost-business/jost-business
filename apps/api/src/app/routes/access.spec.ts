@@ -99,7 +99,7 @@ describe('access routes (AuthZEN, ADR 0012)', () => {
   it('answers 403 for a visible object and 404 for a hidden one', async () => {
     const editTrip = await test.app.inject({ method: 'PUT', url: '/trips/access-trip', headers: { cookie: user.cookie }, payload: {} });
     expect(editTrip.statusCode).toBe(403);
-    const capture = await test.app.inject({ method: 'GET', url: '/learn/sources', headers: { cookie: user.cookie } });
+    const capture = await test.app.inject({ method: 'GET', url: '/learn/sets/darija/sources', headers: { cookie: user.cookie } });
     expect(capture.statusCode).toBe(404);
   });
 });

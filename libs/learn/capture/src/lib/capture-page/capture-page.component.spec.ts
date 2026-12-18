@@ -5,9 +5,11 @@ import { provideRouter } from '@angular/router';
 import type { LearnCardDto, LearnLabelDto, LearnSourceDto } from '@jost/models';
 import { page, userEvent } from 'vitest/browser';
 import { CapturePageComponent } from './capture-page.component';
+import { answerLanguages, darijaOnly } from '@jost/learn/state/testing';
 
 const SOURCE: LearnSourceDto = {
   id: 's1',
+  language: 'darija',
   title: 'Excuse me',
   reelUrl: 'https://www.instagram.com/reel/abc',
   creator: 'darija.daily',
@@ -64,8 +66,9 @@ describe('CapturePageComponent', () => {
   async function open(sources: LearnSourceDto[] = [SOURCE], labels = LABELS, cards = CARDS): Promise<void> {
     TestBed.createComponent(CapturePageComponent).detectChanges();
     http.expectOne('/api/learn/labels').flush(labels);
-    http.expectOne('/api/learn/sources').flush(sources);
-    http.expectOne('/api/learn/cards').flush(cards.filter(card => sources.some(source => source.id === card.sourceId)));
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    http.expectOne('/api/learn/sets/darija/sources').flush(sources);
+    http.expectOne('/api/learn/sets/darija/cards').flush(cards.filter(card => sources.some(source => source.id === card.sourceId)));
     await expect.element(page.getByRole('heading', { name: 'Recordings' })).toBeVisible();
   }
 
@@ -87,7 +90,7 @@ describe('CapturePageComponent', () => {
     await userEvent.fill(page.getByRole('textbox', { name: 'Creator (optional)' }), 'darija.daily');
     await userEvent.click(page.getByRole('button', { name: 'Upload' }));
 
-    const upload = http.expectOne('/api/learn/sources');
+    const upload = http.expectOne('/api/learn/sets/darija/sources');
     const body = upload.request.body as FormData;
     expect(body.get('title')).toBe('Excuse me');
     expect(body.get('creator')).toBe('darija.daily');
@@ -109,7 +112,7 @@ describe('CapturePageComponent', () => {
     await userEvent.upload(page.getByLabelText('Choose a file'), new File(['x'], 'reel.mp4', { type: 'video/mp4' }));
     await userEvent.click(page.getByRole('button', { name: 'Upload' }));
 
-    http.expectOne('/api/learn/sources').flush({ message: 'No audio found in this file' }, { status: 415, statusText: 'Unsupported Media Type' });
+    http.expectOne('/api/learn/sets/darija/sources').flush({ message: 'No audio found in this file' }, { status: 415, statusText: 'Unsupported Media Type' });
 
     await expect.element(page.getByRole('alert')).toHaveTextContent('No audio found in this file');
     await expect.element(page.getByText('Ready to upload: reel.mp4')).toBeVisible();
@@ -172,7 +175,7 @@ describe('CapturePageComponent', () => {
     await userEvent.upload(page.getByLabelText('Choose a file'), new File(['x'], 'reel.mp4', { type: 'video/mp4' }));
     await userEvent.click(page.getByRole('button', { name: 'Upload' }));
 
-    http.expectOne('/api/learn/sources').flush({ message: 'No audio found in this file' }, { status: 415, statusText: 'Unsupported Media Type' });
+    http.expectOne('/api/learn/sets/darija/sources').flush({ message: 'No audio found in this file' }, { status: 415, statusText: 'Unsupported Media Type' });
 
     const panel = page.getByRole('region', { name: 'New recording' });
     await expect.element(panel.getByRole('alert')).toHaveTextContent('No audio found in this file');
@@ -221,6 +224,7 @@ describe('CapturePageComponent', () => {
       await userEvent.fill(page.getByRole('textbox', { name: 'Name' }), 'Animals');
       await userEvent.click(page.getByRole('button', { name: 'Add label' }));
       http.expectOne('/api/learn/labels').flush({ id: 11, name: 'Animals', color: 'mint' });
+      answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
 
       await expect.element(page.getByRole('button', { name: 'Edit Animals' })).toBeVisible();
       await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveValue('');
@@ -233,6 +237,7 @@ describe('CapturePageComponent', () => {
       await userEvent.fill(page.getByRole('textbox', { name: 'Name' }), 'food & drink');
       await userEvent.click(page.getByRole('button', { name: 'Add label' }));
       http.expectOne('/api/learn/labels').flush({ message: 'There is a label with this name already' }, { status: 409, statusText: 'Conflict' });
+      answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
 
       await expect.element(page.getByRole('alert')).toHaveTextContent('There is a label with this name already');
       await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveValue('food & drink');

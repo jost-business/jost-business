@@ -19,7 +19,7 @@ test.describe('looking through the words', () => {
     await expect(page.getByRole('listitem')).toHaveCount(1);
 
     await page.getByRole('link', { name: 'In the kitchen' }).click();
-    await expect(page).toHaveURL(/\/capture\/kitchen$/);
+    await expect(page).toHaveURL(/\/capture\/darija\/kitchen$/);
   });
 
   test('labels one word of a recording, and then the cards of that label are only it', async ({ page, learnApi }) => {

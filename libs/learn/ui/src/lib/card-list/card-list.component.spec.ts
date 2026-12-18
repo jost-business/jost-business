@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { page, userEvent } from 'vitest/browser';
 import { type CardListItem, CardListComponent } from './card-list.component';
 
-const CARD: CardListItem = { id: 'a', front: 'bzzaf', back: 'a lot', startMs: 1300, endMs: 2050, clipUrl: '/api/learn/clips/a-1.m4a' };
+const CARD: CardListItem = { id: 'a', language: 'darija', front: 'bzzaf', back: 'a lot', startMs: 1300, endMs: 2050, clipUrl: '/api/learn/clips/a-1.m4a' };
 
 describe('CardListComponent', () => {
   function render(cards: CardListItem[], editingId: string | null = null) {

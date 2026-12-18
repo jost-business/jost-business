@@ -1,8 +1,8 @@
-import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, untracked, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, untracked, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { interval, map, of, startWith, switchMap } from 'rxjs';
 import { injectDispatch } from '@ngrx/signals/events';
-import { capturePageEvents, LabelStore, LearnLibraryStore, NewSourceStore } from '@jost/learn/state';
+import { capturePageEvents, LabelStore, LanguageStore, LearnLibraryStore, NewSourceStore } from '@jost/learn/state';
 import { LabelFilterComponent, LabelManagerComponent, type SourceDetails, SourceDetailsFormComponent, SourceListComponent } from '@jost/learn/ui';
 
 /**
@@ -21,6 +21,8 @@ export class CapturePageComponent {
   protected readonly library = inject(LearnLibraryStore);
   protected readonly newSource = inject(NewSourceStore);
   protected readonly labels = inject(LabelStore);
+  /** The recordings are those of the chosen language (ADR 0013), and so are the labels to filter them by. */
+  protected readonly language = inject(LanguageStore);
   protected readonly dispatch = injectDispatch(capturePageEvents);
 
   /** What the form starts with: the file name without its extension. */
@@ -55,6 +57,7 @@ export class CapturePageComponent {
 
   constructor() {
     this.dispatch.opened();
+    inject(DestroyRef).onDestroy(() => this.dispatch.closed());
 
     // What the user acted on goes away when the state moves on: the keyboard
     // follows to what takes its place, instead of falling back to the page top

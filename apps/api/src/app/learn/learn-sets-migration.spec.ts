@@ -88,7 +88,7 @@ describe('migration 014: learn sets with per-user progress', () => {
   afterAll(() => test?.close());
 
   it('keeps what the owner learned, due dates unchanged, and makes them a learner of Darija', async () => {
-    const words = (await test.app.inject({ url: '/learn/words', headers: { cookie } })).json<LearnWordsDto>().words;
+    const words = (await test.app.inject({ url: '/learn/sets/darija/words', headers: { cookie } })).json<LearnWordsDto>().words;
 
     expect(
       words
@@ -107,7 +107,7 @@ describe('migration 014: learn sets with per-user progress', () => {
       },
     ]);
     // Not due until 2030: only the new card is in the queue
-    const queue = (await test.app.inject({ url: '/learn/review-queue', headers: { cookie } })).json<LearnReviewQueueDto>();
+    const queue = (await test.app.inject({ url: '/learn/sets/darija/review-queue', headers: { cookie } })).json<LearnReviewQueueDto>();
     expect(queue.cards.map(card => card.id).sort()).toEqual([fresh, secondCard].sort());
     expect(await test.app.sql`SELECT user_id FROM learn_set_members WHERE language = 'darija' ORDER BY user_id`).toEqual(
       [owner, second, recorder].sort().map(user_id => ({ user_id })),
@@ -121,7 +121,7 @@ describe('migration 014: learn sets with per-user progress', () => {
       { user_id: second, card_id: secondCard, due: new Date('2031-01-01T00:00:00Z') },
     ]);
     // The owner has not learned the second account's card: it is new and in their queue
-    const words = (await test.app.inject({ url: '/learn/words', headers: { cookie } })).json<LearnWordsDto>().words;
+    const words = (await test.app.inject({ url: '/learn/sets/darija/words', headers: { cookie } })).json<LearnWordsDto>().words;
     expect(words.find(word => word.id === secondCard)).toMatchObject({ status: 'new', reps: 0 });
   });
 
@@ -133,7 +133,7 @@ describe('migration 014: learn sets with per-user progress', () => {
   });
 
   it('moves the recording into Darija and keeps it editable', async () => {
-    const sources = (await test.app.inject({ url: '/learn/sources', headers: { cookie } })).json<LearnSourceDto[]>();
+    const sources = (await test.app.inject({ url: '/learn/sets/darija/sources', headers: { cookie } })).json<LearnSourceDto[]>();
     expect(sources.find(known => known.id === source)?.cardCount).toBe(2);
     expect(sources).toHaveLength(2);
   });

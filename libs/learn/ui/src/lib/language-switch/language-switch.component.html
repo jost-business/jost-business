@@ -1,0 +1,7 @@
+<div class="switch" role="group" aria-label="Language" [attr.aria-busy]="saving()">
+  @for (language of languages(); track language) {
+    <button type="button" [attr.aria-pressed]="language === chosen()" [attr.aria-disabled]="saving()" (click)="choose(language)">
+      {{ names[language].name }}
+    </button>
+  }
+</div>

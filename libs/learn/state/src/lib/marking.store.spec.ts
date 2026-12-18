@@ -6,7 +6,7 @@ import { userEvent } from 'vitest/browser';
 import { learnApiEvents, markingPageEvents } from './learn-events';
 import { toCard, toSource } from './learn-models';
 import { DEFAULT_RANGE_MS, fitRange, MarkingStore } from './marking.store';
-import { cardDto, sourceDto, wavFile } from './test-data';
+import { cardDto, languagesKnown, noLabels, sourceDto, wavFile } from './test-data';
 
 describe('MarkingStore', () => {
   let store: InstanceType<typeof MarkingStore>;
@@ -18,6 +18,8 @@ describe('MarkingStore', () => {
     store = TestBed.inject(MarkingStore);
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
+    languagesKnown(dispatcher);
+    noLabels(dispatcher);
   });
 
   afterEach(() => {
@@ -27,19 +29,19 @@ describe('MarkingStore', () => {
 
   /** The library the page loads along, with the length the server measured. */
   function answerLibrary(durationMs = 4000, sourceId = 'source-1') {
-    http.expectOne('/api/learn/sources').flush([sourceDto(sourceId, { durationMs })]);
-    http.expectOne('/api/learn/cards').flush([]);
+    http.expectOne('/api/learn/sets/darija/sources').flush([sourceDto(sourceId, { durationMs })]);
+    http.expectOne('/api/learn/sets/darija/cards').flush([]);
   }
 
   async function open(seconds = 4, sourceId = 'source-1') {
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId }));
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId, language: 'darija' }));
     answerLibrary(seconds * 1000, sourceId);
     http.expectOne(`/api/learn/sources/${sourceId}/audio`).flush(wavFile(seconds, seconds / 2));
     await expect.poll(() => store.status()).toBe('ready');
   }
 
   it('loads and decodes the recording, with a first range of about a word', async () => {
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
     expect(store.status()).toBe('loading');
     const request = http.expectOne('/api/learn/sources/source-1/audio');
     expect(request.request.responseType).toBe('arraybuffer');
@@ -58,19 +60,19 @@ describe('MarkingStore', () => {
 
   it('keeps the sound when the same recording opens again, and loads another one', async () => {
     await open();
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
     http.expectNone('/api/learn/sources/source-1/audio');
     expect(store.status()).toBe('ready');
 
     // Not in the library loaded before: the decoded length is all there is
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-2' }));
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-2', language: 'darija' }));
     expect(store.audio()).toBeNull();
     http.expectOne('/api/learn/sources/source-2/audio').flush(wavFile(1));
     await expect.poll(() => store.durationMs()).toBe(1000);
   });
 
   it('lets a range go no further than the length the server measured', async () => {
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
     http.expectOne('/api/learn/sources/source-1/audio').flush(wavFile(4));
     // The decoder counts 4000 ms, ffprobe 3960 ms: the server checks against its own
     answerLibrary(3960);
@@ -82,9 +84,9 @@ describe('MarkingStore', () => {
   });
 
   it('knows a done recording by its sound being gone', async () => {
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
-    http.expectOne('/api/learn/sources').flush([sourceDto('source-1', { doneAt: '2026-12-13T09:00:00.000Z' })]);
-    http.expectOne('/api/learn/cards').flush([]);
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
+    http.expectOne('/api/learn/sets/darija/sources').flush([sourceDto('source-1', { doneAt: '2026-12-13T09:00:00.000Z' })]);
+    http.expectOne('/api/learn/sets/darija/cards').flush([]);
     http.expectOne('/api/learn/sources/source-1/audio').flush(null, { status: 410, statusText: 'Gone' });
     expect(store.status()).toBe('done');
   });
@@ -105,9 +107,9 @@ describe('MarkingStore', () => {
   });
 
   it('keeps the range of a card chosen in a done recording as it was cut', async () => {
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
-    http.expectOne('/api/learn/sources').flush([sourceDto('source-1', { doneAt: '2026-12-13T09:00:00.000Z' })]);
-    http.expectOne('/api/learn/cards').flush([]);
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
+    http.expectOne('/api/learn/sets/darija/sources').flush([sourceDto('source-1', { doneAt: '2026-12-13T09:00:00.000Z' })]);
+    http.expectOne('/api/learn/sets/darija/cards').flush([]);
     http.expectOne('/api/learn/sources/source-1/audio').flush(null, { status: 410, statusText: 'Gone' });
 
     dispatcher.dispatch(markingPageEvents.cardChosen({ id: 'a', range: { startMs: 2000, endMs: 2600 } }));
@@ -122,14 +124,14 @@ describe('MarkingStore', () => {
   });
 
   it('says why the sound could not be loaded or read', async () => {
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1' }));
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-1', language: 'darija' }));
     answerLibrary();
     const notFound = new TextEncoder().encode(JSON.stringify({ message: 'Recording not found' })).buffer;
     http.expectOne('/api/learn/sources/source-1/audio').flush(notFound, { status: 404, statusText: 'Not Found' });
     expect(store.status()).toBe('failed');
     expect(store.error()).toBe('Recording not found');
 
-    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-2' }));
+    dispatcher.dispatch(markingPageEvents.opened({ sourceId: 'source-2', language: 'darija' }));
     http.expectOne('/api/learn/sources/source-2/audio').flush(new TextEncoder().encode('not audio').buffer);
     await expect.poll(() => store.status()).toBe('failed');
     expect(store.error()).toBe('The sound could not be read.');
