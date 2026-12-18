@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Dispatcher } from '@ngrx/signals/events';
 import { userEvent } from 'vitest/browser';
 import { NEVER } from 'rxjs';
-import { capturePageEvents, learnApiEvents, tabRecorderEvents } from './learn-events';
+import { capturePageEvents, learnApiEvents, microphoneEvents, sourceRecorderEvents } from './learn-events';
 import { recordTab } from './tab-recorder';
 import { NewSourceStore } from './new-source.store';
 import { sourceDto } from './test-data';
@@ -69,7 +69,7 @@ describe('NewSourceStore', () => {
     expect(tab.stream.getVideoTracks()[0].readyState).toBe('ended');
 
     await new Promise(resolve => setTimeout(resolve, 300));
-    dispatcher.dispatch(capturePageEvents.tabRecordingStopped());
+    dispatcher.dispatch(capturePageEvents.recordingStopped());
 
     await vi.waitFor(() =>
       expect({ draft: !!store.draft(), error: store.error(), recorder: store.recorder() }).toEqual({ draft: true, error: null, recorder: 'idle' }),
@@ -125,8 +125,79 @@ describe('NewSourceStore', () => {
 
     await vi.waitFor(() => expect(store.recorder()).toBe('recording'));
     expect(picker).toHaveBeenCalledTimes(1);
-    dispatcher.dispatch(capturePageEvents.tabRecordingStopped());
+    dispatcher.dispatch(capturePageEvents.recordingStopped());
     await vi.waitFor(() => expect(store.recorder()).toBe('idle'));
+  });
+
+  /** What getUserMedia hands back: the tab's tone without its picture, as a voice would come. */
+  async function microphone(): Promise<{ stream: MediaStream; stopped: () => boolean }> {
+    const tab = await sharedTab();
+    const audio = tab.stream.getAudioTracks();
+    return { stream: new MediaStream(audio), stopped: () => audio.every(track => track.readyState === 'ended') };
+  }
+
+  it('records the microphone until it is stopped, and keeps it as a draft named after the way', async () => {
+    const mic = await microphone();
+    const asked = vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(mic.stream);
+
+    dispatcher.dispatch(capturePageEvents.microphoneRecordingStarted());
+    expect({ recorder: store.recorder(), way: store.way() }).toEqual({ recorder: 'asking', way: 'microphone' });
+    expect(asked).toHaveBeenCalledWith({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    await vi.waitFor(() => expect(store.recorder()).toBe('recording'));
+
+    await new Promise(resolve => setTimeout(resolve, 300));
+    dispatcher.dispatch(capturePageEvents.recordingStopped());
+
+    await vi.waitFor(() => expect(store.draft()).not.toBeNull());
+    expect({ recorder: store.recorder(), way: store.way(), error: store.error() }).toEqual({ recorder: 'idle', way: null, error: null });
+    expect(store.draft()?.file.size).toBeGreaterThan(0);
+    expect(store.draft()?.fileName).toMatch(/^voice-recording-\d{4}-\d{2}-\d{2}-\d{4}\.(webm|m4a)$/);
+    expect(mic.stopped()).toBe(true);
+  });
+
+  it('stops the microphone when the page is left, and keeps what was recorded', async () => {
+    const mic = await microphone();
+    vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(mic.stream);
+
+    dispatcher.dispatch(capturePageEvents.microphoneRecordingStarted());
+    await vi.waitFor(() => expect(store.recorder()).toBe('recording'));
+    await new Promise(resolve => setTimeout(resolve, 300));
+    dispatcher.dispatch(capturePageEvents.closed());
+
+    await vi.waitFor(() => expect(store.draft()).not.toBeNull());
+    expect(store.recorder()).toBe('idle');
+    expect(mic.stopped()).toBe(true);
+  });
+
+  it('says what to do when the microphone may not be used', async () => {
+    vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+
+    dispatcher.dispatch(capturePageEvents.microphoneRecordingStarted());
+
+    await vi.waitFor(() => expect(store.error()).toBe('The microphone may not be used. Allow it for this site in the browser, then try again.'));
+    // The way stays, for the page to return to its button
+    expect({ recorder: store.recorder(), way: store.way() }).toEqual({ recorder: 'idle', way: 'microphone' });
+  });
+
+  it('records one way at a time: a tab started while the microphone records is ignored', async () => {
+    vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue((await microphone()).stream);
+    const picker = vi.spyOn(navigator.mediaDevices, 'getDisplayMedia');
+
+    dispatcher.dispatch(capturePageEvents.microphoneRecordingStarted());
+    await vi.waitFor(() => expect(store.recorder()).toBe('recording'));
+    dispatcher.dispatch(capturePageEvents.tabRecordingStarted());
+
+    expect(picker).not.toHaveBeenCalled();
+    expect(store.way()).toBe('microphone');
+    dispatcher.dispatch(capturePageEvents.recordingStopped());
+    await vi.waitFor(() => expect(store.recorder()).toBe('idle'));
+  });
+
+  it('leaves a word recorded for a wish alone', () => {
+    dispatcher.dispatch(microphoneEvents.started({ startedAt: new Date() }));
+    dispatcher.dispatch(microphoneEvents.finished({ file: new Blob(['word']) }));
+
+    expect({ recorder: store.recorder(), draft: store.draft() }).toEqual({ recorder: 'idle', draft: null });
   });
 
   it('takes a chosen file as the draft, and drops it once uploaded or discarded', () => {
@@ -170,11 +241,11 @@ describe('recordTab', () => {
     const seen: string[] = [];
 
     const subscription = recordTab(NEVER).subscribe(event => seen.push(event.type));
-    await vi.waitFor(() => expect(seen).toEqual([tabRecorderEvents.started.type]));
+    await vi.waitFor(() => expect(seen).toEqual([sourceRecorderEvents.started.type]));
     subscription.unsubscribe();
     await new Promise(resolve => setTimeout(resolve, 100));
 
-    expect(seen).toEqual([tabRecorderEvents.started.type]);
+    expect(seen).toEqual([sourceRecorderEvents.started.type]);
     expect(tab.stopped()).toBe(true);
   });
 

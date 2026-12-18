@@ -365,3 +365,11 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   Lösung allein fast nichts gebracht hätte. Vor einem Umbau die KI messen
   lassen (Statistik, Vorher-nachher-Zahlen) und die Grenze danach als Budget
   im Build festschreiben, damit der Rückfall auffällt. (2026-12-18)
+- **Erst die Fehlermeldung lesen, dann erklären.** Ein neuer Test schlug
+  fehl, und die KI baute sofort eine plausible Theorie zum Timing samt
+  Umbau. Die Fehlermeldung zeigte etwas Banales: der Test verglich einen
+  Text falsch. Die anschliessende Gegenprobe (Fix entfernen, Test muss rot
+  werden) zeigte zudem, dass der Test den eigentlichen Fall gar nicht
+  nachstellte. Von der KI verlangen, die konkrete Fehlermeldung zu zeigen,
+  bevor sie eine Ursache nennt, und jeden neuen Test einmal ohne den Fix
+  laufen zu lassen. (2026-12-18)

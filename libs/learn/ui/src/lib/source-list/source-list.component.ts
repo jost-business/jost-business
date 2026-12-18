@@ -47,7 +47,7 @@ export class SourceListComponent {
   /** Why the last change failed; an edit then stays open with what was typed. */
   readonly error = input<string | null>(null);
   /** What to say when there are no recordings to show. */
-  readonly emptyText = input('No recordings yet. Record a tab or choose a file above.');
+  readonly emptyText = input('No recordings yet. Record or choose a file above.');
 
   readonly edited = output<{ id: string; changes: SourceDetails }>();
   readonly deleted = output<{ id: string }>();

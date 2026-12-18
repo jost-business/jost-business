@@ -1,95 +1,56 @@
-import { merge, Observable, take, timer } from 'rxjs';
+import { map, Observable } from 'rxjs';
+import { recordAudio, type RecordingOptions } from './audio-recorder';
 import { microphoneEvents } from './learn-events';
+import { asSourceRecorderEvent, MAX_RECORDING_MS, type SourceRecorderEvent } from './source-recorder';
 
 type MicrophoneEvent = ReturnType<(typeof microphoneEvents)[keyof typeof microphoneEvents]>;
 
 /** A word takes seconds; the API takes a minute of recording and keeps at most 15 s of word. */
 export const MAX_SPOKEN_MS = 60_000;
 
-/** Opus in WebM where the browser can (Chrome, Firefox), else MP4 (Safari on iPhone); the server converts either. */
-const MIME_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+/**
+ * The microphone, asked for once per site by the browser, and only over
+ * HTTPS (or on localhost). Echo cancellation and noise suppression stay on:
+ * they are made for a voice in a room, which this is.
+ */
+function microphone(maxMs: number, timeslice?: number): RecordingOptions {
+  return {
+    supported: () => !!navigator.mediaDevices?.getUserMedia,
+    unsupported: 'This browser cannot record with the microphone.',
+    open: () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }),
+    openFailed: microphoneMessage,
+    recordFailed: 'The microphone could not be recorded.',
+    maxMs,
+    timeslice,
+  };
+}
 
 /**
- * Records a word said into the microphone (ADR 0014), until `stop$` emits
- * or a minute is up. Emits started, then finished with the recording, or
- * failed. Unsubscribing ends the recording and throws it away. The browser
- * asks the user once whether the site may use the microphone, and only
- * over HTTPS (or on localhost).
- *
- * Echo cancellation and noise suppression stay on: they are made for a voice
- * in a room, which this is. The silence before and after the word is trimmed
- * by the server.
+ * Records a word said into the microphone for a wish (ADR 0014), until
+ * `stop$` emits or a minute is up. The silence before and after the word
+ * is trimmed by the server.
  */
 export function recordMicrophone(stop$: Observable<unknown>, now: () => Date = () => new Date()): Observable<MicrophoneEvent> {
-  return new Observable<MicrophoneEvent>(subscriber => {
-    let stream: MediaStream | undefined;
-    let recorder: MediaRecorder | undefined;
-    let unsubscribed = false;
-    const stopTracks = () => stream?.getTracks().forEach(track => track.stop());
-    const fail = (message: string) => {
-      stopTracks();
-      subscriber.next(microphoneEvents.failed({ message }));
-      subscriber.complete();
-    };
-
-    const record = (microphone: MediaStream) => {
-      const mimeType = MIME_TYPES.find(type => MediaRecorder.isTypeSupported(type));
-      const active = new MediaRecorder(microphone, mimeType ? { mimeType } : undefined);
-      recorder = active;
-      const chunks: Blob[] = [];
-      active.ondataavailable = ({ data }) => {
-        if (data.size > 0) chunks.push(data);
-      };
-      active.onstop = () => {
-        stopTracks();
-        const file = new Blob(chunks, { type: active.mimeType });
-        if (file.size === 0) return fail('Nothing was recorded.');
-        subscriber.next(microphoneEvents.finished({ file }));
-        subscriber.complete();
-      };
-      // Another app took the microphone, or it was unplugged
-      microphone.getAudioTracks()[0]?.addEventListener('ended', () => {
-        if (active.state !== 'inactive') active.stop();
-      });
-
-      active.start();
-      subscriber.next(microphoneEvents.started({ startedAt: now() }));
-      subscriber.add(
-        merge(stop$, timer(MAX_SPOKEN_MS))
-          .pipe(take(1))
-          .subscribe(() => {
-            if (active.state !== 'inactive') active.stop();
-          }),
-      );
-    };
-
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      fail('This browser cannot record with the microphone.');
-      return;
-    }
-
-    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(
-      microphone => {
-        stream = microphone;
-        if (unsubscribed) return stopTracks();
-        try {
-          record(microphone);
-        } catch {
-          fail('The microphone could not be recorded.');
-        }
-      },
-      (error: unknown) => fail(microphoneMessage(error)),
-    );
-
-    return () => {
-      unsubscribed = true;
-      if (recorder && recorder.state !== 'inactive') {
-        recorder.onstop = null;
-        recorder.stop();
+  return recordAudio(microphone(MAX_SPOKEN_MS), stop$, now).pipe(
+    map(outcome => {
+      switch (outcome.kind) {
+        case 'started':
+          return microphoneEvents.started({ startedAt: outcome.startedAt });
+        case 'finished':
+          return microphoneEvents.finished({ file: outcome.file });
+        case 'failed':
+          return microphoneEvents.failed({ message: outcome.message });
       }
-      stopTracks();
-    };
-  });
+    }),
+  );
+}
+
+/**
+ * Records a new source with the microphone, like a tab: words said one after
+ * another, marked afterwards like those of a reel. Up to 10 minutes.
+ */
+export function recordVoice(stop$: Observable<unknown>, now: () => Date = () => new Date()): Observable<SourceRecorderEvent> {
+  return recordAudio(microphone(MAX_RECORDING_MS, 1000), stop$, now).pipe(map(asSourceRecorderEvent('voice-recording')));
 }
 
 function microphoneMessage(error: unknown): string {

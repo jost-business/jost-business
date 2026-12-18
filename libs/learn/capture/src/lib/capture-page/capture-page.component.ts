@@ -1,13 +1,14 @@
 import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, untracked, viewChild } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { interval, map, of, startWith, switchMap } from 'rxjs';
-import { injectDispatch } from '@ngrx/signals/events';
-import { capturePageEvents, LabelStore, LanguageStore, LearnLibraryStore, NewSourceStore } from '@jost/learn/state';
+import { Events, injectDispatch } from '@ngrx/signals/events';
+import { capturePageEvents, LabelStore, LanguageStore, LearnLibraryStore, NewSourceStore, sourceRecorderEvents } from '@jost/learn/state';
 import { LabelFilterComponent, LabelManagerComponent, type SourceDetails, SourceDetailsFormComponent, SourceListComponent } from '@jost/learn/ui';
 
 /**
- * Turning reels into recordings (ADR 0006: everything the user does is an
- * event): record the sound of a browser tab or choose a file, name it,
+ * Turning reels and spoken words into recordings (ADR 0006: everything the
+ * user does is an event): record the microphone or the sound of a browser
+ * tab, or choose a file; name it,
  * upload it; then the list of recordings to label, edit or delete, and the
  * labels themselves (ADR 0009).
  */
@@ -67,10 +68,20 @@ export class CapturePageComponent {
       const hasDraft = this.newSource.draft() !== null;
       untracked(() => {
         if (recorder === 'recording') this.focus('[data-focus="stop"]');
-        else if (hadDraft && !hasDraft) this.focus('[data-focus="record"]');
+        else if (hadDraft && !hasDraft) this.focus('[data-focus="microphone"]');
         hadDraft = hasDraft;
       });
     });
+    // A recording refused while the browser asked returns to its own button,
+    // which the question had taken off the page. The event says which way
+    // failed; the state alone would not tell a refusal from a finished one
+    inject(Events)
+      .on(sourceRecorderEvents.failed)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        const way = this.newSource.way();
+        if (way) this.focus(`[data-focus="${way}"]`);
+      });
   }
 
   protected chooseFile(input: HTMLInputElement): void {

@@ -132,6 +132,47 @@ describe('CapturePageComponent', () => {
     await expect.element(page.getByRole('button', { name: 'Record a tab' })).toBeVisible();
   });
 
+  it('records the microphone: waits for the browser, then names the draft after the way', async () => {
+    let allow: (stream: MediaStream) => void = () => undefined;
+    vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockReturnValue(new Promise(resolve => (allow = resolve)));
+    await open();
+
+    await userEvent.click(page.getByRole('button', { name: 'Record with the microphone' }));
+    await expect.element(page.getByRole('status')).toHaveTextContent('Allow the microphone when your browser asks.');
+
+    // A tone for the voice, after a click as sound needs one
+    await userEvent.click(document.body);
+    const context = new AudioContext();
+    await context.resume();
+    const tone = context.createOscillator();
+    const sink = context.createMediaStreamDestination();
+    tone.connect(sink);
+    tone.start();
+    allow(sink.stream);
+
+    await expect.element(page.getByRole('button', { name: 'Stop recording' })).toHaveFocus();
+    await new Promise(resolve => setTimeout(resolve, 300));
+    await userEvent.click(page.getByRole('button', { name: 'Stop recording' }));
+
+    await expect.element(page.getByRole('textbox', { name: 'Title' })).toHaveFocus();
+    expect((page.getByRole('textbox', { name: 'Title' }).element() as HTMLInputElement).value).toMatch(/^voice-recording-\d{4}-\d{2}-\d{2}-\d{4}$/);
+    await context.close();
+  });
+
+  it('gives the keyboard back to the button when the microphone is refused after asking', async () => {
+    let refuse: (error: unknown) => void = () => undefined;
+    vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+    await open();
+
+    await userEvent.click(page.getByRole('button', { name: 'Record with the microphone' }));
+    // While the browser asks, the buttons are gone and with them the keyboard's place
+    await expect.element(page.getByRole('status')).toHaveTextContent('Allow the microphone when your browser asks.');
+    refuse(new DOMException('denied', 'NotAllowedError'));
+
+    await expect.element(page.getByRole('alert')).toHaveTextContent('The microphone may not be used. Allow it for this site in the browser, then try again.');
+    await expect.element(page.getByRole('button', { name: 'Record with the microphone' })).toHaveFocus();
+  });
+
   it('deletes a recording after asking', async () => {
     await open();
 
@@ -141,7 +182,7 @@ describe('CapturePageComponent', () => {
     const request = http.expectOne('/api/learn/sources/s1');
     expect(request.request.method).toBe('DELETE');
     request.flush(null);
-    await expect.element(page.getByText('No recordings yet. Record a tab or choose a file above.')).toBeVisible();
+    await expect.element(page.getByText('No recordings yet. Record or choose a file above.')).toBeVisible();
   });
 
   it('records a tab: the keyboard moves to Stop, the time runs, and after stopping to the title', async () => {

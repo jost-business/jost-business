@@ -129,6 +129,12 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      silence and the wish becomes a card with that clip, without a
      recording behind it. Lists update at once over the event stream. The
      one who wished, and admins, may withdraw a wish.
+   - Done: recording a source with the microphone (2026-12-18): Capture's
+     third way next to a tab and a file, for words said one after another
+     with pauses and marked like a reel's (up to 10 minutes). Tab, this and
+     the wish's word share one recorder (`audio-recorder.ts`); a capture
+     recording reports as `[Source Recorder]`, a wish's word as
+     `[Microphone]`, so neither store reacts to the other's.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

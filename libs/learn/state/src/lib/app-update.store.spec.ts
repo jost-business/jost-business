@@ -5,7 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Dispatcher } from '@ngrx/signals/events';
 import { Subject } from 'rxjs';
 import { AppUpdateStore, RELOAD_APP } from './app-update.store';
-import { capturePageEvents, tabRecorderEvents, updateNoticeEvents } from './learn-events';
+import { capturePageEvents, sourceRecorderEvents, updateNoticeEvents } from './learn-events';
 
 /** The parts of the service worker's API the store uses. */
 function fakeServiceWorker() {
@@ -121,11 +121,11 @@ describe('AppUpdateStore', () => {
     it('waits while a recording is made and until it is uploaded or thrown away', () => {
       worker.versionUpdates.next(READY);
 
-      dispatcher.dispatch(tabRecorderEvents.started({ startedAt: new Date() }));
+      dispatcher.dispatch(sourceRecorderEvents.started({ startedAt: new Date() }));
       expect(store.notice()).toBeNull();
 
       // Recorded, not uploaded yet: a reload would lose it
-      dispatcher.dispatch(tabRecorderEvents.finished({ file: new Blob(['x']), fileName: 'tab.webm' }));
+      dispatcher.dispatch(sourceRecorderEvents.finished({ file: new Blob(['x']), fileName: 'tab.webm' }));
       expect(store.notice()).toBeNull();
 
       dispatcher.dispatch(capturePageEvents.draftDiscarded());

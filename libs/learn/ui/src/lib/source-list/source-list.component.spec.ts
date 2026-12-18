@@ -61,7 +61,7 @@ describe('SourceListComponent', () => {
   it('says what to do when there is nothing yet', async () => {
     render([]);
 
-    await expect.element(page.getByText('No recordings yet. Record a tab or choose a file above.')).toBeVisible();
+    await expect.element(page.getByText('No recordings yet. Record or choose a file above.')).toBeVisible();
   });
 
   it('edits a recording in place, and closes once the parent has saved it', async () => {

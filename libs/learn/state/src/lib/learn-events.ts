@@ -85,7 +85,9 @@ export const capturePageEvents = eventGroup({
     opened: type<void>(),
     closed: type<void>(),
     tabRecordingStarted: type<void>(),
-    tabRecordingStopped: type<void>(),
+    microphoneRecordingStarted: type<void>(),
+    /** Ends the running recording, of a tab or of the microphone. */
+    recordingStopped: type<void>(),
     fileChosen: type<{ file: File }>(),
     draftDiscarded: type<void>(),
     recordingSubmitted: type<NewLearnSource>(),
@@ -162,9 +164,9 @@ export const wordsStoreEvents = eventGroup({
   },
 });
 
-/** What the browser's tab recording reports. */
-export const tabRecorderEvents = eventGroup({
-  source: 'Tab Recorder',
+/** What the recording of a new source reports, of a tab or of the microphone. */
+export const sourceRecorderEvents = eventGroup({
+  source: 'Source Recorder',
   events: {
     started: type<{ startedAt: Date }>(),
     finished: type<{ file: Blob; fileName: string }>(),

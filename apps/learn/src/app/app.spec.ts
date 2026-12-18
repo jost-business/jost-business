@@ -142,7 +142,7 @@ describe('learn app', () => {
     await answer('/api/learn/sets/darija/cards', []);
 
     await expect.element(page.getByRole('heading', { name: 'Capture' })).toBeVisible();
-    await expect.element(page.getByText('No recordings yet. Record a tab or choose a file above.')).toBeVisible();
+    await expect.element(page.getByText('No recordings yet. Record or choose a file above.')).toBeVisible();
   });
 
   it("sends visitors to the site's login page, with the way back, from every page", async () => {

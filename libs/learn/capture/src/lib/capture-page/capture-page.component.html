@@ -32,15 +32,23 @@
         <p class="recording">
           <span role="status">Recording…</span> <span role="timer">{{ recordedFor() }}</span>
         </p>
-        <button type="button" class="primary" data-focus="stop" (click)="dispatch.tabRecordingStopped()">Stop recording</button>
+        <button type="button" class="primary" data-focus="stop" (click)="dispatch.recordingStopped()">Stop recording</button>
       }
       @case ('asking') {
-        <p role="status">Choose the tab in your browser's window and turn on "Share tab audio".</p>
+        @if (newSource.way() === 'microphone') {
+          <p role="status">Allow the microphone when your browser asks.</p>
+        } @else {
+          <p role="status">Choose the tab in your browser's window and turn on "Share tab audio".</p>
+        }
       }
       @default {
         <div class="ways">
           <div>
-            <button type="button" class="primary" data-focus="record" (click)="dispatch.tabRecordingStarted()">Record a tab</button>
+            <button type="button" class="primary" data-focus="microphone" (click)="dispatch.microphoneRecordingStarted()">Record with the microphone</button>
+            <p class="hint">Say the words one after another, with a short pause between them. At most 10 minutes.</p>
+          </div>
+          <div>
+            <button type="button" class="primary" data-focus="tab" (click)="dispatch.tabRecordingStarted()">Record a tab</button>
             <p class="hint">Chrome or Edge: play the reel in another tab while it records. At most 10 minutes.</p>
           </div>
           <div>
@@ -105,7 +113,7 @@
         [labels]="labels.labels()"
         [busy]="library.isSaving()"
         [error]="library.error()"
-        [emptyText]="library.sources().length > 0 ? 'No recordings have these labels.' : 'No recordings yet. Record a tab or choose a file above.'"
+        [emptyText]="library.sources().length > 0 ? 'No recordings have these labels.' : 'No recordings yet. Record or choose a file above.'"
         (edited)="dispatch.sourceEdited($event)"
         (deleted)="delete($event)"
         (cardLabelsChanged)="dispatch.sourceCardLabelsChanged($event)"
