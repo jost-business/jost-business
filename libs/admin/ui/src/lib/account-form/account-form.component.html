@@ -63,30 +63,38 @@
     </div>
   }
 
-  <label class="check">
-    <input type="checkbox" [formField]="fields.admin" />
-    Admin: manages accounts, trips and cards
-  </label>
-
-  <fieldset>
-    <legend>Learns</legend>
-    @for (language of languages; track language.code) {
+  <div class="groups">
+    <fieldset aria-describedby="account-role-hint">
+      <legend>Role</legend>
       <label class="check">
-        <input type="checkbox" [formField]="fields.sets[language.code]" />
-        {{ language.name }}
+        <input type="checkbox" [formField]="fields.admin" />
+        Admin
       </label>
-    }
-  </fieldset>
+      <p class="hint" id="account-role-hint">Manages accounts, trips and cards.</p>
+    </fieldset>
 
-  <fieldset>
-    <legend>Speaks <span class="hint">(records the words learners wish for)</span></legend>
-    @for (language of languages; track language.code) {
-      <label class="check">
-        <input type="checkbox" [formField]="fields.speaks[language.code]" />
-        {{ language.name }}
-      </label>
-    }
-  </fieldset>
+    <fieldset aria-describedby="account-sets-hint">
+      <legend>Learns</legend>
+      @for (language of languages; track language.code) {
+        <label class="check">
+          <input type="checkbox" [formField]="fields.sets[language.code]" />
+          {{ language.name }}
+        </label>
+      }
+      <p class="hint" id="account-sets-hint">Cards, Learn SRS and Words of the set.</p>
+    </fieldset>
+
+    <fieldset aria-describedby="account-speaks-hint">
+      <legend>Speaks</legend>
+      @for (language of languages; track language.code) {
+        <label class="check">
+          <input type="checkbox" [formField]="fields.speaks[language.code]" />
+          {{ language.name }}
+        </label>
+      }
+      <p class="hint" id="account-speaks-hint">Records the words learners wish for.</p>
+    </fieldset>
+  </div>
 
   @if (error(); as error) {
     <p role="alert">{{ error }}</p>

@@ -9,8 +9,10 @@ import { AccountFormComponent } from '@jost/admin/ui';
   selector: 'jost-new-account-page',
   imports: [AccountFormComponent, RouterLink],
   template: `
-    <a routerLink="/">Accounts</a>
-    <h1>New account</h1>
+    <header>
+      <a class="back" routerLink="/">Accounts</a>
+      <h1>New account</h1>
+    </header>
     <section aria-label="New account">
       <jost-account-form [busy]="busy()" [error]="error()" (created)="create($event)" />
     </section>

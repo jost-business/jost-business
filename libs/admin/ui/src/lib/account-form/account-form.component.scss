@@ -2,21 +2,38 @@
 
 form {
   display: grid;
+  gap: var(--jost-space-4);
+}
+
+// A name or e-mail needs no full-width field
+.field {
+  max-width: 28rem;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: var(--jost-space-3);
 }
 
 fieldset {
   display: grid;
-  gap: var(--jost-space-1);
+  align-content: start;
+  gap: var(--jost-space-2);
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: var(--jost-space-3) var(--jost-space-4) var(--jost-space-4);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-md);
+  background: var(--jost-color-page-light);
 }
 
 legend {
-  margin-bottom: var(--jost-space-1);
-  padding: 0;
+  padding: 0 var(--jost-space-1);
+  font-size: 0.75rem;
   font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jost-color-text-soft);
 }
 
 .check {
@@ -34,6 +51,11 @@ input[type='checkbox'] {
 .form-actions {
   display: flex;
   gap: var(--jost-space-2);
+  padding-block-start: var(--jost-space-2);
+}
+
+.primary {
+  padding: var(--jost-space-2) var(--jost-space-4);
 }
 
 @include controls.buttons;

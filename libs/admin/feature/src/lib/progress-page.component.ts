@@ -8,8 +8,10 @@ import { ProgressViewComponent } from '@jost/admin/ui';
   selector: 'jost-progress-page',
   imports: [ProgressViewComponent, RouterLink],
   template: `
-    <a routerLink="/">Accounts</a>
-    <h1>Progress{{ name() ? ' of ' + name() : '' }}</h1>
+    <header>
+      <a class="back" routerLink="/">Accounts</a>
+      <h1>Progress{{ name() ? ' of ' + name() : '' }}</h1>
+    </header>
     @if (store.progressError(); as error) {
       <p role="alert">The progress could not be loaded: {{ error }}</p>
     } @else if (store.progress(); as progress) {

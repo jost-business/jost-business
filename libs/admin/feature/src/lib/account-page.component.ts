@@ -2,27 +2,18 @@ import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { AdminAccountChanges } from '@jost/models';
 import { AccountsStore, messageOf } from '@jost/admin/state';
-import { AccountFormComponent, PasswordFormComponent } from '@jost/admin/ui';
+import { AccountFormComponent, AccountHeadingComponent, PasswordFormComponent } from '@jost/admin/ui';
 
 /** One account: its name, role and sets, and a new password. */
 @Component({
   selector: 'jost-account-page',
-  imports: [AccountFormComponent, PasswordFormComponent, RouterLink],
+  imports: [AccountFormComponent, AccountHeadingComponent, PasswordFormComponent, RouterLink],
   template: `
-    <a routerLink="/">Accounts</a>
     @if (account(); as account) {
-      <div class="heading">
-        <h1>{{ account.name }}</h1>
-        @if (account.sets.length > 0) {
-          <a [routerLink]="['/accounts', account.id, 'progress']">Progress</a>
-        }
-      </div>
-      <p class="soft">
-        {{ account.email }}
-        @if (account.disabledAt) {
-          · Deactivated: they cannot log in. Reactivate the account in the list.
-        }
-      </p>
+      <header>
+        <a class="back" routerLink="/">Accounts</a>
+        <jost-account-heading [account]="account" />
+      </header>
 
       <section aria-labelledby="account-title">
         <h2 id="account-title">Role and sets</h2>
@@ -40,9 +31,13 @@ import { AccountFormComponent, PasswordFormComponent } from '@jost/admin/ui';
         }
       </section>
     } @else if (store.accountError(); as error) {
-      <h1>Account</h1>
+      <header>
+        <a class="back" routerLink="/">Accounts</a>
+        <h1>Account</h1>
+      </header>
       <p role="alert">The account could not be loaded: {{ error }}</p>
     } @else {
+      <a class="back" routerLink="/">Accounts</a>
       <p class="soft">Loading…</p>
     }
   `,

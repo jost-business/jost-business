@@ -74,45 +74,6 @@ tbody {
   }
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--jost-space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  display: inline-block;
-  padding: 0.1rem var(--jost-space-2);
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  line-height: 1.5;
-  color: var(--jost-color-text);
-  background: var(--jost-color-surface-muted);
-
-  th > & {
-    margin-inline-start: var(--jost-space-2);
-  }
-}
-
-.chip-admin {
-  color: var(--jost-color-on-primary);
-  background: var(--jost-color-primary);
-}
-
-.chip-set {
-  background: var(--jost-color-accent-soft);
-}
-
-.chip-off {
-  color: var(--jost-color-danger);
-  // danger-soft is made for the page and fades into the sheet's cream
-  background: color-mix(in srgb, var(--jost-color-danger) 14%, var(--jost-color-surface));
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -132,6 +93,11 @@ a {
 @include controls.buttons;
 @include controls.dialog;
 @include controls.visually-hidden;
+@include controls.chips;
+
+th > .chip {
+  margin-inline-start: var(--jost-space-2);
+}
 
 // Rare and harmful: it should not draw the eye before Progress does
 button.quiet-danger {
