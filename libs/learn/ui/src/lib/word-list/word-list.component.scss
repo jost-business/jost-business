@@ -15,20 +15,27 @@
 
 .list {
   display: grid;
-  gap: var(--jost-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// Rows on the page's sheet: a line between, none after the last
 .item {
   display: flex;
   gap: var(--jost-space-3);
   align-items: flex-start;
-  padding: var(--jost-space-3);
-  border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-surface);
-  box-shadow: var(--jost-shadow-card);
+  padding-block: var(--jost-space-3);
+  border-bottom: 1px solid var(--jost-color-border);
+
+  &:first-child {
+    padding-block-start: var(--jost-space-1);
+  }
+
+  &:last-child {
+    padding-block-end: 0;
+    border-bottom: 0;
+  }
 }
 
 .text {
@@ -75,8 +82,12 @@
   border-radius: 50%;
   font: inherit;
   color: var(--jost-color-primary);
-  background: transparent;
+  background: var(--jost-color-accent-soft);
   cursor: pointer;
+
+  &:hover {
+    border-color: var(--jost-color-primary);
+  }
 
   &:focus-visible {
     outline: 3px solid var(--jost-color-focus);
@@ -101,8 +112,17 @@
   }
 }
 
+// A second action, quieter than playing the word
 .labels {
   flex: none;
+  min-height: 2.75rem;
+  border-color: transparent;
+  color: var(--jost-color-link);
+
+  &:hover {
+    color: var(--jost-color-link-hover);
+    text-decoration: underline;
+  }
 }
 
 dialog {

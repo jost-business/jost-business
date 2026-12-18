@@ -13,10 +13,20 @@ p {
   margin: 0;
 }
 
-.tools {
+// Sheets like the admin app's and the wishes page's
+.sheet {
   display: grid;
-  // The label filter's one line, as on the page
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--jost-space-3);
+  padding: var(--jost-space-3) var(--jost-space-4) var(--jost-space-4);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-surface);
+  box-shadow: var(--jost-shadow-card);
+}
+
+.tools {
+  // The label filter's one line, as on the page
   gap: var(--jost-space-3);
 }
 
@@ -26,6 +36,7 @@ p {
   font-weight: 500;
 
   input {
+    box-sizing: border-box;
     min-height: 2.75rem;
     padding: var(--jost-space-2) var(--jost-space-3);
     border: 1px solid var(--jost-color-border);
@@ -41,10 +52,20 @@ p {
   }
 }
 
-.count,
+// The count is the list's title: a label over the site's gold line
+.count {
+  margin: 0 calc(-1 * var(--jost-space-4));
+  padding: 0 var(--jost-space-4) var(--jost-space-2);
+  border-bottom: 2px solid var(--jost-color-accent-line);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jost-color-text-soft);
+}
+
 .empty {
-  // On the language's scene (apps/learn styles), where the soft grey is too faint to read
-  color: var(--jost-color-text);
+  color: var(--jost-color-text-soft);
 }
 
 .error {
@@ -83,11 +104,9 @@ p {
   }
 }
 
-// On a phone the page lies on the language's scene itself
+// On a phone the page lies on the language's scene itself; the sheets carry
+// their own ground
 h1,
-.search > span,
-.count,
-.empty,
 .status {
   @include scene.on-scene;
 }
