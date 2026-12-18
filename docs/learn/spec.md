@@ -263,6 +263,14 @@ commit on request.
 
 ## Later (ideas, not decided)
 
+- **Learn start bundle over its budget** (noted 2026-12-18, to do): the
+  initial JavaScript is 571 KB against a 500 KB budget (547 KB before word
+  wishes). `apps/learn/src/app/app.ts` imports the barrels `@jost/learn/ui`
+  and `@jost/learn/state`, so components and stores of every page land in
+  the shared chunk loaded at start, not in the lazy page chunks. Fix with
+  secondary entry points (e.g. `@jost/learn/ui/language-switch`) and/or
+  `"sideEffects": false`, then check the chunks in `dist/apps/learn/browser`.
+
 - **Offline learning** (slice 2): cache cards and clips, compute FSRS in the
   browser (ts-fsrs runs there too), queue ratings and sync.
 - **Self-comparison** (microphone recording of a speaker is built, ADR
