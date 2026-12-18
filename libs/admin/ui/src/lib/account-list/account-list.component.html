@@ -17,27 +17,49 @@
         <th scope="row">
           <a [routerLink]="['/accounts', account.id]">{{ account.name }}</a>
           @if (account.id === me()) {
-            <span class="tag"> you</span>
+            <span class="chip"> you</span>
+          }
+          @if (account.disabledAt) {
+            <span class="chip chip-off"> Deactivated</span>
           }
           <span class="email">{{ account.email }}</span>
         </th>
-        <td>{{ account.admin ? 'Admin' : 'User' }}</td>
-        <td>{{ setNames(account.sets) }}</td>
-        <td>{{ dateTime(account.lastLoginAt) }}</td>
-        <td class="actions">
+        <td>
+          <span class="chip" [class.chip-admin]="account.admin">{{ account.admin ? 'Admin' : 'User' }}</span>
+        </td>
+        <td>
           @if (account.sets.length > 0) {
-            <a [routerLink]="['/accounts', account.id, 'progress']" [attr.aria-label]="'Progress of ' + account.name">Progress</a>
-          }
-          @if (account.disabledAt) {
-            <span class="tag">Deactivated</span>
-            <button type="button" [disabled]="busy() === account.id" (click)="reactivated.emit(account)" [attr.aria-label]="'Reactivate ' + account.name">
-              Reactivate
-            </button>
+            <ul class="chips" [attr.aria-label]="'Sets of ' + account.name">
+              @for (set of account.sets; track set) {
+                <li class="chip chip-set">{{ languageName(set) }}</li>
+              }
+            </ul>
           } @else {
-            <button type="button" [disabled]="busy() === account.id" (click)="askToDeactivate(account)" [attr.aria-label]="'Deactivate ' + account.name">
-              Deactivate
-            </button>
+            –
           }
+        </td>
+        <td class="login" data-label="Last login">{{ dateTime(account.lastLoginAt) }}</td>
+        <td>
+          <div class="actions">
+            @if (account.sets.length > 0) {
+              <a [routerLink]="['/accounts', account.id, 'progress']" [attr.aria-label]="'Progress of ' + account.name">Progress</a>
+            }
+            @if (account.disabledAt) {
+              <button type="button" [disabled]="busy() === account.id" (click)="reactivated.emit(account)" [attr.aria-label]="'Reactivate ' + account.name">
+                Reactivate
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="quiet-danger"
+                [disabled]="busy() === account.id"
+                (click)="askToDeactivate(account)"
+                [attr.aria-label]="'Deactivate ' + account.name"
+              >
+                Deactivate
+              </button>
+            }
+          </div>
         </td>
       </tr>
     } @empty {

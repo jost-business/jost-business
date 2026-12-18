@@ -1,8 +1,14 @@
 @use '../controls';
 
+// A sheet lying on the page, like the learn app's cards
 :host {
   display: block;
+  margin-block-start: var(--jost-space-3);
   overflow-x: auto;
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-surface);
+  box-shadow: var(--jost-shadow-card);
 }
 
 table {
@@ -12,24 +18,48 @@ table {
 
 th,
 td {
-  padding: var(--jost-space-2) var(--jost-space-3);
+  padding: var(--jost-space-3) var(--jost-space-4);
   border-bottom: 1px solid var(--jost-color-border);
   text-align: left;
-  vertical-align: top;
+  // Name and email take two lines, the other cells one: centred they line up
+  vertical-align: middle;
 }
 
+// The head as a label: small capitals over the site's gold line
 thead th {
-  font-size: 0.85rem;
+  padding-block: var(--jost-space-3) var(--jost-space-2);
+  border-bottom: 2px solid var(--jost-color-accent-line);
+  font-size: 0.75rem;
   font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--jost-color-text-soft);
 }
 
-tbody th {
-  font-weight: 500;
+tbody {
+  th {
+    font-weight: 500;
+  }
+
+  tr {
+    transition: background-color 120ms ease;
+
+    // Only where there is a pointer: a tapped row on a phone would stay shaded
+    @media (hover: hover) {
+      &:hover {
+        background: var(--jost-color-surface-muted);
+      }
+    }
+
+    &:last-child > * {
+      border-bottom: 0;
+    }
+  }
 }
 
 .email {
   display: block;
+  margin-block-start: var(--jost-space-1);
   font-size: 0.85rem;
   font-weight: 400;
   color: var(--jost-color-text-soft);
@@ -37,14 +67,50 @@ tbody th {
 
 .disabled {
   color: var(--jost-color-text-soft);
+
+  a,
+  .email {
+    opacity: 0.7;
+  }
 }
 
-.tag {
-  margin-inline-start: var(--jost-space-2);
-  padding: 0 var(--jost-space-2);
-  border-radius: var(--jost-radius-md);
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.1rem var(--jost-space-2);
+  border-radius: 999px;
   font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--jost-color-text);
   background: var(--jost-color-surface-muted);
+
+  th > & {
+    margin-inline-start: var(--jost-space-2);
+  }
+}
+
+.chip-admin {
+  color: var(--jost-color-on-primary);
+  background: var(--jost-color-primary);
+}
+
+.chip-set {
+  background: var(--jost-color-accent-soft);
+}
+
+.chip-off {
+  color: var(--jost-color-danger);
+  // danger-soft is made for the page and fades into the sheet's cream
+  background: color-mix(in srgb, var(--jost-color-danger) 14%, var(--jost-color-surface));
 }
 
 .actions {
@@ -52,7 +118,7 @@ tbody th {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--jost-space-2);
+  gap: var(--jost-space-3);
 }
 
 a {
@@ -66,3 +132,80 @@ a {
 @include controls.buttons;
 @include controls.dialog;
 @include controls.visually-hidden;
+
+// Rare and harmful: it should not draw the eye before Progress does
+button.quiet-danger {
+  border-color: transparent;
+  color: var(--jost-color-danger);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// On a phone each account becomes a card of its own; the head is hidden, so
+// the one cell that is not self-explanatory names itself
+// Below the site's sm breakpoint (640 px, libs/shared/src/styles/_breakpoints.scss)
+@media (max-width: 639px) {
+  :host {
+    overflow-x: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  table,
+  tbody,
+  tr,
+  th,
+  td {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tbody tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: var(--jost-space-2) var(--jost-space-3);
+    margin-block-end: var(--jost-space-3);
+    padding: var(--jost-space-4);
+    border: 1px solid var(--jost-color-border);
+    border-radius: var(--jost-radius-lg);
+    background: var(--jost-color-surface);
+    box-shadow: var(--jost-shadow-card);
+
+    > * {
+      padding: 0;
+      border: 0;
+    }
+
+    > th,
+    > .login,
+    > :last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .login {
+    font-size: 0.85rem;
+    color: var(--jost-color-text-soft);
+
+    &::before {
+      content: attr(data-label) ' ';
+    }
+  }
+
+  .actions {
+    justify-content: flex-start;
+    padding-block-start: var(--jost-space-2);
+    border-block-start: 1px solid var(--jost-color-border);
+  }
+}

@@ -1,7 +1,7 @@
 import { Component, type ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { AdminAccountDto } from '@jost/models';
-import { dateTime, setNames } from '../format';
+import { type AdminAccountDto, LEARN_LANGUAGES, type LearnLanguage } from '@jost/models';
+import { dateTime } from '../format';
 
 /**
  * The site's accounts as a table: who they are, admin or not, the sets they
@@ -24,8 +24,10 @@ export class AccountListComponent {
   readonly deactivated = output<AdminAccountDto>();
   readonly reactivated = output<AdminAccountDto>();
 
-  protected readonly setNames = setNames;
   protected readonly dateTime = dateTime;
+  protected languageName(code: LearnLanguage): string {
+    return LEARN_LANGUAGES[code].name;
+  }
   protected readonly confirming = signal<AdminAccountDto | null>(null);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
 

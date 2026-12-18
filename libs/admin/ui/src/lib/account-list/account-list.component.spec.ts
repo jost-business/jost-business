@@ -42,7 +42,7 @@ describe('AccountListComponent', () => {
       .slice(1)
       .map(row => [...row.querySelectorAll('td')].map(cell => cell.innerText.replace(/\s+/g, ' ').trim()));
     expect(cells).toEqual([
-      ['Admin', 'Darija, German', '–', 'Progress Deactivate'],
+      ['Admin', 'Darija German', '–', 'Progress Deactivate'],
       ['User', 'German', '–', 'Progress Deactivate'],
     ]);
     // As a screen reader names the row: the tag apart from the name
@@ -50,6 +50,15 @@ describe('AccountListComponent', () => {
     await expect.element(page.getByRole('rowheader', { name: /^Fatima\s*fatima@example\.com$/ })).toBeVisible();
     await expect.element(page.getByRole('link', { name: 'Fatima' })).toHaveAttribute('href', '/accounts/f1');
     await expect.element(page.getByRole('link', { name: 'Progress of Fatima' })).toHaveAttribute('href', '/accounts/f1/progress');
+  });
+
+  it('lists the sets one by one, and a dash for an account without any', async () => {
+    render([ME, { ...FATIMA, sets: [] }]);
+
+    const sets = page.getByRole('list', { name: 'Sets of Jost' }).getByRole('listitem');
+    expect(sets.elements().map(item => item.textContent?.trim())).toEqual(['Darija', 'German']);
+    await expect.element(page.getByRole('list', { name: 'Sets of Fatima' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('link', { name: 'Progress of Fatima' })).not.toBeInTheDocument();
   });
 
   it('deactivates only after asking, with the safe choice focused', async () => {
@@ -70,7 +79,8 @@ describe('AccountListComponent', () => {
   it('reactivates a deactivated account at once', async () => {
     const { reactivated } = render([{ ...FATIMA, disabledAt: '2026-12-18T08:00:00.000Z' }]);
 
-    await expect.element(page.getByText('Deactivated')).toBeVisible();
+    // Next to the name, so a screen reader hears it with the row
+    await expect.element(page.getByRole('rowheader', { name: /^Fatima Deactivated\s*fatima@example\.com$/ })).toBeVisible();
     await userEvent.click(page.getByRole('button', { name: 'Reactivate Fatima' }));
     expect(reactivated.map(account => account.id)).toEqual(['f1']);
   });

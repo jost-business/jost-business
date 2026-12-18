@@ -1,10 +1,3 @@
-import { LEARN_LANGUAGES, type LearnLanguage } from '@jost/models';
-
-/** "Darija, German", or a dash for none. */
-export function setNames(sets: readonly LearnLanguage[]): string {
-  return sets.length > 0 ? sets.map(code => LEARN_LANGUAGES[code].name).join(', ') : '–';
-}
-
 const DATE_TIME = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** A moment as the admin reads it, in their own time zone; a dash for never. */
