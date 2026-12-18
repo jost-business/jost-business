@@ -24,8 +24,9 @@
   padding-block: var(--jost-space-3);
   border-bottom: 1px solid var(--jost-color-border);
 
+  // As in the words list: a little room under the gold line
   &:first-child {
-    padding-block-start: 0;
+    padding-block-start: var(--jost-space-1);
   }
 
   &:last-child {

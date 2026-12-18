@@ -45,7 +45,8 @@
   <section class="panel" aria-labelledby="card-heading">
     <h2 id="card-heading">
       @if (editingCard(); as card) {
-        Change "{{ card.front }}"
+        Change "<span class="word">{{ card.front }}</span
+        >"
       } @else {
         New card
       }
@@ -67,8 +68,8 @@
   </section>
 }
 
-<section aria-labelledby="cards">
-  <h2 id="cards" class="section-title" tabindex="-1">Cards from this recording</h2>
+<section class="panel" aria-labelledby="cards">
+  <h2 id="cards" tabindex="-1">Cards from this recording</h2>
   @switch (library.status()) {
     @case ('ready') {
       <jost-card-list

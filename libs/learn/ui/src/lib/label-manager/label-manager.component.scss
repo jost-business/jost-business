@@ -66,6 +66,15 @@ button {
   color: var(--jost-color-danger);
 }
 
+// Rare and harmful in the list: it should not draw the eye like Edit
+li .danger {
+  border-color: transparent;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 dialog {
   max-width: 26rem;
   padding: var(--jost-space-6);

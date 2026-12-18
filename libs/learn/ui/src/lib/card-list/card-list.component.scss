@@ -1,30 +1,39 @@
-@use 'scene';
-
 .empty {
-  // On the language's scene (apps/learn styles), where the soft grey is too faint to read
-  color: var(--jost-color-text);
+  margin: 0;
+  color: var(--jost-color-text-soft);
 }
 
 .list {
   display: grid;
-  gap: var(--jost-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// Rows on the page's sheet: a line between, none after the last
 .item {
   display: flex;
   flex-wrap: wrap;
   gap: var(--jost-space-3);
   align-items: center;
-  padding: var(--jost-space-3);
-  border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-surface);
-  box-shadow: var(--jost-shadow-card);
+  padding-block: var(--jost-space-3);
+  border-bottom: 1px solid var(--jost-color-border);
 
+  // As in the words list: a little room under the gold line
+  &:first-child {
+    padding-block-start: var(--jost-space-1);
+  }
+
+  &:last-child {
+    padding-block-end: 0;
+    border-bottom: 0;
+  }
+
+  // The card in the form above
   &.editing {
     outline: 2px solid var(--jost-color-focus);
+    outline-offset: var(--jost-space-1);
+    border-radius: var(--jost-radius-sm);
   }
 }
 
@@ -48,12 +57,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+// Gold like the words list's play buttons
 .play {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
   border-radius: 50%;
   color: var(--jost-color-primary);
+  background: var(--jost-color-accent-soft);
+
+  &:hover {
+    border-color: var(--jost-color-primary);
+  }
 }
 
 .actions {
@@ -87,6 +102,15 @@ button {
   color: var(--jost-color-danger);
 }
 
+// Rare and harmful in the list: it should not draw the eye like Edit
+.item .danger {
+  border-color: transparent;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 dialog {
   max-width: 26rem;
   padding: var(--jost-space-6);
@@ -111,9 +135,4 @@ dialog {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-// Outside the list's cards: on a phone it lies on the language's scene itself
-.empty {
-  @include scene.on-scene;
 }
