@@ -1,32 +1,37 @@
-@use 'scene';
-
 :host {
   display: block;
   outline: none;
 }
 
 .empty {
-  // On the language's scene (apps/learn styles), where the soft grey is too faint to read
-  color: var(--jost-color-text);
+  margin: 0;
+  color: var(--jost-color-text-soft);
 }
 
 .list {
   display: grid;
-  gap: var(--jost-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// Rows on the page's sheet: a line between, none after the last
 .item {
   display: flex;
   flex-wrap: wrap;
   gap: var(--jost-space-3);
   justify-content: space-between;
-  padding: var(--jost-space-4);
-  border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-surface);
-  box-shadow: var(--jost-shadow-card);
+  padding-block: var(--jost-space-3);
+  border-bottom: 1px solid var(--jost-color-border);
+
+  &:first-child {
+    padding-block-start: 0;
+  }
+
+  &:last-child {
+    padding-block-end: 0;
+    border-bottom: 0;
+  }
 
   > jost-source-details-form {
     flex: 1;
@@ -36,6 +41,7 @@
 h3 {
   margin: 0;
   font-size: 1.05rem;
+  font-weight: 600;
 }
 
 .facts {
@@ -108,6 +114,15 @@ button {
   color: var(--jost-color-danger);
 }
 
+// Rare and harmful in the list: it should not draw the eye before Mark words
+.item .danger {
+  border-color: transparent;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 dialog {
   max-width: 26rem;
   padding: var(--jost-space-6);
@@ -143,9 +158,4 @@ dialog {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-// Outside the list's cards: on a phone it lies on the language's scene itself
-.empty {
-  @include scene.on-scene;
 }

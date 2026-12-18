@@ -1,6 +1,6 @@
 <h1>Capture</h1>
 
-<section class="panel" aria-labelledby="new-recording">
+<section class="sheet" aria-labelledby="new-recording">
   <h2 id="new-recording">New recording</h2>
 
   @if (draftDetails(); as details) {
@@ -63,8 +63,8 @@
   }
 </section>
 
-<section aria-labelledby="recordings">
-  <h2 id="recordings" class="section-title" #recordingsHeading tabindex="-1">Recordings</h2>
+<section class="sheet" aria-labelledby="recordings">
+  <h2 id="recordings" #recordingsHeading tabindex="-1">Recordings</h2>
   @if (listError(); as error) {
     <p class="error" role="alert">{{ error }}</p>
   }
