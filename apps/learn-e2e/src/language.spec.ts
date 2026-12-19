@@ -7,7 +7,7 @@ test.describe('a learner of two languages', () => {
     learnApi.notDue = [queueCard('a', 'shukran', 'Thank you')];
   });
 
-  test('switches to German: the page shows its cards on plain paper, and the choice stays', async ({ page, learnApi }) => {
+  test('switches to German: the page shows its cards on its scene, and the choice stays', async ({ page, learnApi }) => {
     await page.goto('/');
     await expect(page.getByText('shukran')).toBeVisible();
     expect(await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage)).toMatch(/darija.*\.webp/);
@@ -18,8 +18,8 @@ test.describe('a learner of two languages', () => {
 
     await expect(page.getByText('Entschuldigung')).toBeVisible();
     await expect(page.getByRole('button', { name: 'German' })).toHaveAttribute('aria-pressed', 'true');
-    // No German picture yet: the paper of the site
-    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage)).toBe('none');
+    // The scene follows the language
+    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage)).toMatch(/german.*\.webp/);
     // The app asks for the German set by name; the account starts there next time
     expect(learnApi.askedSets.at(-1)).toBe('german');
     expect(learnApi.chosen).toBe('german');
