@@ -5,11 +5,12 @@ import { AnswerChoicesComponent } from './answer-choices.component';
 const CHOICES = ['a lot', 'thank you', 'hello', 'bread'];
 
 describe('AnswerChoicesComponent', () => {
-  function render(chosen: string | null = null) {
+  function render(chosen: string | null = null, revealed = false) {
     const fixture = TestBed.createComponent(AnswerChoicesComponent);
     fixture.componentRef.setInput('choices', CHOICES);
     fixture.componentRef.setInput('answer', 'thank you');
     fixture.componentRef.setInput('chosen', chosen);
+    fixture.componentRef.setInput('revealed', revealed);
     const picked: string[] = [];
     fixture.componentInstance.picked.subscribe(meaning => picked.push(meaning));
     fixture.detectChanges();
@@ -34,6 +35,14 @@ describe('AnswerChoicesComponent', () => {
     await expect.element(page.getByRole('button', { name: 'hello, your answer' })).toHaveClass('wrong');
     await expect.element(page.getByRole('button', { name: 'thank you, the right meaning' })).toHaveClass('right');
     await expect.element(page.getByRole('button', { name: 'bread', exact: true })).toBeDisabled();
+  });
+
+  it('shows the right meaning without a pick when revealed, and takes none', async () => {
+    const picked = render(null, true);
+
+    await expect.element(page.getByRole('button', { name: 'thank you, the right meaning' })).toHaveClass('right');
+    await expect.element(page.getByRole('button', { name: 'hello', exact: true })).toBeDisabled();
+    expect(picked).toEqual([]);
   });
 
   it('shows a right answer once', async () => {

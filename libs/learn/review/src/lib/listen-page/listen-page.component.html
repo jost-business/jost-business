@@ -17,22 +17,30 @@
     </div>
   }
   @case ('ready') {
-    @if (store.current(); as question) {
+    @if (store.shown(); as question) {
+      @let picked = store.shownChosen();
+      <!-- Looking back, a skipped question shows its meaning too -->
+      @let settled = picked !== null || store.reviewing();
       <div class="where">
-        <p class="progress">{{ store.index() + 1 }} of {{ store.questions().length }}</p>
+        <p id="listen-position" class="progress">{{ store.shownIndex() + 1 }} of {{ store.questions().length }}</p>
         <!-- The same as the words above, for the eye -->
         <div class="bar" aria-hidden="true">
-          <span [style.width.%]="((store.index() + 1) / store.questions().length) * 100"></span>
+          <span [style.width.%]="((store.shownIndex() + 1) / store.questions().length) * 100"></span>
         </div>
       </div>
 
-      <!-- A swipe to the left moves on, like Next; unanswered, the question is skipped -->
-      <jost-swipe-card [behind]="store.questions().length - store.index() - 1" (swiped)="next()">
-        <section #questionArea class="message question" tabindex="-1" aria-labelledby="listen-heading">
+      <!-- To the left the next question, skipping one not answered; to the right, back to look at the one before -->
+      <jost-swipe-card
+        [canGoBack]="store.shownIndex() > 0"
+        [behind]="store.questions().length - store.shownIndex() - 1"
+        (swiped)="$event === 'next' ? next() : back()"
+      >
+        <!-- Named with where it is: looking back, two questions can say the same -->
+        <section #questionArea class="message question" tabindex="-1" aria-labelledby="listen-position listen-heading">
           <h2 id="listen-heading">What does it mean?</h2>
           <div class="heard">
             <!-- The word stays hidden until answered: the ear does the work -->
-            @if (store.answered()) {
+            @if (settled) {
               <p class="word" [attr.lang]="languages[question.card.language].lang">{{ question.card.front }}</p>
             }
             <button type="button" class="secondary" aria-keyshortcuts="Space" (click)="dispatch.clipPlayed({ url: question.card.clipUrl })">
@@ -41,30 +49,41 @@
             </button>
           </div>
 
-          <jost-answer-choices [choices]="question.choices" [answer]="question.card.back" [chosen]="store.chosen()" (picked)="choose($event)" />
+          <jost-answer-choices
+            [choices]="question.choices"
+            [answer]="question.card.back"
+            [chosen]="picked"
+            [revealed]="store.reviewing()"
+            (picked)="choose($event)"
+          />
 
           <!-- There before the answer, so a screen reader reads what comes into it -->
           <p class="verdict" role="status">
-            @if (store.answered()) {
-              @if (store.isRight()) {
+            @if (settled) {
+              @if (picked === question.card.back) {
                 Right.
               } @else {
-                Not this one: it means “<span lang="en">{{ question.card.back }}</span
-                >”. It comes again at the end.
+                {{ picked === null ? 'Skipped' : 'Not this one' }}: it means “<span lang="en">{{ question.card.back }}</span
+                >”.
+                @if (!store.reviewing()) {
+                  It comes again at the end.
+                }
               }
             }
           </p>
         </section>
       </jost-swipe-card>
 
-      @if (store.answered()) {
-        <button #nextButton type="button" class="primary next" aria-keyshortcuts="ArrowRight" (click)="next()">Next</button>
-      } @else {
+      <div class="actions">
+        <button type="button" class="secondary" aria-keyshortcuts="ArrowLeft" [disabled]="store.shownIndex() === 0" (click)="back()">Previous</button>
         <!-- Swipes and keys skip too; this is the way for everyone else -->
-        <button type="button" class="secondary next" aria-keyshortcuts="ArrowRight" (click)="next()">Skip</button>
-      }
+        <button #nextButton type="button" aria-keyshortcuts="ArrowRight" [class]="settled ? 'primary' : 'secondary'" (click)="next()">
+          {{ settled ? 'Next' : 'Skip' }}
+        </button>
+      </div>
       <p class="keys">
-        Keys: <kbd>Space</kbd> plays the clip again, <kbd>1</kbd>–<kbd>{{ choiceCount }}</kbd> pick a meaning, <kbd>→</kbd> moves on or skips.
+        Keys: <kbd>Space</kbd> plays the clip again, <kbd>1</kbd>–<kbd>{{ choiceCount }}</kbd> pick a meaning, <kbd>←</kbd> goes back to look,
+        <kbd>→</kbd> moves on or skips.
       </p>
     } @else if (store.isFinished()) {
       <div class="message">

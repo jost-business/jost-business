@@ -23,8 +23,5 @@
 // All buttons the same width, three before the answer and two after it;
 // minmax(0, …) lets a long label wrap on a phone instead of widening its column
 .actions {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--jost-space-2);
+  @include card-page.side-by-side-actions;
 }

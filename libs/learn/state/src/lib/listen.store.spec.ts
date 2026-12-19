@@ -96,6 +96,40 @@ describe('ListenStore', () => {
     expect(store.index()).toBe(4);
   });
 
+  it('goes back to look at the questions passed, as they were answered, and forward again', () => {
+    openWith(five());
+    dispatcher.dispatch(listenPageEvents.wentBack());
+    expect(store.reviewing()).toBe(false);
+
+    dispatcher.dispatch(listenPageEvents.answerChosen({ meaning: meaning('b') }));
+    dispatcher.dispatch(listenPageEvents.movedOn());
+    dispatcher.dispatch(listenPageEvents.movedOn());
+    dispatcher.dispatch(listenPageEvents.answerChosen({ meaning: meaning('c') }));
+
+    dispatcher.dispatch(listenPageEvents.wentBack());
+    expect(store.shown()?.card.id).toBe('b');
+    expect(store.reviewing()).toBe(true);
+    expect(store.shownChosen()).toBeNull();
+    dispatcher.dispatch(listenPageEvents.wentBack());
+    expect(store.shown()?.card.id).toBe('a');
+    expect(store.shownChosen()).toBe(meaning('b'));
+    // Before the first there is nothing; looking back takes no answer
+    dispatcher.dispatch(listenPageEvents.wentBack());
+    dispatcher.dispatch(listenPageEvents.answerChosen({ meaning: meaning('a') }));
+    expect(store.shown()?.card.id).toBe('a');
+    expect(store.shownChosen()).toBe(meaning('b'));
+    // Only c counts, answered right before looking back
+    expect(store.rightFirstTime()).toBe(1);
+
+    dispatcher.dispatch(listenPageEvents.movedOn());
+    dispatcher.dispatch(listenPageEvents.movedOn());
+    // Back at the question being asked, with its answer, nothing skipped on the way
+    expect(store.reviewing()).toBe(false);
+    expect(store.shown()?.card.id).toBe('c');
+    expect(store.shownChosen()).toBe(meaning('c'));
+    expect(store.index()).toBe(2);
+  });
+
   it('still counts a card answered wrongly when it is skipped the second time', () => {
     openWith(five().slice(0, 4));
 
@@ -232,6 +266,16 @@ describe('ListenStore', () => {
       for (let i = 0; i < 4; i++) dispatcher.dispatch(listenPageEvents.movedOn());
 
       expect(played).toEqual(['a', 'b', 'c', 'd']);
+    });
+
+    it('plays the question looked back at, and the one being asked on the way forward', () => {
+      openWith(five());
+      dispatcher.dispatch(listenPageEvents.answerChosen({ meaning: meaning('a') }));
+      dispatcher.dispatch(listenPageEvents.movedOn());
+      dispatcher.dispatch(listenPageEvents.wentBack());
+      dispatcher.dispatch(listenPageEvents.movedOn());
+
+      expect(played).toEqual(['a', 'b', 'a', 'b']);
     });
 
     it('plays nothing after the page closed', () => {

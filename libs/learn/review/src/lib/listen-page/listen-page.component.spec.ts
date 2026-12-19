@@ -108,7 +108,7 @@ describe('ListenPageComponent', () => {
     await expect.element(page.getByText('1 of 4')).toBeVisible();
     swipe(-120);
     await expect.element(page.getByText('2 of 4')).toBeVisible();
-    await expect.element(page.getByRole('region', { name: 'What does it mean?' })).toHaveFocus();
+    await expect.element(page.getByRole('region', { name: '2 of 4 What does it mean?' })).toHaveFocus();
 
     await userEvent.click(choice('A lot'));
     swipe(-120);
@@ -117,6 +117,46 @@ describe('ListenPageComponent', () => {
     await userEvent.click(page.getByRole('button', { name: 'Skip' }));
     await userEvent.keyboard('{ArrowRight}');
     await expect.element(page.getByRole('heading', { name: '1 of 1 right the first time' })).toBeVisible();
+  });
+
+  it('goes back to look at a question as it was answered, with ← or a swipe to the right, and on again', async () => {
+    await open(CARDS);
+    const card = document.querySelector<HTMLElement>('jost-swipe-card .card');
+    if (!card) throw new Error('No card');
+
+    await userEvent.keyboard('2');
+    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByText('3 of 5')).toBeVisible();
+
+    card.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, clientY: 200, pointerType: 'touch', isPrimary: true, bubbles: true }));
+    card.dispatchEvent(new PointerEvent('pointerup', { clientX: 320, clientY: 200, pointerType: 'touch', isPrimary: true, bubbles: true }));
+    await expect.element(page.getByText('2 of 5')).toBeVisible();
+    await expect.element(page.getByText('bzaf', { exact: true })).toBeVisible();
+    await expect.element(page.getByRole('status')).toHaveTextContent('Skipped: it means “A lot”.');
+    await expect.element(page.getByRole('region', { name: '2 of 5 What does it mean?' })).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.element(page.getByText('1 of 5')).toBeVisible();
+    await expect.element(page.getByRole('status')).toHaveTextContent('Not this one: it means “Thank you”.');
+    await expect.element(page.getByRole('button', { name: 'A lot, your answer' })).toBeDisabled();
+    await expect.element(page.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    // Only to look: a key picks nothing, not even for the question being asked (khobz stays unanswered below)
+    await userEvent.keyboard('1');
+    await expect.element(page.getByRole('button', { name: 'Thank you, the right meaning' })).toBeVisible();
+
+    await userEvent.click(page.getByRole('button', { name: 'Next' }));
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByText('3 of 5')).toBeVisible();
+    await expect.element(page.getByText('khobz', { exact: true })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('button', { name: 'Skip' })).toBeVisible();
+
+    // Back at an answered question, the keyboard lands on it, not on Next
+    await userEvent.keyboard('1');
+    await expect.element(page.getByRole('button', { name: 'Next' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByRole('region', { name: '3 of 5 What does it mean?' })).toHaveFocus();
   });
 
   it('says so when every question was skipped', async () => {

@@ -84,7 +84,10 @@ export const listenPageEvents = eventGroup({
     clipPlayed: type<{ url: string }>(),
     /** One of the meanings offered; only the first answer to a question counts. */
     answerChosen: type<{ meaning: string }>(),
+    /** On to the next question, skipping it when unanswered; looking back, one step forward again. */
     movedOn: type<void>(),
+    /** Back to look at the question before, as it was answered. */
+    wentBack: type<void>(),
   },
 });
 

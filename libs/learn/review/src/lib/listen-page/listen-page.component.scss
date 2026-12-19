@@ -33,3 +33,7 @@
   min-height: 1.45em;
   font-weight: 600;
 }
+
+.actions {
+  @include card-page.side-by-side-actions;
+}

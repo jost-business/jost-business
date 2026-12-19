@@ -1,7 +1,8 @@
 <!-- An answer's state in words too, for those who do not see the colours -->
 <ol class="choices" aria-label="What does it mean?">
+  @let done = chosen() !== null || revealed();
   @for (choice of choices(); track choice; let index = $index) {
-    @let right = chosen() !== null && choice === answer();
+    @let right = done && choice === answer();
     @let wrong = chosen() === choice && choice !== answer();
     @let note = right ? ', the right meaning' : wrong ? ', your answer' : '';
     <li>
@@ -10,7 +11,7 @@
         class="choice"
         [class.right]="right"
         [class.wrong]="wrong"
-        [disabled]="chosen() !== null"
+        [disabled]="done"
         [attr.aria-keyshortcuts]="index + 1"
         (click)="picked.emit(choice)"
       >

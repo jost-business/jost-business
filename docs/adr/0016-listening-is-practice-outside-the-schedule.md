@@ -78,6 +78,9 @@ Chosen: **Option A**, as the user decided.
   on. The round ends with how many were right the first time.
 - A question can be skipped (Skip, →, or a swipe to the left): it does not
   come again and is not counted.
+- Previous, ← or a swipe to the right go back to look at the questions
+  passed, as they were answered (or with their meaning, when skipped);
+  they take no new answer, so the count stays what it was.
 - Nothing is sent or stored.
 
 ## Consequences

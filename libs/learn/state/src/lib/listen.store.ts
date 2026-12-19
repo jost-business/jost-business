@@ -26,10 +26,14 @@ interface ListenState {
   cards: LearnBrowseCard[];
   /** The round; a question answered wrongly is asked again at its end. */
   questions: ListenQuestion[];
-  /** The question shown; questions.length once all were answered. */
+  /** The question being asked; questions.length once all were answered. */
   index: number;
-  /** The meaning picked for the question shown; null until then. */
+  /** The meaning picked for the question being asked; null until then. */
   chosen: string | null;
+  /** What was picked for each question passed, null where it was skipped. */
+  picks: (string | null)[];
+  /** How many questions back the user looks; 0 at the question being asked. */
+  back: number;
   /** Questions answered right the first time they were asked. */
   rightFirstTime: number;
   /** Questions moved past unanswered the first time they were asked: they are not counted. */
@@ -45,18 +49,27 @@ interface ListenState {
 export const ListenStore = signalStore(
   { providedIn: 'root' },
 
-  withState<ListenState>({ status: 'idle', cards: [], questions: [], index: 0, chosen: null, rightFirstTime: 0, skipped: 0, error: null }),
+  withState<ListenState>({ status: 'idle', cards: [], questions: [], index: 0, chosen: null, picks: [], back: 0, rightFirstTime: 0, skipped: 0, error: null }),
 
   withLabelFilter({ ...listenPageEvents, unknownLabelsDropped: listenStoreEvents.unknownLabelsDropped }),
 
-  withComputed(({ status, cards, questions, index, chosen, skipped }) => {
+  withComputed(({ status, cards, questions, index, chosen, picks, back, skipped }) => {
     const current = computed<ListenQuestion | undefined>(() => questions()[index()]);
+    const shownIndex = computed(() => index() - back());
+    const reviewing = computed(() => back() > 0);
     return {
       current,
       answered: computed(() => chosen() !== null),
       isRight: computed(() => chosen() !== null && chosen() === current()?.card.back),
+      /** The question on the page: the one being asked, or one passed that the user looks back at. */
+      shownIndex,
+      shown: computed<ListenQuestion | undefined>(() => questions()[shownIndex()]),
+      /** Looking back: the question shows how it was answered and takes no answer. */
+      reviewing,
+      /** What was picked for the question on the page; null while unanswered, and for one skipped. */
+      shownChosen: computed(() => (reviewing() ? (picks()[shownIndex()] ?? null) : chosen())),
       /** Every question was answered or skipped, those asked again too. */
-      isFinished: computed(() => status() === 'ready' && questions().length > 0 && index() >= questions().length),
+      isFinished: computed(() => status() === 'ready' && questions().length > 0 && shownIndex() >= questions().length),
       /** The cards of the round that were answered, each counted once. */
       asked: computed(() => questions().filter(question => !question.again).length - skipped()),
       /** There are cards, but fewer than four different meanings: no question can be asked. */
@@ -77,6 +90,8 @@ export const ListenStore = signalStore(
       questions: payload.questions,
       index: 0,
       chosen: null,
+      picks: [],
+      back: 0,
       rightFirstTime: 0,
       skipped: 0,
     })),
@@ -86,7 +101,7 @@ export const ListenStore = signalStore(
     // on), so the place is not what is remembered
     on(listenPageEvents.answerChosen, ({ payload }, state) => {
       const question = state.questions[state.index];
-      if (!question || state.chosen !== null) return {};
+      if (!question || state.chosen !== null || state.back > 0) return {};
       const right = payload.meaning === question.card.back;
       return {
         chosen: payload.meaning,
@@ -96,11 +111,14 @@ export const ListenStore = signalStore(
     }),
     // Unanswered, the question is skipped: it does not come again and does not count
     on(listenPageEvents.movedOn, (_event, state) => {
+      if (state.back > 0) return { back: state.back - 1 };
       const question = state.questions[state.index];
       if (!question) return {};
       const skipped = state.chosen === null && !question.again;
-      return { index: state.index + 1, chosen: null, skipped: state.skipped + (skipped ? 1 : 0) };
+      return { index: state.index + 1, chosen: null, picks: [...state.picks, state.chosen], skipped: state.skipped + (skipped ? 1 : 0) };
     }),
+    // Only to look: the question being asked keeps its answer, or waits for one
+    on(listenPageEvents.wentBack, (_event, state) => (state.index - state.back > 0 ? { back: state.back + 1 } : {})),
   ),
 
   withEventHandlers(
@@ -152,8 +170,8 @@ export const ListenStore = signalStore(
         ignoreElements(),
       ),
       // One clip at a time while the page is open: each question plays when
-      // it comes up, again on request, and once more after a wrong answer,
-      // now that the word is shown
+      // it comes up (looking back too), again on request, and once more
+      // after a wrong answer, now that the word is shown
       player$: events.on(listenPageEvents.opened).pipe(
         switchMap(() =>
           merge(
@@ -162,9 +180,9 @@ export const ListenStore = signalStore(
               filter(() => store.answered() && !store.isRight()),
               map(() => store.current()?.card.clipUrl ?? null),
             ),
-            events.on(listenStoreEvents.roundDealt, listenPageEvents.movedOn).pipe(
+            events.on(listenStoreEvents.roundDealt, listenPageEvents.movedOn, listenPageEvents.wentBack).pipe(
               filter(() => store.status() === 'ready'),
-              map(() => store.current()),
+              map(() => store.shown()),
               distinctUntilChanged(),
               map(question => question?.card.clipUrl ?? null),
             ),

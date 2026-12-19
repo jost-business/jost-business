@@ -6,6 +6,14 @@
 @use 'sheet';
 @use 'touch-controls' as touch;
 
+// Back and on, side by side, each as wide as the other
+@mixin side-by-side-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--jost-space-2);
+}
+
 @mixin card-page {
   :host {
     display: grid;

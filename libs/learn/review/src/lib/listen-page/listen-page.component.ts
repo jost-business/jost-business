@@ -9,9 +9,10 @@ import { handlesSpace, isPageKey, isTyping } from '../keys';
 
 /**
  * Hearing a card and picking its meaning among four (ADR 0016), outside the
- * schedule. Keys: Space plays the clip again, 1–4 pick a meaning, → moves on,
- * and on a phone so does a swipe to the left; unanswered, a question is
- * skipped. A card answered wrongly comes again at the end of the round.
+ * schedule. Keys: Space plays the clip again, 1–4 pick a meaning, → moves on
+ * (skipping a question not answered), ← goes back to look at the questions
+ * passed; on a phone a swipe to the left or right does the same. A card
+ * answered wrongly comes again at the end of the round.
  */
 @Component({
   selector: 'jost-listen-page',
@@ -38,6 +39,8 @@ export class ListenPageComponent {
   private readonly retryButton = viewChild<ElementRef<HTMLButtonElement>>('retryButton');
   /** The user moved the page on: the keyboard follows once it shows the result. Not when the page just opened. */
   private movedOn = false;
+  /** A meaning was just picked: the keyboard goes on to Next. */
+  private picked = false;
 
   constructor() {
     this.dispatch.opened({ labelIds: labelIdsFrom(inject(ActivatedRoute).snapshot.queryParamMap.get('labels')) });
@@ -46,11 +49,14 @@ export class ListenPageComponent {
     // The meaning buttons are disabled once one is picked: the keyboard goes
     // on to Next, which a screen reader reaches right after the verdict
     afterRenderEffect(() => {
-      if (this.store.answered()) this.nextButton()?.nativeElement.focus();
+      this.store.chosen();
+      if (!this.picked) return;
+      this.nextButton()?.nativeElement.focus();
+      this.picked = false;
     });
     // What the user acted on may go away: the keyboard goes to what shows now
     afterRenderEffect(() => {
-      this.store.current();
+      this.store.shown();
       const status = this.store.status();
       if (!this.movedOn || status === 'loading') return;
       (this.questionArea() ?? this.endHeading() ?? this.retryButton())?.nativeElement.focus();
@@ -59,13 +65,20 @@ export class ListenPageComponent {
   }
 
   protected choose(meaning: string): void {
-    if (this.store.answered()) return;
+    if (this.store.answered() || this.store.reviewing()) return;
+    this.picked = true;
     this.dispatch.answerChosen({ meaning });
   }
 
   protected next(): void {
     this.movedOn = true;
     this.dispatch.movedOn();
+  }
+
+  protected back(): void {
+    if (this.store.shownIndex() === 0) return;
+    this.movedOn = true;
+    this.dispatch.wentBack();
   }
 
   protected reshuffle(): void {
@@ -82,7 +95,7 @@ export class ListenPageComponent {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || isTyping(event.target)) return;
     // Keys on the rest of the site (header, the update notice) are theirs
     if (!isPageKey(event, this.host.nativeElement)) return;
-    const question = this.store.status() === 'ready' ? this.store.current() : undefined;
+    const question = this.store.status() === 'ready' ? this.store.shown() : undefined;
     if (!question) return;
 
     const picked = Number(event.key);
@@ -92,6 +105,9 @@ export class ListenPageComponent {
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
       this.next();
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      this.back();
     } else if (event.key === ' ') {
       if (handlesSpace(event.target)) return;
       event.preventDefault();
