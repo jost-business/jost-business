@@ -76,6 +76,8 @@ Chosen: **Option A**, as the user decided.
 - A wrong answer shows the right meaning and the word, plays the clip again
   and brings the card back at the end of the round, its meanings one place
   on. The round ends with how many were right the first time.
+- A question can be skipped (Skip, →, or a swipe to the left): it does not
+  come again and is not counted.
 - Nothing is sent or stored.
 
 ## Consequences

@@ -32,6 +32,8 @@ interface ListenState {
   chosen: string | null;
   /** Questions answered right the first time they were asked. */
   rightFirstTime: number;
+  /** Questions moved past unanswered the first time they were asked: they are not counted. */
+  skipped: number;
   error: string | null;
 }
 
@@ -43,20 +45,20 @@ interface ListenState {
 export const ListenStore = signalStore(
   { providedIn: 'root' },
 
-  withState<ListenState>({ status: 'idle', cards: [], questions: [], index: 0, chosen: null, rightFirstTime: 0, error: null }),
+  withState<ListenState>({ status: 'idle', cards: [], questions: [], index: 0, chosen: null, rightFirstTime: 0, skipped: 0, error: null }),
 
   withLabelFilter({ ...listenPageEvents, unknownLabelsDropped: listenStoreEvents.unknownLabelsDropped }),
 
-  withComputed(({ status, cards, questions, index, chosen }) => {
+  withComputed(({ status, cards, questions, index, chosen, skipped }) => {
     const current = computed<ListenQuestion | undefined>(() => questions()[index()]);
     return {
       current,
       answered: computed(() => chosen() !== null),
       isRight: computed(() => chosen() !== null && chosen() === current()?.card.back),
-      /** Every question was answered, those asked again too. */
+      /** Every question was answered or skipped, those asked again too. */
       isFinished: computed(() => status() === 'ready' && questions().length > 0 && index() >= questions().length),
-      /** The cards of the round, each counted once. */
-      asked: computed(() => questions().filter(question => !question.again).length),
+      /** The cards of the round that were answered, each counted once. */
+      asked: computed(() => questions().filter(question => !question.again).length - skipped()),
       /** There are cards, but fewer than four different meanings: no question can be asked. */
       tooFewMeanings: computed(() => status() === 'ready' && cards().length > 0 && !hasEnoughMeanings(cards())),
     };
@@ -76,6 +78,7 @@ export const ListenStore = signalStore(
       index: 0,
       chosen: null,
       rightFirstTime: 0,
+      skipped: 0,
     })),
 
     // The first answer counts; a wrong one brings the card back at the end
@@ -91,7 +94,13 @@ export const ListenStore = signalStore(
         questions: right ? state.questions : [...state.questions, { ...question, choices: [...question.choices.slice(1), question.choices[0]], again: true }],
       };
     }),
-    on(listenPageEvents.movedOn, (_event, state) => (state.chosen === null ? {} : { index: state.index + 1, chosen: null })),
+    // Unanswered, the question is skipped: it does not come again and does not count
+    on(listenPageEvents.movedOn, (_event, state) => {
+      const question = state.questions[state.index];
+      if (!question) return {};
+      const skipped = state.chosen === null && !question.again;
+      return { index: state.index + 1, chosen: null, skipped: state.skipped + (skipped ? 1 : 0) };
+    }),
   ),
 
   withEventHandlers(

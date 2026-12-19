@@ -94,7 +94,7 @@ describe('ListenPageComponent', () => {
     http.expectNone(req => !req.url.endsWith('/browse'));
   });
 
-  it('moves on with a swipe to the left once answered, not before', async () => {
+  it('moves on with a swipe to the left, and skips a question not answered', async () => {
     await open(CARDS);
     const card = document.querySelector<HTMLElement>('jost-swipe-card .card');
     if (!card) throw new Error('No card');
@@ -103,15 +103,28 @@ describe('ListenPageComponent', () => {
       card.dispatchEvent(new PointerEvent('pointerup', { clientX: 200 + dx, clientY: 200, pointerType: 'touch', isPrimary: true, bubbles: true }));
     };
 
-    // Unanswered, the card does not fly out: it stays, and so does the question
-    swipe(-120);
-    expect(document.querySelector('jost-swipe-card .leaving')).toBeNull();
+    // There is no question before: a swipe to the right goes nowhere
+    swipe(120);
     await expect.element(page.getByText('1 of 4')).toBeVisible();
-    await userEvent.click(choice('Thank you'));
     swipe(-120);
-
     await expect.element(page.getByText('2 of 4')).toBeVisible();
     await expect.element(page.getByRole('region', { name: 'What does it mean?' })).toHaveFocus();
+
+    await userEvent.click(choice('A lot'));
+    swipe(-120);
+    await expect.element(page.getByText('3 of 4')).toBeVisible();
+    // Skipped, and not counted
+    await userEvent.click(page.getByRole('button', { name: 'Skip' }));
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByRole('heading', { name: '1 of 1 right the first time' })).toBeVisible();
+  });
+
+  it('says so when every question was skipped', async () => {
+    await open(CARDS);
+
+    for (let i = 0; i < CARDS.length; i++) await userEvent.keyboard('{ArrowRight}');
+
+    await expect.element(page.getByRole('heading', { name: 'You skipped every question' })).toHaveFocus();
   });
 
   it('shows the right meaning after a wrong one, plays the card again and asks it at the end', async () => {

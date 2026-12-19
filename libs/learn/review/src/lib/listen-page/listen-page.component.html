@@ -26,8 +26,8 @@
         </div>
       </div>
 
-      <!-- Once answered, a swipe to the left moves on, like Next; before, the card only gives a little -->
-      <jost-swipe-card [canGoNext]="store.answered()" [behind]="store.questions().length - store.index() - 1" (swiped)="next()">
+      <!-- A swipe to the left moves on, like Next; unanswered, the question is skipped -->
+      <jost-swipe-card [behind]="store.questions().length - store.index() - 1" (swiped)="next()">
         <section #questionArea class="message question" tabindex="-1" aria-labelledby="listen-heading">
           <h2 id="listen-heading">What does it mean?</h2>
           <div class="heard">
@@ -59,13 +59,22 @@
 
       @if (store.answered()) {
         <button #nextButton type="button" class="primary next" aria-keyshortcuts="ArrowRight" (click)="next()">Next</button>
+      } @else {
+        <!-- Swipes and keys skip too; this is the way for everyone else -->
+        <button type="button" class="secondary next" aria-keyshortcuts="ArrowRight" (click)="next()">Skip</button>
       }
       <p class="keys">
-        Keys: <kbd>Space</kbd> plays the clip again, <kbd>1</kbd>–<kbd>{{ choiceCount }}</kbd> pick a meaning, <kbd>→</kbd> moves on.
+        Keys: <kbd>Space</kbd> plays the clip again, <kbd>1</kbd>–<kbd>{{ choiceCount }}</kbd> pick a meaning, <kbd>→</kbd> moves on or skips.
       </p>
     } @else if (store.isFinished()) {
       <div class="message">
-        <h2 #endHeading tabindex="-1">{{ store.rightFirstTime() }} of {{ store.asked() }} right the first time</h2>
+        <h2 #endHeading tabindex="-1">
+          @if (store.asked() === 0) {
+            You skipped every question
+          } @else {
+            {{ store.rightFirstTime() }} of {{ store.asked() }} right the first time
+          }
+        </h2>
         <button type="button" class="primary" (click)="reshuffle()">Shuffle and start again</button>
       </div>
     } @else if (store.tooFewMeanings()) {

@@ -9,9 +9,9 @@ import { handlesSpace, isPageKey, isTyping } from '../keys';
 
 /**
  * Hearing a card and picking its meaning among four (ADR 0016), outside the
- * schedule. Keys: Space plays the clip again, 1–4 pick a meaning, → moves on
- * once answered, and on a phone so does a swipe to the left. A card answered
- * wrongly comes again at the end of the round.
+ * schedule. Keys: Space plays the clip again, 1–4 pick a meaning, → moves on,
+ * and on a phone so does a swipe to the left; unanswered, a question is
+ * skipped. A card answered wrongly comes again at the end of the round.
  */
 @Component({
   selector: 'jost-listen-page',
@@ -64,7 +64,6 @@ export class ListenPageComponent {
   }
 
   protected next(): void {
-    if (!this.store.answered()) return;
     this.movedOn = true;
     this.dispatch.movedOn();
   }

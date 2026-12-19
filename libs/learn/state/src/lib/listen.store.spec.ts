@@ -61,10 +61,8 @@ describe('ListenStore', () => {
     expect(store.current()?.card.clipUrl).toBe('/api/learn/clips/b-abcd1234.m4a');
   });
 
-  it('counts a right first answer and moves on only once answered', () => {
+  it('counts a right first answer', () => {
     openWith(five());
-    dispatcher.dispatch(listenPageEvents.movedOn());
-    expect(asked()).toBe('a');
 
     dispatcher.dispatch(listenPageEvents.answerChosen({ meaning: meaning('a') }));
     expect(store.isRight()).toBe(true);
@@ -77,6 +75,36 @@ describe('ListenStore', () => {
     dispatcher.dispatch(listenPageEvents.movedOn());
     expect(asked()).toBe('b');
     expect(store.answered()).toBe(false);
+  });
+
+  it('skips a question moved past unanswered: it does not come again or count', () => {
+    openWith(five().slice(0, 4));
+
+    dispatcher.dispatch(listenPageEvents.movedOn());
+    expect(asked()).toBe('b');
+    for (const id of ['b', 'c', 'd']) {
+      dispatcher.dispatch(listenPageEvents.answerChosen({ meaning: meaning(id) }));
+      dispatcher.dispatch(listenPageEvents.movedOn());
+    }
+
+    expect(store.isFinished()).toBe(true);
+    expect(store.questions()).toHaveLength(4);
+    expect(store.asked()).toBe(3);
+    expect(store.rightFirstTime()).toBe(3);
+    // Past the end, nothing moves
+    dispatcher.dispatch(listenPageEvents.movedOn());
+    expect(store.index()).toBe(4);
+  });
+
+  it('still counts a card answered wrongly when it is skipped the second time', () => {
+    openWith(five().slice(0, 4));
+
+    dispatcher.dispatch(listenPageEvents.answerChosen({ meaning: meaning('b') }));
+    for (let i = 0; i < 5; i++) dispatcher.dispatch(listenPageEvents.movedOn());
+
+    expect(store.isFinished()).toBe(true);
+    expect(store.asked()).toBe(1);
+    expect(store.rightFirstTime()).toBe(0);
   });
 
   it('asks a card answered wrongly again at the end, its meanings in another order, until it is right', () => {
@@ -197,6 +225,13 @@ describe('ListenStore', () => {
       dispatcher.dispatch(listenPageEvents.movedOn());
 
       expect(played).toEqual(['a', 'a', 'a', 'b', 'c']);
+    });
+
+    it('plays the next question when one is skipped, and nothing after the last', () => {
+      openWith(five().slice(0, 4));
+      for (let i = 0; i < 4; i++) dispatcher.dispatch(listenPageEvents.movedOn());
+
+      expect(played).toEqual(['a', 'b', 'c', 'd']);
     });
 
     it('plays nothing after the page closed', () => {

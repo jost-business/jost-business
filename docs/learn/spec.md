@@ -148,9 +148,9 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      Flip and Listen (`?mode=listen`). Listen plays a card with its word
      hidden and offers four meanings (keys 1–4), the wrong ones from cards
      sharing a label first, then from the whole language. A wrong answer
-     shows the right one and comes again at the end of the round. Once
-     answered, a swipe to the left moves on, like Next; before, the card
-     only gives a little. Outside the schedule: nothing sent or kept.
+     shows the right one and comes again at the end of the round. A swipe
+     to the left (or →) moves on, like Next; unanswered, the question is
+     skipped and not counted. Outside the schedule: nothing sent or kept.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:
