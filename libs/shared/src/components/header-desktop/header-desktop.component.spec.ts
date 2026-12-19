@@ -55,10 +55,11 @@ describe('HeaderDesktopComponent', () => {
     await expect.element(page.getByRole('link', { name: 'Capture' })).toHaveAttribute('href', '/learn/capture');
     await expect.element(page.getByRole('link', { name: 'Words' })).toHaveAttribute('href', '/learn/words');
     await expect.element(page.getByRole('link', { name: 'Wishes' })).toHaveAttribute('href', '/learn/wishes');
+    await expect.element(page.getByRole('link', { name: 'Record' })).toHaveAttribute('href', '/learn/record');
   });
 
   it('lists neither the playground nor capture for an account without those permissions', async () => {
-    await render(LOGGED_IN, ['can_view set:darija']);
+    await render(LOGGED_IN, ['can_view set:darija', 'can_wish set:darija']);
 
     expect(page.getByRole('link', { name: 'Playground' }).elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: 'Admin' }).elements()).toHaveLength(0);
@@ -83,11 +84,13 @@ describe('HeaderDesktopComponent', () => {
   });
 
   it('lists Learn for a learner of any language set, without capture', async () => {
-    await render(LOGGED_IN, ['can_view set:german']);
+    await render(LOGGED_IN, ['can_view set:german', 'can_wish set:german']);
 
     await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
     await expect.element(page.getByRole('link', { name: 'Words' })).toBeVisible();
     expect(page.getByRole('link', { name: 'Capture' }).elements()).toHaveLength(0);
+    // Recording is for the speakers of a set (ADR 0014)
+    expect(page.getByRole('link', { name: 'Record' }).elements()).toHaveLength(0);
     // Learn SRS only where the admin granted it (ADR 0017)
     expect(page.getByRole('link', { name: 'Learn SRS' }).elements()).toHaveLength(0);
   });
@@ -99,12 +102,13 @@ describe('HeaderDesktopComponent', () => {
     await expect.element(page.getByRole('link', { name: 'Learn SRS' })).toHaveAttribute('href', '/learn/srs');
   });
 
-  it('lists only Wishes under Learn for an account that speaks a set without learning one', async () => {
+  it('lists only Record under Learn for an account that speaks a set without learning one', async () => {
     await render(LOGGED_IN, ['can_record set:darija']);
 
-    await expect.element(page.getByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/learn/wishes');
+    await expect.element(page.getByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/learn/record');
     await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
-    await expect.element(page.getByRole('link', { name: 'Wishes' })).toHaveTextContent('01Wishes');
+    await expect.element(page.getByRole('link', { name: 'Record' })).toHaveTextContent('01Record');
+    expect(page.getByRole('link', { name: 'Wishes' }).elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: 'Cards' }).elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: 'Words' }).elements()).toHaveLength(0);
   });

@@ -31,14 +31,6 @@ h2 {
   margin-bottom: 0;
 }
 
-.recorders {
-  display: grid;
-  gap: var(--jost-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .error {
   @include sheet.error-box;
 }

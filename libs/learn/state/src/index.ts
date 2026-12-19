@@ -13,4 +13,5 @@ export * from './lib/words.store';
 export * from './lib/language.store';
 export { labelIdsFrom } from './lib/label-filter';
 export * from './lib/wishes.store';
+export * from './lib/record.store';
 export { MAX_SPOKEN_MS } from './lib/microphone-recorder';

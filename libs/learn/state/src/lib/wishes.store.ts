@@ -1,26 +1,25 @@
-import { computed, inject } from '@angular/core';
+import { inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { catchError, concatMap, EMPTY, exhaustMap, filter, forkJoin, map, merge, mergeMap, of, switchMap, takeUntil } from 'rxjs';
-import { signalStore, withComputed, withState } from '@ngrx/signals';
+import { catchError, concatMap, filter, map, merge, mergeMap, of, switchMap, takeUntil } from 'rxjs';
+import { signalStore, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { mapResponse } from '@ngrx/operators';
-import type { LearnWishCreate, LearnWishDto, LearnWishRecordedDto } from '@jost/models';
+import type { LearnWishCreate, LearnWishDto } from '@jost/models';
 import { ACCOUNT_EVENTS, API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
-import { accountStreamEvents, learnApiEvents, microphoneEvents, wishesPageEvents } from './learn-events';
+import { accountStreamEvents, learnApiEvents, wishesPageEvents } from './learn-events';
 import { forChosenLanguage, LanguageStore } from './language.store';
-import { recordMicrophone, takeFileName } from './microphone-recorder';
 
 export type WishesStatus = 'idle' | 'loading' | 'ready' | 'failed';
-/** 'asking' while the browser asks whether the microphone may be used. */
-export type MicrophoneStatus = 'idle' | 'asking' | 'recording';
 
 interface WishesState {
   status: WishesStatus;
-  /** The chosen set's open wishes, oldest first; none while the account learns no set. */
+  /**
+   * The chosen set's open wishes the account may see, oldest first: a
+   * learner's own, all of them for its speakers and editors. None while the
+   * account learns no set.
+   */
   wishes: LearnWishDto[];
-  /** The open wishes of every set the account speaks (or edits), whatever set is chosen. */
-  toRecord: LearnWishDto[];
   error: string | null;
 
   /** A wish was sent and not answered yet. */
@@ -29,27 +28,13 @@ interface WishesState {
   /** Counts the wishes made on this page: the form starts empty again with each. */
   wishesMade: number;
   withdrawError: string | null;
-
-  /** The wish a take is being recorded or kept for: one at a time. */
-  recordingFor: string | null;
-  microphone: MicrophoneStatus;
-  /** The last take, to listen to and save, or to record again. */
-  take: Blob | null;
-  saving: boolean;
-  recordError: string | null;
-  /** The card the last saved take became, to say so. */
-  recorded: LearnWishRecordedDto | null;
 }
-
-const noTake = { recordingFor: null, microphone: 'idle' as const, take: null, saving: false };
-
-const without = (wishes: LearnWishDto[], id: string) => wishes.filter(wish => wish.id !== id);
 
 /**
  * Word wishes (ADR 0014): a learner asks for words of the chosen set by
- * their English meaning; a speaker records the wishes of the sets they speak
- * with the microphone, and each becomes a card. The lists follow what others
- * do at once, through the account's event stream. Events only (ADR 0006).
+ * their English meaning, an editor writes them ahead. A speaker records them
+ * on another page (RecordStore). The list follows what others do at once,
+ * through the account's event stream. Events only (ADR 0006).
  */
 export const WishesStore = signalStore(
   { providedIn: 'root' },
@@ -57,35 +42,20 @@ export const WishesStore = signalStore(
   withState<WishesState>({
     status: 'idle',
     wishes: [],
-    toRecord: [],
     error: null,
     wishing: false,
     wishError: null,
     wishesMade: 0,
     withdrawError: null,
-    ...noTake,
-    recordError: null,
-    recorded: null,
   }),
 
-  withComputed(({ toRecord, recordingFor }) => ({
-    /** The wish whose take is being recorded or kept. */
-    recordingWish: computed(() => toRecord().find(wish => wish.id === recordingFor()) ?? null),
-  })),
-
   withReducer(
-    on(wishesPageEvents.opened, () => ({ status: 'loading' as const, error: null, wishError: null, withdrawError: null, recordError: null, recorded: null })),
+    on(wishesPageEvents.opened, () => ({ status: 'loading' as const, error: null, wishError: null, withdrawError: null })),
     on(wishesPageEvents.retried, () => ({ status: 'loading' as const, error: null })),
-    on(wishesPageEvents.closed, () => ({ status: 'idle' as const, ...noTake })),
+    on(wishesPageEvents.closed, () => ({ status: 'idle' as const })),
     // Another language: the open page shows its wishes; a closed one loads when it opens
     on(learnApiEvents.languageChanged, (_event, state) => (state.status === 'idle' ? {} : { status: 'loading' as const, error: null })),
-    on(learnApiEvents.wishesLoaded, ({ payload }, state) => ({
-      status: 'ready' as const,
-      wishes: payload.wishes,
-      toRecord: payload.toRecord,
-      // Someone else recorded or withdrew the wish meanwhile: its take has nothing left to become
-      ...(state.recordingFor && !state.saving && !payload.toRecord.some(wish => wish.id === state.recordingFor) ? noTake : {}),
-    })),
+    on(learnApiEvents.wishesLoaded, ({ payload }) => ({ status: 'ready' as const, wishes: payload.wishes })),
     on(learnApiEvents.wishesLoadFailed, ({ payload }) => ({ status: 'failed' as const, error: payload.message })),
 
     on(wishesPageEvents.wished, () => ({ wishing: true, wishError: null })),
@@ -98,32 +68,8 @@ export const WishesStore = signalStore(
     on(learnApiEvents.wishFailed, ({ payload }) => ({ wishing: false, wishError: payload.message })),
 
     on(wishesPageEvents.withdrawn, () => ({ withdrawError: null })),
-    on(learnApiEvents.wishWithdrawn, ({ payload }, state) => ({
-      wishes: without(state.wishes, payload.id),
-      toRecord: without(state.toRecord, payload.id),
-      ...(state.recordingFor === payload.id ? noTake : {}),
-    })),
+    on(learnApiEvents.wishWithdrawn, ({ payload }, state) => ({ wishes: state.wishes.filter(wish => wish.id !== payload.id) })),
     on(learnApiEvents.wishWithdrawFailed, ({ payload }) => ({ withdrawError: payload.message })),
-
-    // A new take replaces the last one; none starts while one is recorded or saved
-    on(wishesPageEvents.recordingStarted, ({ payload }, state) =>
-      state.microphone !== 'idle' || state.saving
-        ? {}
-        : { recordingFor: payload.wishId, microphone: 'asking' as const, take: null, recordError: null, recorded: null },
-    ),
-    // Only for a take whose wish is still there (record$ ends the recording otherwise)
-    on(microphoneEvents.started, (_event, state) => (state.recordingFor ? { microphone: 'recording' as const } : {})),
-    on(microphoneEvents.finished, ({ payload }, state) => (state.recordingFor ? { microphone: 'idle' as const, take: payload.file } : {})),
-    on(microphoneEvents.failed, ({ payload }, state) => (state.recordingFor ? { microphone: 'idle' as const, take: null, recordError: payload.message } : {})),
-    on(wishesPageEvents.takeDiscarded, (_event, state) => (state.saving ? {} : noTake)),
-    on(wishesPageEvents.takeSaved, () => ({ saving: true, recordError: null })),
-    on(learnApiEvents.wishRecorded, ({ payload }, state) => ({
-      ...noTake,
-      recorded: payload.card,
-      wishes: without(state.wishes, payload.wishId),
-      toRecord: without(state.toRecord, payload.wishId),
-    })),
-    on(learnApiEvents.wishRecordFailed, ({ payload }) => ({ saving: false, recordError: payload.message })),
   ),
 
   withEventHandlers(
@@ -138,22 +84,19 @@ export const WishesStore = signalStore(
       load$: merge(
         events.on(wishesPageEvents.opened, wishesPageEvents.retried),
         events.on(learnApiEvents.languageChanged).pipe(filter(() => store.status() === 'loading')),
-        // Quietly, keeping the lists shown until the new ones are there
+        // Quietly, keeping the list shown until the new one is there
         events.on(accountStreamEvents.wishesChanged).pipe(filter(() => store.status() !== 'idle')),
       ).pipe(
         // The newest answer wins: a change while loading asks again
         switchMap(() =>
-          forkJoin({
-            wishes: forChosenLanguage(
-              events,
-              language,
-              set => http.get<LearnWishDto[]>(`${apiBaseUrl}/learn/sets/${set}/wishes`),
-              () => of<LearnWishDto[]>([]),
-            ),
-            toRecord: http.get<LearnWishDto[]>(`${apiBaseUrl}/learn/wishes/to-record`),
-          }).pipe(
+          forChosenLanguage(
+            events,
+            language,
+            set => http.get<LearnWishDto[]>(`${apiBaseUrl}/learn/sets/${set}/wishes`),
+            () => of<LearnWishDto[]>([]),
+          ).pipe(
             mapResponse({
-              next: loaded => learnApiEvents.wishesLoaded(loaded),
+              next: wishes => learnApiEvents.wishesLoaded({ wishes }),
               error: error => learnApiEvents.wishesLoadFailed({ message: apiErrorMessage(error) }),
             }),
             takeUntil(events.on(wishesPageEvents.closed)),
@@ -201,42 +144,6 @@ export const WishesStore = signalStore(
             ),
           ),
         ),
-      ),
-
-      // One take at a time. Leaving the page, throwing the take away, or its
-      // wish going (recorded by someone else, withdrawn) ends it and lets go
-      // of the microphone; a new start then records the new wish only
-      record$: events.on(wishesPageEvents.recordingStarted).pipe(
-        filter(() => store.microphone() === 'asking'),
-        exhaustMap(() =>
-          recordMicrophone(events.on(wishesPageEvents.recordingStopped)).pipe(
-            takeUntil(
-              merge(
-                events.on(wishesPageEvents.closed, wishesPageEvents.takeDiscarded),
-                events.on(learnApiEvents.wishesLoaded, learnApiEvents.wishWithdrawn).pipe(filter(() => store.recordingFor() === null)),
-              ),
-            ),
-          ),
-        ),
-      ),
-
-      save$: events.on(wishesPageEvents.takeSaved).pipe(
-        exhaustMap(({ payload }) => {
-          const take = store.take();
-          if (!take) return EMPTY;
-          // The text fields before the file, as the API reads them
-          const body = new FormData();
-          body.append('front', payload.front);
-          if (payload.usage) body.append('usage', payload.usage);
-          if (payload.example) body.append('example', payload.example);
-          body.append('file', take, takeFileName(take));
-          return http.post<LearnWishRecordedDto>(`${apiBaseUrl}/learn/wishes/${encodeURIComponent(payload.wishId)}/card`, body).pipe(
-            mapResponse({
-              next: card => learnApiEvents.wishRecorded({ wishId: payload.wishId, card }),
-              error: error => learnApiEvents.wishRecordFailed({ wishId: payload.wishId, message: apiErrorMessage(error) }),
-            }),
-          );
-        }),
       ),
     }),
   ),

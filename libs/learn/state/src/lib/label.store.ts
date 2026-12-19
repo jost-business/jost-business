@@ -13,6 +13,7 @@ import {
   learnApiEvents,
   listenPageEvents,
   markingPageEvents,
+  recordPageEvents,
   reviewPageEvents,
   wordsPageEvents,
   wishesPageEvents,
@@ -50,6 +51,7 @@ export const LabelStore = signalStore(
       listenPageEvents.opened,
       wordsPageEvents.opened,
       wishesPageEvents.opened,
+      recordPageEvents.opened,
       (_event, state) => (state.status === 'ready' || state.status === 'loading' ? {} : { status: 'loading' as const, error: null }),
     ),
     on(learnApiEvents.labelsLoaded, ({ payload }) => ({ status: 'ready' as const, labels: payload.labels })),
@@ -98,6 +100,7 @@ export const LabelStore = signalStore(
           listenPageEvents.opened,
           wordsPageEvents.opened,
           wishesPageEvents.opened,
+          recordPageEvents.opened,
         )
         .pipe(
           filter(() => store.status() === 'loading'),

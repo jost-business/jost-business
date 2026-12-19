@@ -121,6 +121,17 @@ Chosen: **Option C**.
   speakers and editors of the set, who know its words. The API takes them
   from anyone who may wish, without a permission of their own: nothing
   reaches a card before the speaker has read and possibly corrected it.
+- Added 2026-12-19: wishing and recording are two pages. `/learn/wishes`
+  (for those who may wish) asks for words of the chosen language and lists
+  a learner's own wishes as "Your wishes", shown once there are some, or
+  every open wish of the set as "Waiting for a speaker" for its speakers
+  and editors. `/learn/record` (for those who may record) lists the wishes
+  to record: of the chosen language when the account may record it, so an
+  editor's language switch applies, else of every set it speaks, so a
+  learner of German who speaks Darija still finds the Darija wishes. Each
+  page opens only for an account allowed it in some set; the menu lists
+  them the same way. One page for both had mixed the two roles, and an
+  editor saw every set's words to record whatever language was chosen.
 
 ## Links
 

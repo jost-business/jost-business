@@ -44,15 +44,26 @@ describe('HeaderMobileComponent', () => {
     await expect.element(page.getByRole('link', { name: /Learn$/ })).toHaveAttribute('href', '/learn/');
     await expect.element(page.getByRole('link', { name: /Admin$/ })).toHaveAttribute('href', '/admin/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
-    expect(items.slice(-8).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Learn SRS', 'Capture', 'Words', 'Wishes', 'Admin', 'Logout Me']);
+    expect(items.slice(-9).map(item => item.textContent?.trim())).toEqual([
+      'Learn',
+      'Cards',
+      'Learn SRS',
+      'Capture',
+      'Words',
+      'Wishes',
+      'Record',
+      'Admin',
+      'Logout Me',
+    ]);
     await expect.element(page.getByRole('link', { name: /Cards$/ })).toHaveAttribute('href', '/learn/');
     await expect.element(page.getByRole('link', { name: /Learn SRS$/ })).toHaveAttribute('href', '/learn/srs');
     await expect.element(page.getByRole('link', { name: /Capture$/ })).toHaveAttribute('href', '/learn/capture');
     await expect.element(page.getByRole('link', { name: /Words$/ })).toHaveAttribute('href', '/learn/words');
+    await expect.element(page.getByRole('link', { name: /Record$/ })).toHaveAttribute('href', '/learn/record');
   });
 
   it('lists neither the playground nor capture for an account without those permissions', async () => {
-    await openMenu(LOGGED_IN, ['can_view set:darija']);
+    await openMenu(LOGGED_IN, ['can_view set:darija', 'can_wish set:darija']);
 
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
     // Nor Learn SRS, which the admin grants per set (ADR 0017)

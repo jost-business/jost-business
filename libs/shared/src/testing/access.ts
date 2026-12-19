@@ -7,8 +7,12 @@ export const ADMIN_ACCESS = [
   'can_view app:admin',
   'can_view set:darija',
   'can_capture set:darija',
+  'can_wish set:darija',
+  'can_record set:darija',
   'can_view set:german',
   'can_capture set:german',
+  'can_wish set:german',
+  'can_record set:german',
   'can_create_trip site:jost',
 ];
 

@@ -1,7 +1,7 @@
 import { Route, UrlSegment } from '@angular/router';
 import { isLearnLanguage, LEARN_LANGUAGE_CODES } from '@jost/models';
 import { accessGuard, authGuard } from '@jost/shared';
-import { srsGuard } from './srs.guard';
+import { anySetGuard } from './any-set.guard';
 
 /**
  * Capture is for editors. Editors are the site's admins and edit every set
@@ -27,7 +27,7 @@ export const LEARN_ROUTES: Route[] = [
   },
   {
     path: 'srs',
-    canMatch: [srsGuard],
+    canMatch: [anySetGuard('can_learn', '/')],
     title: 'Learn SRS · Learn',
     loadComponent: () => import('@jost/learn/review').then(m => m.ReviewPageComponent),
   },
@@ -40,11 +40,19 @@ export const LEARN_ROUTES: Route[] = [
     loadComponent: () => import('@jost/learn/words').then(m => m.WordsPageComponent),
   },
   {
-    // Word wishes (ADR 0014): for learners and speakers; the page shows each what is theirs
+    // Word wishes (ADR 0014): asked for by learners, written ahead by editors.
+    // An account that only speaks a set has its part on Record
     path: 'wishes',
-    canMatch: [authGuard],
+    canMatch: [anySetGuard('can_wish', '/record')],
     title: 'Wishes · Learn',
     loadComponent: () => import('@jost/learn/wishes').then(m => m.WishesPageComponent),
+  },
+  {
+    // The wishes said into the microphone by the speakers of their set (ADR 0014)
+    path: 'record',
+    canMatch: [anySetGuard('can_record', '/')],
+    title: 'Record · Learn',
+    loadComponent: () => import('@jost/learn/wishes').then(m => m.RecordPageComponent),
   },
   {
     path: 'capture',

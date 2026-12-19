@@ -140,6 +140,39 @@ describe('learn app', () => {
     expect(http.match('/api/learn/sets/darija/review-queue')).toEqual([]);
   });
 
+  it('sends an account that only speaks a set from Wishes to Record', async () => {
+    const fixture = TestBed.createComponent(App);
+    const navigation = TestBed.inject(Router).navigateByUrl('/wishes');
+    await answer('/api/auth/session', LOGGED_IN);
+    // Asked for Wishes, then for Record and the menu
+    await vi.waitFor(() => expect(answerAccess(http, ['can_record set:darija'])).toBe(1));
+    await vi.waitFor(() => expect(answerAccess(http, ['can_record set:darija'])).toBeGreaterThan(0));
+    await navigation;
+    await fixture.whenStable();
+    await answer('/api/learn/labels', []);
+    answerLanguages(http, { chosen: null, languages: [], labelIds: [] });
+    await answer('/api/learn/wishes/to-record', []);
+
+    expect(TestBed.inject(Router).url).toBe('/record');
+    await expect.element(page.getByRole('heading', { name: 'Record', level: 1 })).toBeVisible();
+    expect(http.match(req => req.url.includes('/wishes') && !req.url.endsWith('/to-record'))).toEqual([]);
+  });
+
+  it('sends an account that speaks no set from Record to the cards', async () => {
+    const fixture = TestBed.createComponent(App);
+    const navigation = TestBed.inject(Router).navigateByUrl('/record');
+    await answer('/api/auth/session', LOGGED_IN);
+    await vi.waitFor(() => expect(answerAccess(http, ['can_view set:darija', 'can_wish set:darija'])).toBe(1));
+    await navigation;
+    await fixture.whenStable();
+    await answer('/api/learn/labels', []);
+    answerLanguages(http);
+    await answer('/api/learn/sets/darija/browse', NO_CARDS);
+
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(http.match('/api/learn/wishes/to-record')).toEqual([]);
+  });
+
   it('sends the old browsing address to the start page, with its labels', async () => {
     await start('/browse?labels=3', LOGGED_IN);
     await answer('/api/learn/labels', [{ id: 3, name: 'Food', color: 'mint' }]);

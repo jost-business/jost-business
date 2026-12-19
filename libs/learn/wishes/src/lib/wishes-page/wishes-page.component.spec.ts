@@ -30,20 +30,6 @@ function wish(id: string, meaning: string, overrides: Partial<LearnWishDto> = {}
   };
 }
 
-const contexts: AudioContext[] = [];
-
-/** A tone where the voice would be, so the real MediaRecorder records something. */
-async function microphone(): Promise<MediaStream> {
-  const context = new AudioContext();
-  contexts.push(context);
-  const tone = context.createOscillator();
-  const sink = context.createMediaStreamDestination();
-  tone.connect(sink);
-  tone.start();
-  await context.resume();
-  return sink.stream;
-}
-
 describe('WishesPageComponent', () => {
   let http: HttpTestingController;
   let stream: Subject<AccountEvent>;
@@ -57,16 +43,15 @@ describe('WishesPageComponent', () => {
   afterEach(async () => {
     http.verify();
     vi.restoreAllMocks();
-    await Promise.all(contexts.splice(0).map(context => context.close()));
   });
 
   /** `access`: what the account may, as `action type:id`; a learner by default, who may not write the word ahead. */
-  async function open({ languages = darijaOnly(), wishes = [] as LearnWishDto[], toRecord = [] as LearnWishDto[], access = [] as string[] } = {}) {
+  async function open({ languages = darijaOnly(), wishes = [] as LearnWishDto[], access = [] as string[] } = {}) {
     const fixture = TestBed.createComponent(WishesPageComponent);
     document.body.appendChild(fixture.nativeElement);
     http.expectOne('/api/learn/labels').flush(LABELS);
     answerLanguages(http, languages);
-    answer(languages, wishes, toRecord);
+    answer(languages, wishes);
     (await vi.waitFor(() => http.expectOne('/api/auth/session'))).flush(LOGGED_IN);
     // Whether the word fields are offered is a question about the chosen set
     if (languages.chosen) await vi.waitFor(() => expect(answerAccess(http, access)).toBe(1));
@@ -74,18 +59,18 @@ describe('WishesPageComponent', () => {
     return fixture;
   }
 
-  function answer(languages: LearnLanguagesDto, wishes: LearnWishDto[], toRecord: LearnWishDto[]) {
+  function answer(languages: LearnLanguagesDto, wishes: LearnWishDto[]) {
     if (languages.chosen) http.expectOne(`/api/learn/sets/${languages.chosen}/wishes`).flush(wishes);
-    http.expectOne('/api/learn/wishes/to-record').flush(toRecord);
   }
 
-  it('lets a learner ask for a word by its English meaning, with labels', async () => {
-    await open({ wishes: [wish('a', 'water', { wishedBy: 'Mina', canWithdraw: false })] });
+  it('lets a learner ask for a word by its English meaning, with labels, and shows their wishes', async () => {
+    await open();
 
     await expect.element(page.getByRole('heading', { name: 'Ask for a Darija word' })).toBeVisible();
-    await expect.element(page.getByText('water')).toBeVisible();
-    await expect.element(page.getByText('asked by Mina')).toBeVisible();
-    expect(page.getByRole('button', { name: /Withdraw/ }).elements()).toHaveLength(0);
+    // Nothing asked for yet: no list to show
+    expect(page.getByRole('heading', { name: 'Your wishes' }).elements()).toHaveLength(0);
+    // Nor anyone else's: those are for the set's speakers and editors
+    expect(page.getByRole('heading', { name: 'Waiting for a speaker' }).elements()).toHaveLength(0);
 
     await userEvent.fill(page.getByRole('textbox', { name: 'Word in English' }), ' bread ');
     await userEvent.click(page.getByRole('checkbox', { name: 'Food & drink' }));
@@ -95,7 +80,7 @@ describe('WishesPageComponent', () => {
     expect(request.request.body).toEqual({ meaning: 'bread', labelIds: [2] });
     request.flush(wish('b', 'bread', { labelIds: [2] }));
 
-    await expect.element(page.getByRole('button', { name: 'Withdraw “bread”' })).toBeVisible();
+    await expect.element(page.getByRole('region', { name: 'Your wishes' }).getByRole('button', { name: 'Withdraw “bread”' })).toBeVisible();
     // Empty again for the next wish
     await expect.element(page.getByRole('textbox', { name: 'Word in English' })).toHaveValue('');
   });
@@ -127,7 +112,6 @@ describe('WishesPageComponent', () => {
     TestBed.inject(Dispatcher).dispatch(languageSwitchEvents.languageChosen({ language: 'german' }));
     http.expectOne({ method: 'PUT', url: '/api/learn/language/german' }).flush({ ...both, chosen: 'german' });
     await vi.waitFor(() => http.expectOne('/api/learn/sets/german/wishes')).then(request => request.flush([]));
-    for (const request of http.match('/api/learn/wishes/to-record')) request.flush([]);
     await vi.waitFor(() => expect(answerAccess(http, ['can_record set:darija', 'can_record set:german'])).toBe(1));
     await fixture.whenStable();
 
@@ -153,61 +137,34 @@ describe('WishesPageComponent', () => {
     await expect.element(page.getByRole('alert')).toHaveTextContent('Darija has this word already: bslama (goodbye)');
   });
 
-  it('withdraws a wish', async () => {
-    await open({ wishes: [wish('a', 'milk')] });
-    await userEvent.click(page.getByRole('button', { name: 'Withdraw “milk”' }));
+  it("withdraws a learner's wish, and leaves no empty list behind", async () => {
+    await open({ wishes: [wish('a', 'milk', { wishedBy: 'Me' })] });
+    await userEvent.click(page.getByRole('region', { name: 'Your wishes' }).getByRole('button', { name: 'Withdraw “milk”' }));
     http.expectOne({ method: 'DELETE', url: '/api/learn/wishes/a' }).flush(null, { status: 204, statusText: 'No Content' });
 
-    await expect.element(page.getByText('Nothing waiting for a speaker in Darija.')).toBeVisible();
+    await expect.element(page.getByRole('heading', { name: 'Your wishes' })).not.toBeInTheDocument();
+    expect(page.getByText(/Nothing waiting/).elements()).toHaveLength(0);
   });
 
-  it('lets a speaker who learns no set record a wish, listen to it and save it as a card', async () => {
-    const mic = await microphone();
-    vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(mic);
-    await open({ languages: { chosen: null, languages: [], labelIds: [] }, toRecord: [wish('a', 'please', { wishedBy: 'Mina', canWithdraw: false })] });
+  it('shows a speaker or editor of the set every wish waiting for a speaker, and says so when there is none', async () => {
+    await open({ access: ['can_record set:darija'], wishes: [wish('a', 'water', { wishedBy: 'Mina', canWithdraw: false })] });
+    const waiting = page.getByRole('region', { name: 'Waiting for a speaker' });
+    await expect.element(waiting.getByText('water')).toBeVisible();
+    await expect.element(waiting.getByText('asked by Mina')).toBeVisible();
+    expect(page.getByRole('button', { name: /Withdraw/ }).elements()).toHaveLength(0);
+    expect(page.getByRole('heading', { name: 'Your wishes' }).elements()).toHaveLength(0);
 
-    expect(page.getByRole('heading', { name: /Ask for/ }).elements()).toHaveLength(0);
-    await expect.element(page.getByText('1 word waits for your voice')).toBeVisible();
-    const please = page.getByRole('form', { name: 'please' });
-    await userEvent.fill(please.getByRole('textbox', { name: 'Darija (Arabizi)' }), '3afak');
-
-    await userEvent.click(please.getByRole('button', { name: 'Record' }));
-    await expect.element(please.getByRole('status')).toHaveTextContent('Recording. Say the word, then stop.');
-    await new Promise(resolve => setTimeout(resolve, 300));
-    await userEvent.click(please.getByRole('button', { name: 'Stop' }));
-
-    // Listen before saving, or record again
-    await expect.element(please.getByLabelText('Your recording of please')).toBeInTheDocument();
-    await expect.element(please.getByRole('button', { name: 'Record again' })).toBeVisible();
-    await userEvent.click(please.getByRole('button', { name: 'Save card' }));
-
-    const request = http.expectOne({ method: 'POST', url: '/api/learn/wishes/a/card' });
-    expect((request.request.body as FormData).get('front')).toBe('3afak');
-    request.flush({ cardId: 'c1', front: '3afak', back: 'please', durationMs: 700 });
-
-    await expect.element(page.getByText('Saved: 3afak (please). 0 words wait for your voice')).toBeVisible();
-  });
-
-  it('needs the word written before a take is saved', async () => {
-    vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(await microphone());
-    await open({ toRecord: [wish('a', 'please')] });
-    const please = page.getByRole('form', { name: 'please' });
-
-    await userEvent.click(please.getByRole('button', { name: 'Record' }));
-    await userEvent.click(please.getByRole('button', { name: 'Stop' }));
-    await userEvent.click(please.getByRole('button', { name: 'Save card' }));
-
-    await expect.element(please.getByText('Write the word as you say it.')).toBeVisible();
-    http.expectNone('/api/learn/wishes/a/card');
+    stream.next('wishes-changed');
+    answer(darijaOnly(), []);
+    await expect.element(waiting.getByText('Nothing waiting for a speaker in Darija.')).toBeVisible();
   });
 
   it('shows what others wished or recorded as soon as the stream says so', async () => {
-    await open({ wishes: [wish('a', 'water')] });
+    await open({ access: ['can_record set:darija'], wishes: [wish('a', 'water')] });
 
     stream.next('wishes-changed');
-    answer(darijaOnly(), [wish('a', 'water'), wish('b', 'salt', { wishedBy: 'Mina', canWithdraw: false })], [wish('c', 'thank you', { language: 'german' })]);
+    answer(darijaOnly(), [wish('a', 'water'), wish('b', 'salt', { wishedBy: 'Mina', canWithdraw: false })]);
 
     await expect.element(page.getByText('salt')).toBeVisible();
-    await expect.element(page.getByRole('form', { name: 'thank you' }).getByRole('textbox', { name: 'German' })).toBeVisible();
   });
 });

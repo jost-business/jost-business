@@ -130,9 +130,11 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      listens, records again if needed and saves: the server trims the
      silence and the wish becomes a card with that clip, without a
      recording behind it. Lists update at once over the event stream. The
-     one who wished, and admins, may withdraw a wish. Under "Waiting for a
-     speaker" a learner sees only the wishes they asked for (2026-12-19);
-     speakers and admins see all of the set's.
+     one who wished, and admins, may withdraw a wish. Since 2026-12-19 a
+     learner sees only the wishes they asked for ("Your wishes"); speakers
+     and admins see all of the set's ("Waiting for a speaker"). Recording
+     has its own page, `/learn/record`: the wishes of the chosen language
+     when the account may record it, else of every set it speaks.
    - Done: recording a source with the microphone (2026-12-18): Capture's
      third way next to a tab and a file, for words said one after another
      with pauses and marked like a reel's (up to 10 minutes). Tab, this and

@@ -34,10 +34,13 @@ export abstract class HeaderAuth {
   protected readonly canCapture = computed(() => this.anySetCapture() === true);
   /** Whether the account speaks a set: it records the set's word wishes (ADR 0014). */
   private readonly anySetRecord = this.anySet('can_record');
+  /** Whether the account may ask for words in a set: it learns or edits one (ADR 0014). */
+  private readonly anySetWish = this.anySet('can_wish');
 
   /**
    * The Learn menu: the learning pages for learners (Learn SRS where the
-   * admin granted it), Capture for editors, Wishes for learners and speakers. Empty for an account that does neither.
+   * admin granted it), Capture for editors, Wishes for learners, Record for
+   * speakers (ADR 0014). Empty for an account that does none of it.
    */
   protected readonly learnLinks = computed<LearnLink[]>(() => {
     const learns = this.canLearn();
@@ -46,7 +49,8 @@ export abstract class HeaderAuth {
       ...(learns && this.anySetSrs() === true ? [{ href: '/learn/srs', label: 'Learn SRS' }] : []),
       ...(this.canCapture() ? [{ href: '/learn/capture', label: 'Capture' }] : []),
       ...(learns ? [{ href: '/learn/words', label: 'Words' }] : []),
-      ...(learns || this.anySetRecord() === true ? [{ href: '/learn/wishes', label: 'Wishes' }] : []),
+      ...(this.anySetWish() === true ? [{ href: '/learn/wishes', label: 'Wishes' }] : []),
+      ...(this.anySetRecord() === true ? [{ href: '/learn/record', label: 'Record' }] : []),
     ];
   });
 
@@ -59,7 +63,7 @@ export abstract class HeaderAuth {
   }
 
   /** Yes if any set says yes, no once all say no, undefined until then. */
-  private anySet(action: 'can_view' | 'can_capture' | 'can_learn' | 'can_record'): Signal<boolean | undefined> {
+  private anySet(action: 'can_view' | 'can_capture' | 'can_learn' | 'can_wish' | 'can_record'): Signal<boolean | undefined> {
     const answers = LEARN_LANGUAGE_CODES.map(id => this.access.decision(action, { type: 'set', id }));
     return computed(() => {
       const known = answers.map(answer => answer());

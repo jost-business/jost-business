@@ -206,7 +206,7 @@ export const sourceRecorderEvents = eventGroup({
   },
 });
 
-/** What the user does on the page of word wishes (ADR 0014). */
+/** What the user does on the page where words are wished for (ADR 0014). */
 export const wishesPageEvents = eventGroup({
   source: 'Wishes Page',
   events: {
@@ -220,6 +220,17 @@ export const wishesPageEvents = eventGroup({
      */
     wished: type<{ meaning: string; labelIds: number[]; front: string | null; usage: string | null; example: string | null }>(),
     withdrawn: type<{ id: string }>(),
+  },
+});
+
+/** What the user does on the page where a speaker records wished words (ADR 0014). */
+export const recordPageEvents = eventGroup({
+  source: 'Record Page',
+  events: {
+    opened: type<void>(),
+    closed: type<void>(),
+    /** Loading failed and the user tries again. */
+    retried: type<void>(),
     /** A speaker starts saying the wished word into the microphone; again for a new take. */
     recordingStarted: type<{ wishId: string }>(),
     recordingStopped: type<void>(),
@@ -316,9 +327,12 @@ export const learnApiEvents = eventGroup({
     /** The choice is saved: pages showing cards load those of the new language. */
     languageChanged: type<LearnLanguagesDto>(),
     languageChangeFailed: type<{ message: string }>(),
-    /** The chosen set's open wishes (empty without a set), and those the account may record in any set. */
-    wishesLoaded: type<{ wishes: LearnWishDto[]; toRecord: LearnWishDto[] }>(),
+    /** The chosen set's open wishes the account may see (empty without a set). */
+    wishesLoaded: type<{ wishes: LearnWishDto[] }>(),
     wishesLoadFailed: type<{ message: string }>(),
+    /** The open wishes the account may record, in any set. */
+    toRecordLoaded: type<{ toRecord: LearnWishDto[] }>(),
+    toRecordLoadFailed: type<{ message: string }>(),
     wishAdded: type<LearnWishDto>(),
     wishFailed: type<{ message: string }>(),
     wishWithdrawn: type<{ id: string }>(),

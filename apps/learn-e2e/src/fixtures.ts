@@ -266,7 +266,7 @@ type Fixtures = {
 };
 
 /** A learner of Darija: sees and learns its cards, captures and edits nothing (ADR 0013). */
-export const LEARNER = { allows: (question: string) => question === 'can_view set:darija' || question === 'can_choose set:darija' };
+export const LEARNER = { allows: (question: string) => ['can_view set:darija', 'can_choose set:darija', 'can_wish set:darija'].includes(question) };
 
 /**
  * The app runs on the real dev server, logged in; the API is answered here,
