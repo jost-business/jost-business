@@ -373,3 +373,11 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   nachstellte. Von der KI verlangen, die konkrete Fehlermeldung zu zeigen,
   bevor sie eine Ursache nennt, und jeden neuen Test einmal ohne den Fix
   laufen zu lassen. (2026-12-18)
+- **Den Exit-Code prüfen, nicht die Ausgabe überfliegen.** Die KI hängte
+  Tests, Commit und Push in eine Befehlskette und filterte die Testausgabe
+  mit `grep`. Weil `grep` etwas fand, galt die Kette als erfolgreich: ein
+  fehlschlagender Test wurde mit committet und gepusht. Ausserdem hatte sie
+  vorher nur die Tests der geänderten Datei laufen lassen, nicht alle, die
+  das Verhalten prüfen. Vor einem Commit die ganze Suite laufen lassen und
+  den Exit-Code auswerten (`set -o pipefail` oder separat prüfen), statt
+  eine gefilterte Ausgabe zu lesen. (2026-12-19)
