@@ -59,6 +59,8 @@ export const LEARN_ROUTES: Route[] = [
     path: 'settings',
     canMatch: [authGuard],
     title: 'Settings · Learn',
+    // The languages are chosen here; the switch above the pages has nothing to show on it
+    data: { languageSwitch: false },
     loadComponent: () => import('@jost/learn/settings').then(m => m.SettingsPageComponent),
   },
   {

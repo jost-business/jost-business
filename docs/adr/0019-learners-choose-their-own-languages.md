@@ -72,7 +72,8 @@ every logged-in account, before Logout) has two parts:
   the cards page. Leaving a language while it is saved stops the save and
   removes what it wrote.
 
-Open learn tabs load the languages again when the account's stream says
+The switch above the learn pages is not shown on the settings page, where
+the languages are chosen. Open learn tabs load the languages again when the account's stream says
 `access-changed` (or reconnects), so a language left in one tab goes from
 the switch, the settings and the device in the others.
 

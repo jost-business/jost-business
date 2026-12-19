@@ -100,6 +100,15 @@ describe('learn app', () => {
     await answer('/api/learn/sets/german/browse', NO_CARDS);
   });
 
+  it('shows no switch above the settings, where the languages are chosen', async () => {
+    await start('/settings', LOGGED_IN);
+    await answer('/api/learn/languages', { chosen: 'darija', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [] });
+
+    await expect.element(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+    await expect.element(page.getByRole('checkbox', { name: 'German' })).toBeChecked();
+    expect(page.getByRole('group', { name: 'Language', exact: true }).elements()).toHaveLength(0);
+  });
+
   it('shows no switch to an account with one set', async () => {
     await start('/', LOGGED_IN);
     await answer('/api/learn/labels', []);
