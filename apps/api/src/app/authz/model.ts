@@ -76,6 +76,7 @@ export const APPS = ['playground', 'admin'] as const;
  *       define editor: admin from parent
  *       define can_view: learner or editor
  *       define can_choose: learner or editor
+ *       define can_join: [user:*]
  *       define can_capture: editor
  *       define srs_learner: [user]
  *       define can_learn: srs_learner
@@ -166,6 +167,8 @@ export function createModel(sql: Sql): AuthzModel {
         editor: adminOfSite,
         can_view: learnerOrEditor,
         can_choose: learnerOrEditor,
+        // Every account picks the languages it learns (ADR 0019); the admin may still assign them
+        can_join: { everyone: true },
         can_capture: { computed: 'editor' },
         // Learn SRS is the admin's to grant per learner (ADR 0017); seeing the cards is not
         srs_learner: { direct: true },

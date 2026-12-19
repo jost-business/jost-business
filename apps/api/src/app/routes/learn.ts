@@ -74,6 +74,7 @@ interface SetParams {
 const labelIdParams = { type: 'object', required: ['id'], properties: { id: labelIdSchema } } as const;
 
 const LABEL_EXISTS_MESSAGE = 'There is a label with this name already';
+export const LAST_LANGUAGE_MESSAGE = 'Keep at least one language';
 
 /**
  * The learning app (ADR 0002–0005): sources recorded from reels, cards cut
@@ -129,11 +130,15 @@ export default async function (fastify: FastifyInstance) {
   async function languagesOf(request: FastifyRequest, chosen?: LearnLanguage): Promise<LearnLanguagesDto> {
     const language = chosen ?? (await startLanguage(request)) ?? null;
     const languages = await sql<{ code: LearnLanguage }[]>`SELECT l.code FROM ${choosable(request)} ORDER BY l.n`;
+    const learns = await sql<{ code: LearnLanguage }[]>`
+      SELECT m.language AS code FROM learn_set_members m WHERE m.user_id = ${userId(request)}
+      ORDER BY array_position(${LEARN_LANGUAGE_CODES}::text[], m.language)
+    `;
     const labels = await sql<{ id: number }[]>`
       SELECT DISTINCT cl.label_id AS id FROM learn_card_labels cl JOIN learn_cards c ON c.id = cl.card_id
       WHERE c.language = ${language} ORDER BY 1
     `;
-    return { chosen: language, languages: languages.map(row => row.code), labelIds: labels.map(row => row.id) };
+    return { chosen: language, languages: languages.map(row => row.code), learns: learns.map(row => row.code), labelIds: labels.map(row => row.id) };
   }
 
   // Any account may ask, and gets only what it may see (pdp.filter)
@@ -609,6 +614,44 @@ export default async function (fastify: FastifyInstance) {
     async request => {
       await sql`UPDATE users SET learn_language = ${request.params.language} WHERE id = ${userId(request)}`;
       return languagesOf(request, request.params.language);
+    },
+  );
+
+  // Each account picks the languages it learns (ADR 0019), as a learner; the
+  // admin may still assign them on the admin page. The language stays chosen
+  // while the account may choose it, else the first it may (startLanguage).
+  // Its open tabs hear of it, as after a change by the admin.
+  const joinSet = authorize('set', 'can_join', { param: 'language' });
+
+  fastify.put<{ Params: { language: LearnLanguage } }>(
+    '/learn/sets/:language/membership',
+    { config: { authorize: joinSet }, schema: { params: setParams, response: { 200: languagesSchema } } },
+    async request => {
+      await sql`
+        INSERT INTO learn_set_members (user_id, language, assigned_by) VALUES (${userId(request)}, ${request.params.language}, ${userId(request)})
+        ON CONFLICT DO NOTHING
+      `;
+      fastify.accessEvents.notify([userId(request)]);
+      return languagesOf(request);
+    },
+  );
+
+  // Progress in the set stays, for when the account learns it again (as in ADR 0017)
+  fastify.delete<{ Params: { language: LearnLanguage } }>(
+    '/learn/sets/:language/membership',
+    { config: { authorize: joinSet }, schema: { params: setParams, response: { 200: languagesSchema } } },
+    async (request, reply) => {
+      const left = await sql.begin(async tx => {
+        // Two tabs leaving the last two languages at once take turns, so one keeps a language
+        const sets = await tx<{ language: string }[]>`SELECT language FROM learn_set_members WHERE user_id = ${userId(request)} FOR UPDATE`;
+        if (!sets.some(set => set.language === request.params.language)) return true;
+        if (sets.length <= 1) return false;
+        await tx`DELETE FROM learn_set_members WHERE user_id = ${userId(request)} AND language = ${request.params.language}`;
+        return true;
+      });
+      if (!left) return reply.conflict(LAST_LANGUAGE_MESSAGE);
+      fastify.accessEvents.notify([userId(request)]);
+      return languagesOf(request);
     },
   );
 

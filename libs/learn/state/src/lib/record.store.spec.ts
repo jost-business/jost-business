@@ -192,7 +192,7 @@ describe('RecordStore', () => {
     dispatcher.dispatch(recordPageEvents.recordingStarted({ wishId: 'r' }));
     await vi.waitFor(() => expect(store.microphone()).toBe('recording'));
 
-    dispatcher.dispatch(learnApiEvents.languageChanged({ chosen: 'german', languages: ['darija', 'german'], labelIds: [] }));
+    dispatcher.dispatch(learnApiEvents.languageChanged({ chosen: 'german', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [] }));
     expect(store.recordingFor()).toBeNull();
     await vi.waitFor(() => expect(mic.stopped()).toBe(true));
   });
@@ -203,7 +203,7 @@ describe('RecordStore', () => {
     dispatcher.dispatch(recordPageEvents.recordingStarted({ wishId: 'r' }));
     dispatcher.dispatch(microphoneEvents.finished({ file: new Blob(['x']) }));
 
-    dispatcher.dispatch(learnApiEvents.languageChanged({ chosen: 'darija', languages: ['darija', 'german'], labelIds: [] }));
+    dispatcher.dispatch(learnApiEvents.languageChanged({ chosen: 'darija', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [] }));
     expect(store.recordingFor()).toBe('r');
     expect(store.take()).not.toBeNull();
   });

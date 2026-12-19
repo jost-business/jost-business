@@ -38,13 +38,13 @@ describe('HeaderMobileComponent', () => {
     expect(home.element().querySelector('img')?.getAttribute('src')).toBe('/components/header/jost-logo.webp');
   });
 
-  it('lists the learn app and its pages, and the admin app for an admin, right before Logout', async () => {
+  it('lists the learn app and its pages, and the admin app for an admin, and the settings right before Logout', async () => {
     await openMenu(LOGGED_IN, [...ADMIN_ACCESS, 'can_learn set:darija']);
 
     await expect.element(page.getByRole('link', { name: /Learn$/ })).toHaveAttribute('href', '/learn/');
     await expect.element(page.getByRole('link', { name: /Admin$/ })).toHaveAttribute('href', '/admin/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
-    expect(items.slice(-9).map(item => item.textContent?.trim())).toEqual([
+    expect(items.slice(-10).map(item => item.textContent?.trim())).toEqual([
       'Learn',
       'Cards',
       'Learn SRS',
@@ -53,6 +53,7 @@ describe('HeaderMobileComponent', () => {
       'Wishes',
       'Record',
       'Admin',
+      'Settings',
       'Logout Me',
     ]);
     await expect.element(page.getByRole('link', { name: /Cards$/ })).toHaveAttribute('href', '/learn/');
@@ -60,6 +61,7 @@ describe('HeaderMobileComponent', () => {
     await expect.element(page.getByRole('link', { name: /Capture$/ })).toHaveAttribute('href', '/learn/capture');
     await expect.element(page.getByRole('link', { name: /Words$/ })).toHaveAttribute('href', '/learn/words');
     await expect.element(page.getByRole('link', { name: /Record$/ })).toHaveAttribute('href', '/learn/record');
+    await expect.element(page.getByRole('link', { name: /Settings$/ })).toHaveAttribute('href', '/learn/settings');
   });
 
   it('lists neither the playground nor capture for an account without those permissions', async () => {
@@ -67,7 +69,7 @@ describe('HeaderMobileComponent', () => {
 
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
     // Nor Learn SRS, which the admin grants per set (ADR 0017)
-    expect(items.slice(-5).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Words', 'Wishes', 'Logout Me']);
+    expect(items.slice(-6).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Words', 'Wishes', 'Settings', 'Logout Me']);
     expect(page.getByRole('link', { name: /Playground$/ }).elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: /Admin$/ }).elements()).toHaveLength(0);
   });
@@ -86,6 +88,7 @@ describe('HeaderMobileComponent', () => {
     expect(page.getByRole('link', { name: 'Learn SRS' }).elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: 'Playground' }).elements()).toHaveLength(0);
     await expect.element(page.getByRole('link', { name: /Login$/ })).toBeVisible();
+    expect(page.getByRole('link', { name: /Settings$/ }).elements()).toHaveLength(0);
   });
 
   it('keeps the button that opened the menu on top of it, to close it again', async () => {

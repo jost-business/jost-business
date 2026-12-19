@@ -1,9 +1,30 @@
 import { computed, DOCUMENT, inject } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { catchError, concat, exhaustMap, forkJoin, from, fromEvent, ignoreElements, map, merge, mergeMap, of, scan, switchMap, takeUntil, timer } from 'rxjs';
+import {
+  catchError,
+  concat,
+  defer,
+  EMPTY,
+  exhaustMap,
+  filter,
+  forkJoin,
+  from,
+  fromEvent,
+  ignoreElements,
+  map,
+  merge,
+  mergeMap,
+  of,
+  scan,
+  switchMap,
+  take,
+  takeUntil,
+  tap,
+  timer,
+} from 'rxjs';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
-import type { LearnBrowseDto, LearnLabelDto, LearnLanguagesDto, LearnWordsDto } from '@jost/models';
+import type { LearnBrowseDto, LearnLabelDto, LearnLanguage, LearnLanguagesDto, LearnWordsDto } from '@jost/models';
 import { API_BASE_URL, AuthStore, deviceMemory } from '@jost/shared';
 import { apiErrorMessage } from '../api-error';
 import { learnApiEvents, networkEvents, offlinePanelEvents, offlineStorageEvents } from '../learn-events';
@@ -17,9 +38,10 @@ interface OfflineState {
   online: boolean;
   /** The sets the logged-in account saved. */
   saved: OfflineSummary[];
-  /** While saving: how many clips of how many are there (0 of 0 while the cards are fetched). */
-  saving: { done: number; total: number } | null;
-  error: string | null;
+  /** While saving: which language, and how many clips of how many are there (0 of 0 while the cards are fetched). */
+  saving: { language: LearnLanguage; done: number; total: number } | null;
+  /** Why saving a language failed; cleared by the next save. */
+  error: { language: LearnLanguage; message: string } | null;
 }
 
 /** Every clip a set plays, once: the words list has the same cards as the browse list. */
@@ -43,7 +65,7 @@ function savingErrorMessage(error: unknown): string {
 /**
  * The cards of a language saved on the device for learning without a
  * connection (ADR 0018): Cards, Listen and Words, with their clips. Saved on
- * request, for the language chosen; read back by offlineInterceptor when the
+ * request, a language at a time, on the settings page; read back by offlineInterceptor when the
  * API cannot be reached. Events only (ADR 0006).
  *
  * Whenever the languages load, sets of another account or of a language the
@@ -65,13 +87,15 @@ export const OfflineStore = signalStore(
     on(networkEvents.wentOffline, () => ({ online: false })),
     on(networkEvents.cameOnline, () => ({ online: true })),
     on(offlineStorageEvents.setsRead, ({ payload }) => ({ saved: payload.sets })),
-    on(offlinePanelEvents.saveChosen, () => ({ saving: { done: 0, total: 0 }, error: null })),
-    on(offlineStorageEvents.savingProgressed, ({ payload }) => ({ saving: payload })),
+    // One language at a time: a press while one is saved is dropped (save$)
+    on(offlinePanelEvents.saveChosen, ({ payload }, state) => (state.saving ? {} : { saving: { language: payload.language, done: 0, total: 0 }, error: null })),
+    on(offlineStorageEvents.savingProgressed, ({ payload }, state) => (state.saving ? { saving: { ...state.saving, ...payload } } : {})),
     on(offlineStorageEvents.setSaved, ({ payload }, state) => ({
       saving: null,
       saved: [...state.saved.filter(set => set.language !== payload.language), payload],
     })),
-    on(offlineStorageEvents.savingFailed, ({ payload }) => ({ saving: null, error: payload.message })),
+    on(offlineStorageEvents.savingFailed, ({ payload }) => ({ saving: null, error: payload })),
+    on(offlineStorageEvents.savingStopped, () => ({ saving: null })),
     on(offlineStorageEvents.forgotten, () => ({ saved: [], saving: null, error: null })),
   ),
 
@@ -83,15 +107,13 @@ export const OfflineStore = signalStore(
       apiBaseUrl = inject(API_BASE_URL),
       storage = inject(OfflineStorage),
       auth = inject(AuthStore),
-      language = inject(LanguageStore),
       window = inject(DOCUMENT).defaultView as Window,
     ) => {
       const keepClipsOf = (sets: OfflineSet[]) => storage.keepOnlyClips(sets.flatMap(set => clipsOf(set, apiBaseUrl)));
 
-      const save = () => {
-        const chosen = language.chosen();
+      const save = (chosen: LearnLanguage) => {
         const account = auth.user()?.id;
-        if (!chosen || !account) return of(offlineStorageEvents.savingFailed({ message: 'Choose a language first' }));
+        if (!account) return of(offlineStorageEvents.savingFailed({ language: chosen, message: 'Log in first' }));
         // From the API, never from what is saved already
         const context = new HttpContext().set(FROM_NETWORK_ONLY, true);
         return forkJoin({
@@ -101,7 +123,12 @@ export const OfflineStore = signalStore(
           words: http.get<LearnWordsDto>(`${apiBaseUrl}/learn/sets/${chosen}/words`, { context }),
         }).pipe(
           switchMap(answers => {
-            const set: OfflineSet = { language: chosen, account, savedAt: new Date().toISOString(), ...answers };
+            // The answer names the language the account chose, which need not be this one, and
+            // keeps it: offline the app starts there (offlineInterceptor). This one's label
+            // filters are the labels its cards have, as the API works them out
+            const labelIds = [...new Set(answers.browse.cards.flatMap(card => card.labelIds))].sort((a, b) => a - b);
+            const languages = { ...answers.languages, labelIds };
+            const set: OfflineSet = { language: chosen, account, savedAt: new Date().toISOString(), ...answers, languages };
             const clips = clipsOf(set, apiBaseUrl);
             const progress = (done: number) => offlineStorageEvents.savingProgressed({ done, total: clips.length });
             // The cards only once every clip is there: a saved set always plays
@@ -128,7 +155,7 @@ export const OfflineStore = signalStore(
               ),
             );
           }),
-          catchError((error: unknown) => of(offlineStorageEvents.savingFailed({ message: savingErrorMessage(error) }))),
+          catchError((error: unknown) => of(offlineStorageEvents.savingFailed({ language: chosen, message: savingErrorMessage(error) }))),
         );
       };
 
@@ -138,7 +165,7 @@ export const OfflineStore = signalStore(
           fromEvent(window, 'online').pipe(map(() => networkEvents.cameOnline())),
         ),
         // Offline the languages come from the saved sets, so none is removed then
-        read$: events.on(learnApiEvents.languagesLoaded, learnApiEvents.languageChanged).pipe(
+        read$: events.on(learnApiEvents.languagesLoaded, learnApiEvents.languageChanged, learnApiEvents.membershipChanged).pipe(
           switchMap(({ payload }) =>
             storage.sets().pipe(
               switchMap(sets => {
@@ -155,8 +182,31 @@ export const OfflineStore = signalStore(
             ),
           ),
         ),
-        // A second press while saving changes nothing; a logout ends it
-        save$: events.on(offlinePanelEvents.saveChosen).pipe(exhaustMap(() => save().pipe(takeUntil(events.on(offlineStorageEvents.forgotten))))),
+        // A second press while saving changes nothing; a logout ends it, and so
+        // does leaving the language meanwhile (ADR 0019): then nothing of it
+        // stays, once the writes on their way are done
+        save$: events.on(offlinePanelEvents.saveChosen).pipe(
+          exhaustMap(({ payload }) => {
+            let left = false;
+            const left$ = events.on(learnApiEvents.languagesLoaded, learnApiEvents.membershipChanged).pipe(
+              filter(loaded => !loaded.payload.languages.includes(payload.language)),
+              take(1),
+              tap(() => (left = true)),
+            );
+            const tidied = defer(() =>
+              left
+                ? timer(LATE_WRITES_MS).pipe(
+                    switchMap(() => storage.remove([payload.language])),
+                    switchMap(() => storage.sets()),
+                    switchMap(sets => keepClipsOf(sets)),
+                    catchError(() => of(undefined)),
+                    map(() => offlineStorageEvents.savingStopped({ language: payload.language })),
+                  )
+                : EMPTY,
+            );
+            return concat(save(payload.language).pipe(takeUntil(left$)), tidied).pipe(takeUntil(events.on(offlineStorageEvents.forgotten)));
+          }),
+        ),
         // A logout in the header (its own app), another tab or this one made the device forget
         forgotten$: deviceMemory.forgotten().pipe(map(() => offlineStorageEvents.forgotten())),
         // Again, for what the save it cut off wrote meanwhile, and once more

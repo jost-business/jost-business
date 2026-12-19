@@ -12,10 +12,15 @@ test.describe('learning offline', () => {
       queueCard('d', 'salam', 'Hello'),
     ];
     await page.goto('/');
+    // Saving lives in the settings, not on the cards (ADR 0019)
+    await expect(page.getByText('1 of 4')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save for offline' })).toHaveCount(0);
+    await page.goto('/settings');
 
-    await page.getByRole('button', { name: 'Save for offline' }).click();
-    await expect(page.getByText(/Saved for offline use \d+ \w+: 4 cards/)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Update' })).toBeVisible();
+    const darija = page.getByRole('region', { name: 'Darija' });
+    await darija.getByRole('button', { name: 'Save for offline' }).click();
+    await expect(darija.getByText(/Saved for offline use \d+ \w+: 4 cards/)).toBeVisible();
+    await expect(darija.getByRole('button', { name: 'Update' })).toBeVisible();
 
     // On the plane: no request gets an answer (the routes added last come first),
     // the browser says it is offline, and what plays is noted
@@ -29,13 +34,11 @@ test.describe('learning offline', () => {
         return Promise.resolve();
       };
     });
-    await page.reload();
+    await page.goto('/');
 
     await expect(page.getByText(/You are offline: cards saved on \d+ \w+/)).toBeVisible();
     await expect(page.getByText('1 of 4')).toBeVisible();
     await page.getByRole('button', { name: 'Show answer' }).click();
-    await expect(page.getByRole('button', { name: 'Save for offline' }).or(page.getByRole('button', { name: 'Update' }))).toBeDisabled();
-    await expect(page.getByText('Saving needs a connection.')).toBeVisible();
     // The clip came from the device
     await expect.poll(() => page.evaluate(() => (window as unknown as { played: string[] }).played)).toContainEqual(expect.stringMatching(/^blob:/));
 
@@ -45,5 +48,9 @@ test.describe('learning offline', () => {
 
     await page.goto('/words');
     await expect(page.getByRole('listitem').locator('.front')).toHaveText(['bzaf', 'khobz', 'salam', 'shukran']);
+
+    await page.goto('/settings');
+    await expect(page.getByRole('region', { name: 'Darija' }).getByRole('button', { name: 'Update' })).toBeDisabled();
+    await expect(page.getByText('Saving needs a connection.')).toBeVisible();
   });
 });

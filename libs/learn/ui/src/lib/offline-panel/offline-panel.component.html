@@ -1,5 +1,6 @@
-<section class="panel" aria-label="Offline">
+<section class="panel" [attr.aria-label]="name()">
   <div class="state">
+    <h3>{{ name() }}</h3>
     <!-- Always there, so screen readers hear saving start, move on and end without losing their place -->
     <p role="status">
       @if (saving(); as progress) {
@@ -19,7 +20,7 @@
     }
   </div>
 
-  <button type="button" [disabled]="!online() || !!saving()" (click)="saveChosen.emit()">{{ saved() ? 'Update' : 'Save for offline' }}</button>
+  <button type="button" [disabled]="!online() || !!saving() || busy()" (click)="saveChosen.emit()">{{ saved() ? 'Update' : 'Save for offline' }}</button>
 
   @if (!online() && !saving()) {
     <p class="hint">Saving needs a connection.</p>

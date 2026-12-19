@@ -71,6 +71,8 @@ describe('WishesStore', () => {
     stream.next('reconnected');
     expect(store.status()).toBe('ready');
     answer([]);
+    // The languages too, which may have changed meanwhile (LanguageStore)
+    expect(http.match('/api/learn/languages')).toHaveLength(1);
 
     dispatcher.dispatch(wishesPageEvents.closed());
     stream.next('wishes-changed');

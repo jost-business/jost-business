@@ -104,7 +104,7 @@ describe('WishesPageComponent', () => {
   });
 
   it('starts the form empty again when the language changes, so no word goes to the wrong set', async () => {
-    const both = { chosen: 'darija' as const, languages: ['darija' as const, 'german' as const], labelIds: [] };
+    const both = { chosen: 'darija' as const, languages: ['darija' as const, 'german' as const], learns: ['darija' as const, 'german' as const], labelIds: [] };
     const fixture = await open({ languages: both, access: ['can_record set:darija', 'can_record set:german'] });
     await userEvent.fill(page.getByRole('textbox', { name: 'Word in English' }), 'please');
     await userEvent.fill(page.getByRole('textbox', { name: 'Word in Darija (optional, Arabizi)' }), '3afak');

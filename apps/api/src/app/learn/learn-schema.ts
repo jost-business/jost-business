@@ -152,10 +152,11 @@ export const LABEL_COLUMNS = 'id, name, color';
 /** GET /learn/languages, PUT /learn/language/:language. */
 export const languagesSchema = {
   type: 'object',
-  required: ['chosen', 'languages', 'labelIds'],
+  required: ['chosen', 'languages', 'learns', 'labelIds'],
   properties: {
     chosen: { type: ['string', 'null'] },
     languages: { type: 'array', items: { type: 'string' } },
+    learns: { type: 'array', items: { type: 'string' } },
     labelIds: { type: 'array', items: { type: 'integer' } },
   },
 } as const;

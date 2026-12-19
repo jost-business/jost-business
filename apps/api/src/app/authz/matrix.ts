@@ -124,6 +124,13 @@ export const MATRIX: readonly MatrixRow[] = [
     derivedFrom: '`learner or editor`',
   },
   {
+    useCase: 'Learn a language or stop learning it (at least one stays)',
+    action: 'can_join',
+    resource: { type: 'set', id: 'darija' },
+    allowed: ['user', 'learner', 'srsLearner', 'speaker', 'admin'],
+    derivedFrom: '`[user:*]`',
+  },
+  {
     useCase: 'Learn SRS in a set: its review queue and practice',
     action: 'can_learn',
     resource: { type: 'set', id: 'darija' },

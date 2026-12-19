@@ -78,6 +78,8 @@ describe('learn routes', () => {
       ['PATCH', '/learn/labels/1'],
       ['DELETE', '/learn/labels/1'],
       ['PATCH', `/learn/sources/${id}/card-labels`],
+      ['PUT', '/learn/sets/german/membership'],
+      ['DELETE', '/learn/sets/german/membership'],
     ] as const) {
       expect((await test.app.inject({ method, url })).statusCode, `${method} ${url}`).toBe(401);
     }
@@ -99,7 +101,7 @@ describe('learn routes', () => {
     it('starts on the first set of the catalog the account learns, and remembers where to start', async () => {
       const learner = await test.login({ sets: ['darija', 'german'] });
 
-      expect(await languages(learner.cookie)).toEqual({ chosen: 'darija', languages: ['darija', 'german'], labelIds: [] });
+      expect(await languages(learner.cookie)).toEqual({ chosen: 'darija', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [] });
       const chosen = await choose(learner.cookie, 'german');
       expect(chosen.json<LearnLanguagesDto>()).toMatchObject({ chosen: 'german' });
       expect((await languages(learner.cookie)).chosen).toBe('german');
@@ -145,7 +147,74 @@ describe('learn routes', () => {
     it('has no language for an account in no set', async () => {
       const nobody = await test.login();
 
-      expect(await languages(nobody.cookie)).toEqual({ chosen: null, languages: [], labelIds: [] });
+      expect(await languages(nobody.cookie)).toEqual({ chosen: null, languages: [], learns: [], labelIds: [] });
+    });
+
+    describe('choosing what to learn (ADR 0019)', () => {
+      const join = (cookie: string, language: string) => test.app.inject({ method: 'PUT', url: `/learn/sets/${language}/membership`, headers: { cookie } });
+      const leave = (cookie: string, language: string) => test.app.inject({ method: 'DELETE', url: `/learn/sets/${language}/membership`, headers: { cookie } });
+
+      it('lets an account start learning a language itself, and its open tabs hear of it', async () => {
+        const learner = await test.login(LEARNER);
+        const told = vi.spyOn(test.app.accessEvents, 'notify');
+
+        const joined = await join(learner.cookie, 'german');
+
+        expect(joined.statusCode).toBe(200);
+        expect(joined.json<LearnLanguagesDto>()).toMatchObject({ chosen: 'darija', languages: ['darija', 'german'], learns: ['darija', 'german'] });
+        expect(told).toHaveBeenCalledWith([learner.userId]);
+        expect((await get(learner.cookie, '/learn/sets/german/browse')).statusCode).toBe(200);
+        // Joining twice changes nothing
+        expect((await join(learner.cookie, 'german')).json<LearnLanguagesDto>().learns).toEqual(['darija', 'german']);
+        told.mockRestore();
+      });
+
+      it("gives a learner who joins no Learn SRS, no recording and no capture: those stay the admin's (ADR 0017)", async () => {
+        const learner = await test.login(LEARNER);
+        await join(learner.cookie, 'german');
+
+        expect((await get(learner.cookie, '/learn/sets/german/review-queue')).statusCode).toBe(403);
+        expect((await upload(learner.cookie, undefined, 'german')).statusCode).toBe(403);
+      });
+
+      it('lets an account stop learning a language, keeping its progress, but never the last one', async () => {
+        const editor = await test.login(EDITOR);
+        const learner = await test.login({ sets: ['darija', 'german'], srs: ['darija', 'german'] });
+        const card = await germanCard(editor.cookie);
+        await test.app.inject({ method: 'POST', url: `/learn/cards/${card.id}/review`, headers: { cookie: learner.cookie }, payload: { rating: 3 } });
+        await choose(learner.cookie, 'german');
+
+        const left = await leave(learner.cookie, 'german');
+
+        expect(left.statusCode).toBe(200);
+        // The language chosen went with it: the app starts on one still learned
+        expect(left.json<LearnLanguagesDto>()).toMatchObject({ chosen: 'darija', languages: ['darija'], learns: ['darija'] });
+        expect((await get(learner.cookie, '/learn/sets/german/browse')).statusCode).toBe(404);
+        const last = await leave(learner.cookie, 'darija');
+        expect(last.statusCode).toBe(409);
+        expect(last.json<{ message: string }>().message).toBe('Keep at least one language');
+
+        // Back in German, the progress is still there
+        await join(learner.cookie, 'german');
+        const [progress] = await test.app.sql`SELECT reps FROM learn_progress WHERE user_id = ${learner.userId} AND card_id = ${card.id}`;
+        expect(progress.reps).toBe(1);
+      });
+
+      it('changes nothing when leaving a language the account does not learn', async () => {
+        const learner = await test.login(LEARNER);
+
+        const left = await leave(learner.cookie, 'german');
+
+        expect(left.statusCode).toBe(200);
+        expect(left.json<LearnLanguagesDto>().learns).toEqual(['darija']);
+      });
+
+      it('lists only what the account learns, not every set an editor may choose', async () => {
+        const admin = await test.login({ admin: true, sets: ['german'] });
+
+        expect(await languages(admin.cookie)).toMatchObject({ languages: ['darija', 'german'], learns: ['german'] });
+        expect((await join(admin.cookie, 'klingon')).statusCode).toBe(404);
+      });
     });
 
     it('records into the set in the path, and lists its recordings and cards for capture', async () => {

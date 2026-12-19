@@ -170,6 +170,11 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      its access for 30 days. Logout forgets all of it. No ratings offline.
      On the iPhone install the app (home screen): Safari deletes site data
      of a site not visited for 7 days otherwise.
+   - Done: settings (ADR 0019, 2026-12-19): `/learn/settings`, linked as
+     "Settings" in the site header for every logged-in account. Each
+     account picks the languages it learns there (at least one; the admin
+     still sees and changes them, and alone grants Learn SRS), and saves
+     each of them for offline use; the cards page no longer offers it.
    - Next: slice 2, ratings offline (FSRS in the browser, queued and synced).
 
 Notes from building step 1:

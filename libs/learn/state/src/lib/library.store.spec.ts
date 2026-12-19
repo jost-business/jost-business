@@ -87,7 +87,12 @@ describe('LearnLibraryStore', () => {
   });
 
   describe('another language (ADR 0013)', () => {
-    const german = { chosen: 'german' as const, languages: ['darija' as const, 'german' as const], labelIds: [] };
+    const german = {
+      chosen: 'german' as const,
+      languages: ['darija' as const, 'german' as const],
+      learns: ['darija' as const, 'german' as const],
+      labelIds: [],
+    };
 
     it('lists the recordings of the new language on the open capture page', () => {
       open();

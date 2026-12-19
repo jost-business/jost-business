@@ -35,14 +35,15 @@ describe('HeaderDesktopComponent', () => {
     expect(home.element().querySelector('img')?.getAttribute('src')).toBe('/components/header/jost-logo.webp');
   });
 
-  it('links to the learn app and, for an admin, the admin app right before Logout', async () => {
+  it('links to the learn app, for an admin the admin app, and the settings right before Logout', async () => {
     await render(LOGGED_IN);
 
     await expect.element(page.getByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/learn/');
     await expect.element(page.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
     const names = items.map(item => item.textContent?.trim());
-    expect(names.slice(-3)).toEqual(['04Learn', '05Admin', 'Logout']);
+    expect(names.slice(-4)).toEqual(['04Learn', '05Admin', 'Settings', 'Logout']);
+    await expect.element(page.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/learn/settings');
   });
 
   it('opens the pages of the learn app from its menu', async () => {
@@ -64,7 +65,7 @@ describe('HeaderDesktopComponent', () => {
     expect(page.getByRole('link', { name: 'Playground' }).elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: 'Admin' }).elements()).toHaveLength(0);
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
-    expect(items.map(item => item.textContent?.trim()).slice(-2)).toEqual(['03Learn', 'Logout']);
+    expect(items.map(item => item.textContent?.trim()).slice(-3)).toEqual(['03Learn', 'Settings', 'Logout']);
     await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
     // Without Learn SRS, Words comes second
     await expect.element(page.getByRole('link', { name: 'Words' })).toHaveTextContent('02Words');
@@ -113,11 +114,12 @@ describe('HeaderDesktopComponent', () => {
     expect(page.getByRole('link', { name: 'Words' }).elements()).toHaveLength(0);
   });
 
-  it('lists no Learn for an account that is in no language set', async () => {
+  it('lists no Learn for an account that is in no language set, but its settings to choose one', async () => {
     await render(LOGGED_IN, []);
 
     await expect.element(page.getByRole('button', { name: /Logout/ })).toBeVisible();
     expect(page.getByRole('link', { name: /Learn$/ }).elements()).toHaveLength(0);
+    await expect.element(page.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/learn/settings');
   });
 
   it('links visitors to the learn app, which asks them to log in, without its menu or the playground', async () => {
@@ -128,5 +130,6 @@ describe('HeaderDesktopComponent', () => {
     expect(page.getByRole('link', { name: 'Learn SRS' }).elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: 'Playground' }).elements()).toHaveLength(0);
     await expect.element(page.getByRole('link', { name: 'Login' })).toBeVisible();
+    expect(page.getByRole('link', { name: 'Settings' }).elements()).toHaveLength(0);
   });
 });

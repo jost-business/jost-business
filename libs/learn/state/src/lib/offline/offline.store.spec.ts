@@ -48,18 +48,18 @@ describe('OfflineStore', () => {
   }
 
   async function saveChosen(): Promise<void> {
-    dispatcher.dispatch(offlinePanelEvents.saveChosen());
+    dispatcher.dispatch(offlinePanelEvents.saveChosen({ language: 'darija' }));
     answerLists();
     for (const id of ['a', 'b', 'c']) await answer(`/api/learn/clips/${id}-abcd1234.m4a`, new Blob(['sound'], { type: 'audio/mp4' }));
     await vi.waitFor(() => expect(store.saving()).toBeNull());
   }
 
   it('saves every card and clip of the chosen language, telling how far it is', async () => {
-    dispatcher.dispatch(offlinePanelEvents.saveChosen());
-    expect(store.saving()).toEqual({ done: 0, total: 0 });
+    dispatcher.dispatch(offlinePanelEvents.saveChosen({ language: 'darija' }));
+    expect(store.saving()).toEqual({ language: 'darija', done: 0, total: 0 });
 
     answerLists();
-    await vi.waitFor(() => expect(store.saving()).toEqual({ done: 0, total: 3 }));
+    await vi.waitFor(() => expect(store.saving()).toEqual({ language: 'darija', done: 0, total: 3 }));
     await answer('/api/learn/clips/a-abcd1234.m4a', new Blob(['a'], { type: 'audio/mp4' }));
     await vi.waitFor(() => expect(store.saving()?.done).toBe(1));
     await answer('/api/learn/clips/b-abcd1234.m4a', new Blob(['b'], { type: 'audio/mp4' }));
@@ -72,10 +72,35 @@ describe('OfflineStore', () => {
     expect(set).toEqual(expect.objectContaining({ language: 'darija', account: 'u1', browse: BROWSE, words: WORDS, labels: LABELS, languages: LANGUAGES }));
   });
 
+  it('saves a language other than the one chosen, with the labels its own cards have', async () => {
+    const german = { cards: [{ ...BROWSE.cards[0], id: 'g', language: 'german' as const, clip: 'g-abcd1234.m4a', labelIds: [7, 5] }] };
+    dispatcher.dispatch(offlinePanelEvents.saveChosen({ language: 'german' }));
+    http.expectOne('/api/learn/languages').flush({ ...LANGUAGES, learns: ['darija', 'german'], languages: ['darija', 'german'] });
+    http.expectOne('/api/learn/labels').flush(LABELS);
+    http.expectOne('/api/learn/sets/german/browse').flush(german);
+    http.expectOne('/api/learn/sets/german/words').flush({ words: [] });
+    await answer('/api/learn/clips/g-abcd1234.m4a', new Blob(['g'], { type: 'audio/mp4' }));
+
+    await vi.waitFor(() => expect(store.saved()).toEqual([{ language: 'german', savedAt: expect.any(Date), cards: 1 }]));
+    const [set] = await savedSets();
+    // Darija stays the language offline starts in
+    expect(set.languages).toEqual({ chosen: 'darija', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [5, 7] });
+  });
+
+  it('removes a saved language with its clips once the account stops learning it', async () => {
+    await saveChosen();
+
+    dispatcher.dispatch(learnApiEvents.membershipChanged({ chosen: 'german', languages: ['german'], learns: ['german'], labelIds: [] }));
+
+    await vi.waitFor(async () => expect(await savedSets()).toEqual([]));
+    expect(store.saved()).toEqual([]);
+    expect(await clipCached('a-abcd1234.m4a')).toBe(false);
+  });
+
   it('fetches on update only the clips not saved yet', async () => {
     await saveChosen();
 
-    dispatcher.dispatch(offlinePanelEvents.saveChosen());
+    dispatcher.dispatch(offlinePanelEvents.saveChosen({ language: 'darija' }));
     answerLists();
 
     await vi.waitFor(() => expect(store.saving()).toBeNull());
@@ -84,7 +109,7 @@ describe('OfflineStore', () => {
   });
 
   it('saves nothing when a clip cannot be fetched, and says so', async () => {
-    dispatcher.dispatch(offlinePanelEvents.saveChosen());
+    dispatcher.dispatch(offlinePanelEvents.saveChosen({ language: 'darija' }));
     answerLists();
     const clip = await vi.waitFor(() => {
       const [found] = http.match('/api/learn/clips/a-abcd1234.m4a');
@@ -93,7 +118,7 @@ describe('OfflineStore', () => {
     });
     clip.flush(new Blob(['Not found']), { status: 404, statusText: 'Not Found' });
 
-    await vi.waitFor(() => expect(store.error()).toBe('The server answered 404'));
+    await vi.waitFor(() => expect(store.error()).toEqual({ language: 'darija', message: 'The server answered 404' }));
     expect(store.saving()).toBeNull();
     expect(store.savedChosen()).toBeUndefined();
     expect(await savedSets()).toEqual([]);
@@ -104,10 +129,10 @@ describe('OfflineStore', () => {
   it('saves from the API, never from what is saved already', async () => {
     await saveChosen();
 
-    dispatcher.dispatch(offlinePanelEvents.saveChosen());
+    dispatcher.dispatch(offlinePanelEvents.saveChosen({ language: 'darija' }));
     await noConnection('/api/learn/languages');
 
-    await vi.waitFor(() => expect(store.error()).toBe('No connection to the server'));
+    await vi.waitFor(() => expect(store.error()).toEqual({ language: 'darija', message: 'No connection to the server' }));
     http.match(() => true);
   });
 
@@ -115,7 +140,7 @@ describe('OfflineStore', () => {
     await saveChosen();
     await firstValueFrom(storage.put(savedSet({ language: 'german', account: 'u2', browse: { cards: [] }, words: { words: [] } })));
 
-    dispatcher.dispatch(learnApiEvents.languagesLoaded({ chosen: 'german', languages: ['german'], labelIds: [] }));
+    dispatcher.dispatch(learnApiEvents.languagesLoaded({ chosen: 'german', languages: ['german'], learns: ['german'], labelIds: [] }));
 
     await vi.waitFor(async () => expect(await savedSets()).toEqual([]));
     expect(store.saved()).toEqual([]);
@@ -131,7 +156,7 @@ describe('OfflineStore', () => {
   });
 
   it('stops saving when a logout makes the device forget, and clears what the save wrote meanwhile', async () => {
-    dispatcher.dispatch(offlinePanelEvents.saveChosen());
+    dispatcher.dispatch(offlinePanelEvents.saveChosen({ language: 'darija' }));
     answerLists();
     await answer('/api/learn/clips/a-abcd1234.m4a', new Blob(['a'], { type: 'audio/mp4' }));
     await vi.waitFor(() => expect(store.saving()?.done).toBe(1));
@@ -149,15 +174,34 @@ describe('OfflineStore', () => {
     expect(await savedSets()).toEqual([]);
   });
 
+  it('stops saving a language the account leaves meanwhile, and keeps nothing of it', async () => {
+    dispatcher.dispatch(offlinePanelEvents.saveChosen({ language: 'darija' }));
+    answerLists();
+    await answer('/api/learn/clips/a-abcd1234.m4a', new Blob(['a'], { type: 'audio/mp4' }));
+    await vi.waitFor(() => expect(store.saving()?.done).toBe(1));
+
+    // Left on the settings page (ADR 0019); one more clip had been on its way
+    dispatcher.dispatch(learnApiEvents.membershipChanged({ chosen: 'german', languages: ['german'], learns: ['german'], labelIds: [] }));
+    expect(http.match(request => request.url.includes('/learn/clips/')).every(request => request.cancelled)).toBe(true);
+    // Another save waits until what the stopped one wrote is gone
+    expect(store.saving()).not.toBeNull();
+
+    await vi.waitFor(() => expect(store.saving()).toBeNull(), { timeout: 4000 });
+    expect(store.error()).toBeNull();
+    expect(store.saved()).toEqual([]);
+    expect(await savedSets()).toEqual([]);
+    expect(await clipCached('a-abcd1234.m4a')).toBe(false);
+  });
+
   it('keeps the clips of a set being saved when the languages load meanwhile', async () => {
     await firstValueFrom(storage.put(savedSet({ language: 'german', account: 'u2', browse: { cards: [] }, words: { words: [] } })));
-    dispatcher.dispatch(offlinePanelEvents.saveChosen());
+    dispatcher.dispatch(offlinePanelEvents.saveChosen({ language: 'darija' }));
     answerLists();
     await answer('/api/learn/clips/a-abcd1234.m4a', new Blob(['a'], { type: 'audio/mp4' }));
     await vi.waitFor(() => expect(store.saving()?.done).toBe(1));
 
     // From another tab, say; the set of the other account goes
-    dispatcher.dispatch(learnApiEvents.languagesLoaded({ chosen: 'darija', languages: ['darija'], labelIds: [2, 3] }));
+    dispatcher.dispatch(learnApiEvents.languagesLoaded({ chosen: 'darija', languages: ['darija'], learns: ['darija'], labelIds: [2, 3] }));
     await vi.waitFor(async () => expect(await savedSets()).toEqual([]));
 
     expect(await clipCached('a-abcd1234.m4a')).toBe(true);

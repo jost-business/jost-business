@@ -35,6 +35,8 @@ export interface LearnLanguagesDto {
   /** Null while the account is in no set. */
   chosen: LearnLanguage | null;
   languages: LearnLanguage[];
+  /** The sets the account learns (ADR 0019): it chose them, or the admin did. An editor may choose others too. */
+  learns: LearnLanguage[];
   labelIds: number[];
 }
 

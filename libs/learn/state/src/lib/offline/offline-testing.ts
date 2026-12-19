@@ -13,7 +13,7 @@ import type { OfflineSet } from './offline-storage';
 // For the offline specs: a logged-in account, its lists, and a clean device
 
 export const ME: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
-export const LANGUAGES: LearnLanguagesDto = { chosen: 'darija', languages: ['darija'], labelIds: [2, 3] };
+export const LANGUAGES: LearnLanguagesDto = { chosen: 'darija', languages: ['darija'], learns: ['darija'], labelIds: [2, 3] };
 const CARDS = [cardDto('a', { labelIds: [2] }), cardDto('b', { labelIds: [3] }), cardDto('c', { labelIds: [] })];
 export const BROWSE: LearnBrowseDto = {
   cards: CARDS.map(({ id, language, front, back, usage, example, clip, labelIds }) => ({ id, language, front, back, usage, example, clip, labelIds })),

@@ -195,7 +195,7 @@ describe('ListenStore', () => {
   it('loads the cards of another language', () => {
     openWith(five());
 
-    dispatcher.dispatch(learnApiEvents.languageChanged({ chosen: 'german', languages: ['darija', 'german'], labelIds: [] }));
+    dispatcher.dispatch(learnApiEvents.languageChanged({ chosen: 'german', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [] }));
     expect(store.status()).toBe('loading');
     http.expectOne('/api/learn/sets/german/browse').flush({ cards: [] });
 

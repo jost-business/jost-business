@@ -53,6 +53,8 @@
     @if (auth.isResolved()) {
       <span class="nav-divider" aria-hidden="true"></span>
       @if (auth.user(); as user) {
+        <!-- Every account: its languages and what is saved for offline use live there (ADR 0019) -->
+        <a href="/learn/settings" class="nav-link">Settings</a>
         <button type="button" class="nav-link auth-link" (click)="logOut()" [title]="'Logged in as ' + user.name">Logout</button>
       } @else {
         <a href="/login" class="nav-link auth-link" (click)="logIn($event)">Login</a>

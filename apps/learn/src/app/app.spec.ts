@@ -87,12 +87,12 @@ describe('learn app', () => {
   it('switches the language for an account with two sets, and shows its scene', async () => {
     await start('/', LOGGED_IN);
     await answer('/api/learn/labels', []);
-    await answer('/api/learn/languages', { chosen: 'darija', languages: ['darija', 'german'], labelIds: [] });
+    await answer('/api/learn/languages', { chosen: 'darija', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [] });
     await answer('/api/learn/sets/darija/browse', NO_CARDS);
     await vi.waitFor(() => expect(document.body.dataset['language']).toBe('darija'));
 
     await userEvent.click(page.getByRole('button', { name: 'German' }));
-    await answer('/api/learn/language/german', { chosen: 'german', languages: ['darija', 'german'], labelIds: [] });
+    await answer('/api/learn/language/german', { chosen: 'german', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [] });
 
     await expect.element(page.getByRole('button', { name: 'German' })).toHaveAttribute('aria-pressed', 'true');
     await vi.waitFor(() => expect(document.body.dataset['language']).toBe('german'));
@@ -103,7 +103,7 @@ describe('learn app', () => {
   it('shows no switch to an account with one set', async () => {
     await start('/', LOGGED_IN);
     await answer('/api/learn/labels', []);
-    await answer('/api/learn/languages', { chosen: 'german', languages: ['german'], labelIds: [] });
+    await answer('/api/learn/languages', { chosen: 'german', languages: ['german'], learns: ['german'], labelIds: [] });
     await answer('/api/learn/sets/german/browse', NO_CARDS);
 
     await expect.element(page.getByRole('heading', { name: 'No cards to browse' })).toBeVisible();
@@ -150,7 +150,7 @@ describe('learn app', () => {
     await navigation;
     await fixture.whenStable();
     await answer('/api/learn/labels', []);
-    answerLanguages(http, { chosen: null, languages: [], labelIds: [] });
+    answerLanguages(http, { chosen: null, languages: [], learns: [], labelIds: [] });
     await answer('/api/learn/wishes/to-record', []);
 
     expect(TestBed.inject(Router).url).toBe('/record');

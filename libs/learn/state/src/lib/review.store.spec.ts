@@ -70,6 +70,8 @@ describe('ReviewStore', () => {
     dispatcher.dispatch(reviewPageEvents.closed());
     accountEvents.next('access-changed');
     expect(store.status()).toBe('idle');
+    // The languages load again each time too (LanguageStore)
+    expect(http.match('/api/learn/languages')).toHaveLength(3);
   });
 
   it('loads the queue when the page opens and shows its first card', () => {

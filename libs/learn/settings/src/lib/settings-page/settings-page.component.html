@@ -1,0 +1,43 @@
+<h1>Settings</h1>
+
+@switch (language.status()) {
+  @case ('failed') {
+    <div class="message">
+      <p role="alert">The languages could not be loaded: {{ language.error() }}</p>
+      <button type="button" class="primary" (click)="dispatch.retried()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    <section aria-labelledby="languages">
+      <h2 id="languages">Languages</h2>
+      <jost-language-choice
+        [learns]="language.learns()"
+        [changing]="language.changing()"
+        [error]="language.membershipError()"
+        (joined)="dispatch.languageJoined({ language: $event })"
+        (left)="dispatch.languageLeft({ language: $event })"
+      />
+    </section>
+
+    <section aria-labelledby="offline">
+      <h2 id="offline">Offline</h2>
+      <p class="hint">Saved here, the cards, listening and words work on this device without a connection, with their sound.</p>
+      <p class="hint">On an iPhone, add Learn to the home screen: otherwise Safari deletes what a site saved after 7 days without a visit.</p>
+      <!-- Every language the account may choose: an editor who learns none saves too -->
+      @for (code of language.languages(); track code) {
+        <jost-offline-panel
+          [language]="code"
+          [saved]="savedOf(code)"
+          [saving]="savingOf(code)"
+          [busy]="offline.saving() !== null && savingOf(code) === null"
+          [error]="errorOf(code)"
+          [online]="offline.online()"
+          (saveChosen)="dispatchOffline.saveChosen({ language: code })"
+        />
+      }
+    </section>
+  }
+  @default {
+    <p class="loading" role="status">Loading…</p>
+  }
+}

@@ -5,7 +5,8 @@ import { LEARN_LANGUAGES, type LearnLanguage } from '@jost/models';
 /**
  * Saves the cards of a language for learning without a connection
  * (ADR 0018): what is saved, how far saving has come, and a button to save
- * or update. Saving needs a connection; the button waits for one.
+ * or update. Saving needs a connection; the button waits for one, and for
+ * another language being saved.
  */
 @Component({
   selector: 'jost-offline-panel',
@@ -21,6 +22,8 @@ export class OfflinePanelComponent {
   readonly saving = input<{ done: number; total: number } | null>(null);
   readonly error = input<string | null>(null);
   readonly online = input(true);
+  /** Another language is being saved: one at a time. */
+  readonly busy = input(false);
 
   readonly saveChosen = output<void>();
 

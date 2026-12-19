@@ -48,6 +48,7 @@
     }
     @if (auth.isResolved()) {
       @if (auth.user(); as user) {
+        <a href="/learn/settings" class="nav-link" (click)="closeMenu()">Settings</a>
         <button type="button" class="nav-link auth-link" (click)="logOut(); closeMenu()">
           Logout <span class="auth-user">{{ user.name }}</span>
         </button>

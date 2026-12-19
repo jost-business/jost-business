@@ -3,23 +3,29 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Dispatcher } from '@ngrx/signals/events';
+import { Subject } from 'rxjs';
 import type { LearnLanguagesDto } from '@jost/models';
+import { type AccountEvent, ACCOUNT_EVENTS } from '@jost/shared';
 import { BrowseStore } from './browse.store';
 import { LanguageStore } from './language.store';
-import { browsePageEvents, languageSwitchEvents, learnApiEvents, wordsPageEvents } from './learn-events';
+import { browsePageEvents, languageSwitchEvents, learnApiEvents, settingsPageEvents, wordsPageEvents } from './learn-events';
 import { toCard, toSource } from './learn-models';
 import { cardDto, sourceDto, wordDto } from './test-data';
 import { WordsStore } from './words.store';
 
-const BOTH: LearnLanguagesDto = { chosen: 'darija', languages: ['darija', 'german'], labelIds: [2] };
+const BOTH: LearnLanguagesDto = { chosen: 'darija', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [2] };
 
 describe('LanguageStore', () => {
   let store: InstanceType<typeof LanguageStore>;
   let http: HttpTestingController;
   let dispatcher: Dispatcher;
+  let stream: Subject<AccountEvent>;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    stream = new Subject<AccountEvent>();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: ACCOUNT_EVENTS, useValue: stream }],
+    });
     store = TestBed.inject(LanguageStore);
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
@@ -49,13 +55,28 @@ describe('LanguageStore', () => {
     expect(store.filterLabels().map(label => label.id)).toEqual([2]);
   });
 
+  it('loads them again when another tab or the admin changed them, or the stream was away', () => {
+    expect(stream.observed).toBe(false);
+    open();
+
+    stream.next('access-changed');
+    http.expectOne('/api/learn/languages').flush({ chosen: 'darija', languages: ['darija'], learns: ['darija'], labelIds: [2] });
+    expect(store.languages()).toEqual(['darija']);
+    expect(store.showsSwitch()).toBe(false);
+
+    stream.next('reconnected');
+    http.expectOne('/api/learn/languages').flush(BOTH);
+    expect(store.learns()).toEqual(['darija', 'german']);
+    stream.next('wishes-changed');
+  });
+
   it('asks for the cards of the set it shows, once that is known; with no set there is nothing to ask', () => {
     const browse = TestBed.inject(BrowseStore);
     dispatcher.dispatch(browsePageEvents.opened({ labelIds: [] }));
     http.expectOne('/api/learn/labels').flush([]);
     // Not before the language is known
     expect(http.match(req => req.url.includes('/browse'))).toEqual([]);
-    http.expectOne('/api/learn/languages').flush({ chosen: null, languages: [], labelIds: [] });
+    http.expectOne('/api/learn/languages').flush({ chosen: null, languages: [], learns: [], labelIds: [] });
 
     expect(http.match(req => req.url.includes('/browse'))).toEqual([]);
     expect(browse.status()).toBe('ready');
@@ -79,7 +100,7 @@ describe('LanguageStore', () => {
   });
 
   it('shows no switch with one set', () => {
-    open({ chosen: 'german', languages: ['german'], labelIds: [] });
+    open({ chosen: 'german', languages: ['german'], learns: ['german'], labelIds: [] });
 
     expect(store.showsSwitch()).toBe(false);
   });
@@ -93,7 +114,7 @@ describe('LanguageStore', () => {
     expect(store.chosen()).toBe('darija');
     const put = http.expectOne('/api/learn/language/german');
     expect(put.request.method).toBe('PUT');
-    put.flush({ chosen: 'german', languages: ['darija', 'german'], labelIds: [3] });
+    put.flush({ chosen: 'german', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [3] });
 
     expect(store.chosen()).toBe('german');
     expect(store.saving()).toBe(false);
@@ -175,5 +196,44 @@ describe('LanguageStore', () => {
       learnApiEvents.sourceCardsLabelled({ source: toSource(sourceDto('s2', { language: 'german', labelIds: [7] }), '/api'), add: [7], remove: [] }),
     );
     expect(store.labelIds()).toEqual([2, 3]);
+  });
+
+  describe('choosing what to learn (ADR 0019)', () => {
+    function openSettings(dto: LearnLanguagesDto) {
+      dispatcher.dispatch(settingsPageEvents.opened());
+      http.expectOne('/api/learn/languages').flush(dto);
+    }
+
+    it('starts learning a language once the API saved it, and shows it then', () => {
+      openSettings({ chosen: 'darija', languages: ['darija'], learns: ['darija'], labelIds: [] });
+
+      dispatcher.dispatch(settingsPageEvents.languageJoined({ language: 'german' }));
+      expect(store.changing()).toBe('german');
+      expect(store.learns()).toEqual(['darija']);
+      http.expectOne({ method: 'PUT', url: '/api/learn/sets/german/membership' }).flush(BOTH);
+
+      expect(store.changing()).toBeNull();
+      expect(store.learns()).toEqual(['darija', 'german']);
+      expect(store.showsSwitch()).toBe(true);
+    });
+
+    it('stops learning a language, and keeps it when the API refuses', () => {
+      openSettings(BOTH);
+
+      dispatcher.dispatch(settingsPageEvents.languageLeft({ language: 'german' }));
+      http
+        .expectOne({ method: 'DELETE', url: '/api/learn/sets/german/membership' })
+        .flush({ chosen: 'darija', languages: ['darija'], learns: ['darija'], labelIds: [] });
+      expect(store.learns()).toEqual(['darija']);
+
+      dispatcher.dispatch(settingsPageEvents.languageLeft({ language: 'darija' }));
+      http
+        .expectOne({ method: 'DELETE', url: '/api/learn/sets/darija/membership' })
+        .flush({ message: 'Keep at least one language' }, { status: 409, statusText: 'Conflict' });
+
+      expect(store.learns()).toEqual(['darija']);
+      expect(store.changing()).toBeNull();
+      expect(store.membershipError()).toBe('Keep at least one language');
+    });
   });
 });

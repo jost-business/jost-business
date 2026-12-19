@@ -55,6 +55,13 @@ export const LEARN_ROUTES: Route[] = [
     loadComponent: () => import('@jost/learn/wishes').then(m => m.RecordPageComponent),
   },
   {
+    // The languages the account learns (ADR 0019) and those saved for offline use (ADR 0018)
+    path: 'settings',
+    canMatch: [authGuard],
+    title: 'Settings · Learn',
+    loadComponent: () => import('@jost/learn/settings').then(m => m.SettingsPageComponent),
+  },
+  {
     path: 'capture',
     canMatch: [captureGuard],
     title: 'Capture · Learn',

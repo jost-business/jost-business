@@ -8,7 +8,7 @@
     @if (!offline.online()) {
     <p class="offline">
       @if (offline.savedChosen(); as saved) { You are offline: cards saved on {{ saved.savedAt | date: 'd MMM' }} } @else { You are offline: nothing is saved
-      for offline use }
+      for offline use. Save a language in Settings while you have a connection. }
     </p>
     }
   </div>

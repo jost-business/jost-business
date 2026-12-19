@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-19
 - **Deciders:** Jost
-- **Scope:** `apps/learn` (interceptor, service worker config, offline notice), `libs/learn/state` (offline store, storage, `playClip`), `libs/learn/ui` (offline panel), `libs/learn/review` (cards page), `libs/shared` (session and access remembered on the device, logout)
+- **Scope:** `apps/learn` (interceptor, service worker config, offline notice), `libs/learn/state` (offline store, storage, `playClip`), `libs/learn/ui` (offline panel), `libs/learn/review` (cards page; since [ADR-0019](0019-learners-choose-their-own-languages.md) the settings page, `libs/learn/settings`), `libs/shared` (session and access remembered on the device, logout)
 
 ## Context
 
@@ -133,6 +133,9 @@ Details:
 
 ## Consequences
 
+- Since [ADR-0019](0019-learners-choose-their-own-languages.md) the button
+  lives on the settings page (`/learn/settings`), one per language learned,
+  no longer on the cards page; the offline notice points there.
 - Good: the cards, listening and the word list work on a plane, with
   sound, once saved.
 - Good: the device's copy is tied to an account and cleared on logout and

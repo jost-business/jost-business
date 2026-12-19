@@ -1,0 +1,16 @@
+{
+  "name": "learn-settings",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/learn/settings/src",
+  "projectType": "library",
+  "implicitDependencies": ["shared"],
+  "tags": ["type:feature", "scope:learn"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p libs/learn/settings/tsconfig.lib.json --noEmit", "tsc -p libs/learn/settings/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

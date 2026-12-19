@@ -38,8 +38,13 @@ describe('permission matrix (ADR 0012)', () => {
 
   afterAll(() => test?.close());
 
-  /** The Darija recording and card the learn rows ask about, and the account the admin rows act on; again before each route, which may change them. */
+  /** The Darija recording and card the learn rows ask about, the account the admin rows act on, and who learns Darija; again before each route, which may change them. */
   async function seedLearn() {
+    // Joining a set (ADR 0019) changes what a caller may do: back to how they started
+    await test.app.sql`
+      DELETE FROM learn_set_members
+      WHERE language = 'darija' AND user_id = ANY(${[subjects.user, subjects.speaker, subjects.admin] as string[]}::uuid[])
+    `;
     await test.app.sql`
       INSERT INTO users (id, email, name, password_hash) VALUES (${FIXTURES.user}, 'matrix@test', 'Matrix', 'x')
       ON CONFLICT (id) DO UPDATE SET disabled_at = NULL

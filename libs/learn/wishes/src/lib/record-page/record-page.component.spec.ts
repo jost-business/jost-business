@@ -13,9 +13,9 @@ import { RecordPageComponent } from './record-page.component';
 
 const LABELS: LearnLabelDto[] = [{ id: 2, name: 'Food & drink', color: 'sand' }];
 const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
-const BOTH: LearnLanguagesDto = { chosen: 'darija', languages: ['darija', 'german'], labelIds: [] };
+const BOTH: LearnLanguagesDto = { chosen: 'darija', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [] };
 /** Learns German and speaks Darija, as Mina does. */
-const LEARNS_GERMAN: LearnLanguagesDto = { chosen: 'german', languages: ['german'], labelIds: [] };
+const LEARNS_GERMAN: LearnLanguagesDto = { chosen: 'german', languages: ['german'], learns: ['german'], labelIds: [] };
 
 function wish(id: string, meaning: string, overrides: Partial<LearnWishDto> = {}): LearnWishDto {
   return {
@@ -67,7 +67,7 @@ describe('RecordPageComponent', () => {
 
   /** `access`: what the account may, as `action type:id`; whether it records the chosen set decides what shows. */
   async function open({
-    languages = { chosen: null, languages: [], labelIds: [] } as LearnLanguagesDto,
+    languages = { chosen: null, languages: [], learns: [], labelIds: [] } as LearnLanguagesDto,
     toRecord = [] as LearnWishDto[],
     access = [] as string[],
   } = {}) {
@@ -86,7 +86,10 @@ describe('RecordPageComponent', () => {
   it('lets a speaker who learns no set record a wish, listen to it and save it as a card', async () => {
     const mic = await microphone();
     vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(mic);
-    await open({ languages: { chosen: null, languages: [], labelIds: [] }, toRecord: [wish('a', 'please', { wishedBy: 'Mina', canWithdraw: false })] });
+    await open({
+      languages: { chosen: null, languages: [], learns: [], labelIds: [] },
+      toRecord: [wish('a', 'please', { wishedBy: 'Mina', canWithdraw: false })],
+    });
 
     await expect.element(page.getByText('1 word waits for your voice.')).toBeVisible();
     const please = page.getByRole('form', { name: 'please' });

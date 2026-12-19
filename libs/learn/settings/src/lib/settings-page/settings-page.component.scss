@@ -1,0 +1,56 @@
+@use 'scene';
+@use 'sheet';
+@use 'touch-controls' as touch;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--jost-space-6);
+}
+
+h1 {
+  @include sheet.page-title;
+}
+
+p {
+  margin: 0;
+}
+
+// Each part a sheet, like every page's: it reads on the scene as it is
+section {
+  @include sheet.sheet;
+
+  display: grid;
+  gap: var(--jost-space-3);
+}
+
+h2 {
+  @include sheet.sheet-title;
+
+  // The section's gap keeps the room below
+  margin-bottom: 0;
+}
+
+.hint {
+  font-size: 0.9rem;
+  color: var(--jost-color-text-soft);
+}
+
+.message {
+  @include sheet.sheet;
+
+  display: grid;
+  gap: var(--jost-space-3);
+  justify-items: start;
+}
+
+.primary {
+  @include touch.button(primary);
+}
+
+// On a phone the page lies on the language's scene itself; the sheets carry
+// their own ground
+h1,
+.loading {
+  @include scene.on-scene;
+}

@@ -37,9 +37,12 @@ function languages(sets: OfflineSet[]): LearnLanguagesDto | undefined {
   const last = newest(sets);
   if (!last) return undefined;
   const chosen = sets.find(set => set.language === last.languages.chosen) ?? last;
+  const saved = LEARN_LANGUAGE_CODES.filter(code => sets.some(set => set.language === code));
   return {
     chosen: chosen.language,
-    languages: LEARN_LANGUAGE_CODES.filter(code => sets.some(set => set.language === code)),
+    languages: saved,
+    // A set is saved because it is learned; leaving it removes it once online (ADR 0019)
+    learns: saved,
     labelIds: chosen.languages.labelIds,
   };
 }

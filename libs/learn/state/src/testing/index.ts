@@ -3,7 +3,7 @@ import type { LearnLanguagesDto } from '@jost/models';
 
 /** An account learning Darija only: no switch. The labels: those tests filter by. */
 export function darijaOnly(labelIds: number[] = []): LearnLanguagesDto {
-  return { chosen: 'darija', languages: ['darija'], labelIds };
+  return { chosen: 'darija', languages: ['darija'], learns: ['darija'], labelIds };
 }
 
 /**

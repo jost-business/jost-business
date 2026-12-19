@@ -1,0 +1,25 @@
+<fieldset [attr.aria-busy]="changing() !== null">
+  <legend>Languages you learn</legend>
+  @for (language of languages; track language.code) {
+    @let learned = learns().includes(language.code);
+    @let last = learned && learns().length === 1;
+    <label>
+      <input
+        #box
+        type="checkbox"
+        [checked]="learned"
+        [disabled]="last"
+        [attr.aria-disabled]="changing() !== null ? 'true' : null"
+        [attr.aria-describedby]="last ? 'last-language' : null"
+        (change)="toggled(language.code, box)"
+      />
+      {{ language.name }}
+    </label>
+  }
+  @if (learns().length === 1) {
+    <p id="last-language" class="hint">You learn at least one language.</p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">Not changed: {{ message }}</p>
+  }
+</fieldset>

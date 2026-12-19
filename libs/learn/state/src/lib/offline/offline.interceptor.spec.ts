@@ -61,7 +61,7 @@ describe('offlineInterceptor', () => {
     // The newest save chose Darija; the label filters are Darija's
     const languages = get<LearnLanguagesDto>('/api/learn/languages');
     await noConnection('/api/learn/languages');
-    expect(await languages).toEqual({ chosen: 'darija', languages: ['darija', 'german'], labelIds: [2, 3] });
+    expect(await languages).toEqual({ chosen: 'darija', languages: ['darija', 'german'], learns: ['darija', 'german'], labelIds: [2, 3] });
   });
 
   it('passes on what the API answers, errors included', async () => {

@@ -4,7 +4,13 @@ import { OfflinePanelComponent } from './offline-panel.component';
 
 describe('OfflinePanelComponent', () => {
   function render(
-    inputs: Partial<{ saved: { savedAt: Date; cards: number }; saving: { done: number; total: number } | null; error: string; online: boolean }> = {},
+    inputs: Partial<{
+      saved: { savedAt: Date; cards: number };
+      saving: { done: number; total: number } | null;
+      error: string;
+      online: boolean;
+      busy: boolean;
+    }> = {},
   ) {
     const fixture = TestBed.createComponent(OfflinePanelComponent);
     fixture.componentRef.setInput('language', 'darija');
@@ -44,6 +50,18 @@ describe('OfflinePanelComponent', () => {
 
     await expect.element(page.getByRole('button', { name: 'Save for offline' })).toBeDisabled();
     await expect.element(page.getByText('Saving needs a connection.')).toBeVisible();
+  });
+
+  it('waits while another language is saved', async () => {
+    render({ busy: true });
+
+    await expect.element(page.getByRole('button', { name: 'Save for offline' })).toBeDisabled();
+  });
+
+  it('is named after its language, one of several on a page', async () => {
+    render();
+
+    await expect.element(page.getByRole('region', { name: 'Darija' }).getByRole('heading', { name: 'Darija' })).toBeVisible();
   });
 
   it('says why saving failed', async () => {

@@ -260,6 +260,8 @@ export const accountStreamEvents = eventGroup({
     wishesChanged: type<void>(),
     /** The account's access changed (ADR 0012), e.g. Learn SRS turned on or off (ADR 0017). */
     accessChanged: type<void>(),
+    /** The account's access changed, or the stream was away: its languages load again (ADR 0019). */
+    languagesChanged: type<void>(),
   },
 });
 
@@ -328,6 +330,9 @@ export const learnApiEvents = eventGroup({
     /** The choice is saved: pages showing cards load those of the new language. */
     languageChanged: type<LearnLanguagesDto>(),
     languageChangeFailed: type<{ message: string }>(),
+    /** A language was joined or left (ADR 0019): what the account learns and may choose now. */
+    membershipChanged: type<LearnLanguagesDto>(),
+    membershipChangeFailed: type<{ language: LearnLanguage; message: string }>(),
     /** The chosen set's open wishes the account may see (empty without a set). */
     wishesLoaded: type<{ wishes: LearnWishDto[] }>(),
     wishesLoadFailed: type<{ message: string }>(),
@@ -374,12 +379,25 @@ export const updateNoticeEvents = eventGroup({
   },
 });
 
-/** The panel on the cards page that saves the chosen language for offline use (ADR 0018). */
+/** A panel on the settings page that saves a language for offline use (ADR 0018). */
 export const offlinePanelEvents = eventGroup({
   source: 'Offline Panel',
   events: {
-    /** Save, or save again, the cards and clips of the chosen language. */
-    saveChosen: type<void>(),
+    /** Save, or save again, the cards and clips of the language. */
+    saveChosen: type<{ language: LearnLanguage }>(),
+  },
+});
+
+/** The settings page: the languages the account learns (ADR 0019) and what is saved offline. */
+export const settingsPageEvents = eventGroup({
+  source: 'Settings Page',
+  events: {
+    opened: type<void>(),
+    retried: type<void>(),
+    /** Start learning it. */
+    languageJoined: type<{ language: LearnLanguage }>(),
+    /** Stop learning it; the API keeps at least one. */
+    languageLeft: type<{ language: LearnLanguage }>(),
   },
 });
 
@@ -392,7 +410,9 @@ export const offlineStorageEvents = eventGroup({
     /** The cards are fetched; the clips follow, `done` of `total` there. */
     savingProgressed: type<{ done: number; total: number }>(),
     setSaved: type<OfflineSummary>(),
-    savingFailed: type<{ message: string }>(),
+    savingFailed: type<{ language: LearnLanguage; message: string }>(),
+    /** Saving stopped because the account left the language meanwhile; nothing of it is kept. */
+    savingStopped: type<{ language: LearnLanguage }>(),
     /** The session ended (a logout here or in another tab): the device keeps nothing for it. */
     forgotten: type<void>(),
   },

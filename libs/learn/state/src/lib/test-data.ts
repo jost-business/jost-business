@@ -93,7 +93,12 @@ export function wavFile(seconds: number, toneFrom = 0, sampleRate = 48_000): Arr
 export function languagesKnown(dispatcher: Dispatcher): void {
   TestBed.inject(LanguageStore);
   dispatcher.dispatch(
-    learnApiEvents.languagesLoaded({ chosen: 'darija', languages: ['darija'], labelIds: Array.from({ length: 100 }, (_, index) => index + 1) }),
+    learnApiEvents.languagesLoaded({
+      chosen: 'darija',
+      languages: ['darija'],
+      learns: ['darija'],
+      labelIds: Array.from({ length: 100 }, (_, index) => index + 1),
+    }),
   );
 }
 

@@ -99,6 +99,8 @@ export class FakeLearnApi {
   /** The sets the account may choose, and the one it chose. */
   languages: LearnLanguage[] = ['darija'];
   chosen: LearnLanguage = 'darija';
+  /** The sets the account learns, chosen on the settings page (ADR 0019). */
+  learns: LearnLanguage[] = ['darija'];
   /** The sets the app asked for lists of, in order (/learn/sets/:language/...). */
   readonly askedSets: string[] = [];
   readonly ratings: { id: string; rating: number }[] = [];
@@ -186,12 +188,26 @@ export class FakeLearnApi {
     if (method === 'GET' && path === '/words') return route.fulfill({ json: { words: this.words() } });
     if (method === 'GET' && path === '/labels') return route.fulfill({ json: this.labels });
     // Every label counts as used in every language here
-    const languages = () => ({ chosen: this.chosen, languages: this.languages, labelIds: this.labels.map(label => label.id) });
+    const languages = () => ({ chosen: this.chosen, languages: this.languages, learns: this.learns, labelIds: this.labels.map(label => label.id) });
     if (method === 'GET' && path === '/languages') return route.fulfill({ json: languages() });
     const chosen = /^\/language\/([a-z]+)$/.exec(path);
     if (method === 'PUT' && chosen) {
       if (!this.languages.includes(chosen[1] as LearnLanguage)) return route.fulfill({ status: 404, json: { message: 'Not found' } });
       this.chosen = chosen[1] as LearnLanguage;
+      return route.fulfill({ json: languages() });
+    }
+    // Joining or leaving a set (ADR 0019); the set is in `set`, the path is what is left
+    if (set && path === '/membership' && (method === 'PUT' || method === 'DELETE')) {
+      const language = set[1] as LearnLanguage;
+      if (method === 'PUT') {
+        if (!this.learns.includes(language)) this.learns = [...this.learns, language];
+        if (!this.languages.includes(language)) this.languages = [...this.languages, language];
+      } else if (this.learns.includes(language)) {
+        if (this.learns.length === 1) return route.fulfill({ status: 409, json: { message: 'Keep at least one language' } });
+        this.learns = this.learns.filter(known => known !== language);
+        this.languages = this.languages.filter(known => known !== language);
+        if (this.chosen === language) this.chosen = this.learns[0];
+      }
       return route.fulfill({ json: languages() });
     }
     if (method === 'POST' && path === '/labels') {

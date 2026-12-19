@@ -1,15 +1,16 @@
 import { computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { filter, merge, type Observable, of, switchMap, take, throwError } from 'rxjs';
+import { concatMap, filter, map, merge, type Observable, of, switchMap, take, throwError } from 'rxjs';
 import { signalStore, withComputed, withState } from '@ngrx/signals';
 import { Events, on, withEventHandlers, withReducer } from '@ngrx/signals/events';
 import { mapResponse } from '@ngrx/operators';
 import type { LearnLanguage, LearnLanguagesDto } from '@jost/models';
-import { API_BASE_URL } from '@jost/shared';
+import { ACCOUNT_EVENTS, API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage, LearnError } from './api-error';
 import { LabelStore } from './label.store';
 import type { LearnCard } from './learn-models';
 import {
+  accountStreamEvents,
   browsePageEvents,
   listenPageEvents,
   capturePageEvents,
@@ -18,6 +19,7 @@ import {
   markingPageEvents,
   reviewPageEvents,
   recordPageEvents,
+  settingsPageEvents,
   wishesPageEvents,
   wordsPageEvents,
 } from './learn-events';
@@ -30,6 +32,12 @@ interface LanguageState {
   chosen: LearnLanguage | null;
   /** The sets the account may choose, in catalog order. */
   languages: LearnLanguage[];
+  /** The sets the account learns (ADR 0019); an editor may choose others too. */
+  learns: LearnLanguage[];
+  /** A language being joined or left, until the API answered. */
+  changing: LearnLanguage | null;
+  /** Why joining or leaving failed; cleared by the next change. */
+  membershipError: string | null;
   /** The labels the cards of the chosen language use, for the label filters. */
   labelIds: number[];
   /** A choice was sent and not answered yet: the switch waits. */
@@ -53,6 +61,8 @@ const pageOpened = [
   wishesPageEvents.retried,
   recordPageEvents.opened,
   recordPageEvents.retried,
+  settingsPageEvents.opened,
+  settingsPageEvents.retried,
 ] as const;
 
 /**
@@ -64,7 +74,17 @@ const pageOpened = [
 export const LanguageStore = signalStore(
   { providedIn: 'root' },
 
-  withState<LanguageState>({ status: 'idle', chosen: null, languages: [], labelIds: [], saving: false, error: null }),
+  withState<LanguageState>({
+    status: 'idle',
+    chosen: null,
+    languages: [],
+    learns: [],
+    changing: null,
+    membershipError: null,
+    labelIds: [],
+    saving: false,
+    error: null,
+  }),
 
   withComputed(({ languages, labelIds }, labels = inject(LabelStore)) => ({
     /** Only with a choice to make. */
@@ -79,16 +99,27 @@ export const LanguageStore = signalStore(
     on(learnApiEvents.languagesLoadFailed, ({ payload }) => ({ status: 'failed' as const, error: payload.message })),
     on(languageSwitchEvents.languageChosen, () => ({ saving: true, error: null })),
     on(learnApiEvents.languageChangeFailed, ({ payload }) => ({ saving: false, error: payload.message })),
+    // Shown once the API has saved it, like every change (ADR 0006)
+    on(settingsPageEvents.languageJoined, settingsPageEvents.languageLeft, ({ payload }) => ({ changing: payload.language, membershipError: null })),
+    on(learnApiEvents.membershipChanged, ({ payload }) => ({ status: 'ready' as const, ...payload, changing: null })),
+    on(learnApiEvents.membershipChangeFailed, ({ payload }) => ({ changing: null, membershipError: payload.message })),
     // A label put on a card of the chosen language belongs in its filters from now on
     on(learnApiEvents.cardCreated, learnApiEvents.cardUpdated, learnApiEvents.wordLabelsSaved, ({ payload }, state) => withLabelsOf(payload, state)),
     on(learnApiEvents.sourceCardsLabelled, ({ payload }, state) => withLabelsOf(payload.source, state)),
     on(learnApiEvents.labelRemoved, ({ payload }, state) => ({ labelIds: state.labelIds.filter(id => id !== payload.id) })),
   ),
 
-  withEventHandlers((store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL)) => ({
+  withEventHandlers((store, events = inject(Events), http = inject(HttpClient), apiBaseUrl = inject(API_BASE_URL), accountEvents = inject(ACCOUNT_EVENTS)) => ({
+    // Once loaded, they follow changes made elsewhere: in another tab (ADR 0019) or by the
+    // admin. A stream that was away may have missed one
+    stream$: events.on(learnApiEvents.languagesLoaded).pipe(
+      take(1),
+      switchMap(() => accountEvents),
+      filter(event => event === 'access-changed' || event === 'reconnected'),
+      map(() => accountStreamEvents.languagesChanged()),
+    ),
     // The reducer moved to 'loading' only when they were not there yet
-    load$: events.on(...pageOpened).pipe(
-      filter(() => store.status() === 'loading'),
+    load$: merge(events.on(...pageOpened).pipe(filter(() => store.status() === 'loading')), events.on(accountStreamEvents.languagesChanged)).pipe(
       switchMap(() =>
         http.get<LearnLanguagesDto>(`${apiBaseUrl}/learn/languages`).pipe(
           mapResponse({
@@ -97,6 +128,19 @@ export const LanguageStore = signalStore(
           }),
         ),
       ),
+    ),
+    // One change at a time, in the order made
+    membership$: events.on(settingsPageEvents.languageJoined, settingsPageEvents.languageLeft).pipe(
+      concatMap(({ type, payload }) => {
+        const url = `${apiBaseUrl}/learn/sets/${encodeURIComponent(payload.language)}/membership`;
+        const request = type === settingsPageEvents.languageJoined.type ? http.put<LearnLanguagesDto>(url, null) : http.delete<LearnLanguagesDto>(url);
+        return request.pipe(
+          mapResponse({
+            next: dto => learnApiEvents.membershipChanged(dto),
+            error: error => learnApiEvents.membershipChangeFailed({ language: payload.language, message: apiErrorMessage(error) }),
+          }),
+        );
+      }),
     ),
     // The last choice wins
     choose$: events.on(languageSwitchEvents.languageChosen).pipe(
