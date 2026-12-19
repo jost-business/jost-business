@@ -150,9 +150,9 @@ describe('word wishes (ADR 0014)', () => {
     expect(response.statusCode).toBe(201);
     const recorded = response.json<LearnWishRecordedDto>();
     expect(recorded).toMatchObject({ front: '3afak', back: 'please' });
-    // 0.6 s of tone, up to 70 ms of quiet before and 50 ms after, of 3.1 s recorded
+    // 0.6 s of tone, up to 50 ms of quiet each side, of 3.1 s recorded
     expect(recorded.durationMs).toBeGreaterThan(550);
-    expect(recorded.durationMs).toBeLessThan(800);
+    expect(recorded.durationMs).toBeLessThan(780);
 
     const cards = await test.app.inject({ url: '/learn/sets/darija/words', headers: { cookie: learner.cookie } });
     const [card] = cards.json<LearnWordsDto>().words;

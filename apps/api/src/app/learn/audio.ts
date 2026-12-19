@@ -91,11 +91,11 @@ export const MAX_SPOKEN_UPLOAD_MS = 60_000;
 
 // Silence before and after the word goes: trimmed from the start, reversed,
 // trimmed again and turned back (ADR 0014). A little is kept so the word is
-// not clipped: 70 ms before, for the breath a first consonant starts with,
+// not clipped: 50 ms before, for the breath a first consonant starts with,
 // 50 ms after, for the fading end of a word that falls below the threshold
 // first. -45 dB keeps a quiet room's hum out, not a soft voice.
 const trimSilence = (keptSeconds: number) => `silenceremove=start_periods=1:start_threshold=-45dB:start_silence=${keptSeconds}`;
-const TRIM_BOTH_ENDS = `${trimSilence(0.07)},areverse,${trimSilence(0.05)},areverse`;
+const TRIM_BOTH_ENDS = `${trimSilence(0.05)},areverse,${trimSilence(0.05)},areverse`;
 
 /**
  * Turns a word recorded with the microphone into a card's clip: the silence
