@@ -1,5 +1,4 @@
 import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, untracked } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
 import type { LearnLanguage } from '@jost/models';
@@ -17,7 +16,7 @@ const NO_TEXT: CardText = { front: '', back: '', usage: null, example: null, lab
  */
 @Component({
   selector: 'jost-marking-page',
-  imports: [DatePipe, RecordingNamePipe, RouterLink, WaveformComponent, CardFormComponent, CardListComponent],
+  imports: [RecordingNamePipe, RouterLink, WaveformComponent, CardFormComponent, CardListComponent],
   templateUrl: './marking-page.component.html',
   styleUrl: './marking-page.component.scss',
 })
@@ -65,12 +64,12 @@ export class MarkingPageComponent {
 
     // The keyboard follows the work: after a save and when a card is chosen
     // into the form, without sound back to the card that was saved, and to the
-    // note once the recording is done
+    // cards once the recording is done
     let seen = { saved: this.marking.saved(), editing: this.marking.editingCardId(), status: this.marking.status() };
     effect(() => {
       const now = { saved: this.marking.saved(), editing: this.marking.editingCardId(), status: this.marking.status() };
       untracked(() => {
-        if (now.status === 'done' && seen.status === 'ready') this.focus('#done-note');
+        if (now.status === 'done' && seen.status === 'ready') this.focus('#cards');
         else if (now.saved !== seen.saved && now.status === 'done' && seen.editing) this.focus(`[data-edit="${CSS.escape(seen.editing)}"]`);
         else if (now.saved !== seen.saved || (now.editing && now.editing !== seen.editing)) this.focus('#card-front');
         seen = now;
@@ -105,7 +104,7 @@ export class MarkingPageComponent {
     }
   }
 
-  /** The sound goes (ADR 0008); once it has, the keyboard goes to the note that says so. */
+  /** The sound goes (ADR 0008); once it has, the keyboard goes to the cards that are left. */
   protected markDone(dialog: HTMLDialogElement): void {
     this.dispatch.sourceMarkedDone({ id: this.sourceId() });
     dialog.close();

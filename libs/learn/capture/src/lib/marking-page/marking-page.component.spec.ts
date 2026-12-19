@@ -259,11 +259,14 @@ describe('MarkingPageComponent', () => {
     expect(done.request.method).toBe('POST');
     done.flush({ ...SOURCE, doneAt: '2026-12-13T12:00:00.000Z' });
 
-    await expect.element(page.getByText(/Done on 13 Dec 2026/)).toBeVisible();
+    // No note on screen, only an announcement for a screen reader
+    await expect.element(page.getByRole('status')).toHaveTextContent('This recording is done: its sound was deleted.');
+    await expect.element(page.getByRole('status')).toHaveClass('visually-hidden');
+
     await expect.element(page.getByRole('slider', { name: 'Start' })).not.toBeInTheDocument();
     await expect.element(page.getByRole('heading', { name: 'New card' })).not.toBeInTheDocument();
     await expect.element(page.getByRole('button', { name: 'Play smahli' })).toBeVisible();
-    await expect.element(page.getByRole('status')).toHaveFocus();
+    await expect.element(page.getByRole('heading', { name: 'Cards from this recording' })).toHaveFocus();
   });
 
   it('offers done only once there is a card to keep', async () => {

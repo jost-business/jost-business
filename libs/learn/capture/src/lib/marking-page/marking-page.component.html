@@ -32,11 +32,10 @@
       </div>
     </section>
   }
+  <!-- Done: the sound is gone, only its cards are left. No box on screen;
+       a screen reader still hears why nothing can be marked any more -->
   @case ('done') {
-    <p class="done" id="done-note" role="status" tabindex="-1">
-      Done on {{ source()?.doneAt | date: 'd MMM y' }}. The sound of this recording was deleted to save space; its cards keep theirs. You can change what a card
-      says, but not its range.
-    </p>
+    <p class="visually-hidden" role="status">This recording is done: its sound was deleted.</p>
   }
   @case ('failed') {
     <p class="error" role="alert">{{ marking.error() }}</p>

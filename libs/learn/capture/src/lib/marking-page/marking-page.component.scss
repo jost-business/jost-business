@@ -84,20 +84,8 @@ button {
   }
 }
 
-.done {
-  margin: 0;
-  padding: var(--jost-space-4);
-  border-radius: var(--jost-radius-lg);
-  background: var(--jost-color-surface-muted);
-  line-height: 1.45;
-}
-
 .error {
   @include sheet.error-box;
-}
-
-#done-note:focus {
-  outline: none;
 }
 
 // On a phone the page lies on the language's scene itself; the sheets carry
