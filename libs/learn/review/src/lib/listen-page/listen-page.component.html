@@ -26,33 +26,36 @@
         </div>
       </div>
 
-      <section #questionArea class="message question" tabindex="-1" aria-labelledby="listen-heading">
-        <h2 id="listen-heading">What does it mean?</h2>
-        <div class="heard">
-          <!-- The word stays hidden until answered: the ear does the work -->
-          @if (store.answered()) {
-            <p class="word" [attr.lang]="languages[question.card.language].lang">{{ question.card.front }}</p>
-          }
-          <button type="button" class="secondary" aria-keyshortcuts="Space" (click)="dispatch.clipPlayed({ url: question.card.clipUrl })">
-            <span aria-hidden="true">▶</span>
-            Play again
-          </button>
-        </div>
-
-        <jost-answer-choices [choices]="question.choices" [answer]="question.card.back" [chosen]="store.chosen()" (picked)="choose($event)" />
-
-        <!-- There before the answer, so a screen reader reads what comes into it -->
-        <p class="verdict" role="status">
-          @if (store.answered()) {
-            @if (store.isRight()) {
-              Right.
-            } @else {
-              Not this one: it means “<span lang="en">{{ question.card.back }}</span
-              >”. It comes again at the end.
+      <!-- Once answered, a swipe to the left moves on, like Next; before, the card only gives a little -->
+      <jost-swipe-card [canGoNext]="store.answered()" [behind]="store.questions().length - store.index() - 1" (swiped)="next()">
+        <section #questionArea class="message question" tabindex="-1" aria-labelledby="listen-heading">
+          <h2 id="listen-heading">What does it mean?</h2>
+          <div class="heard">
+            <!-- The word stays hidden until answered: the ear does the work -->
+            @if (store.answered()) {
+              <p class="word" [attr.lang]="languages[question.card.language].lang">{{ question.card.front }}</p>
             }
-          }
-        </p>
-      </section>
+            <button type="button" class="secondary" aria-keyshortcuts="Space" (click)="dispatch.clipPlayed({ url: question.card.clipUrl })">
+              <span aria-hidden="true">▶</span>
+              Play again
+            </button>
+          </div>
+
+          <jost-answer-choices [choices]="question.choices" [answer]="question.card.back" [chosen]="store.chosen()" (picked)="choose($event)" />
+
+          <!-- There before the answer, so a screen reader reads what comes into it -->
+          <p class="verdict" role="status">
+            @if (store.answered()) {
+              @if (store.isRight()) {
+                Right.
+              } @else {
+                Not this one: it means “<span lang="en">{{ question.card.back }}</span
+                >”. It comes again at the end.
+              }
+            }
+          </p>
+        </section>
+      </jost-swipe-card>
 
       @if (store.answered()) {
         <button #nextButton type="button" class="primary next" aria-keyshortcuts="ArrowRight" (click)="next()">Next</button>

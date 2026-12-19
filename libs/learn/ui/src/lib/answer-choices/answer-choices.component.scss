@@ -33,10 +33,12 @@
     @include touch.focus-ring;
   }
 
-  // Answered: the others stay readable, solid on the scene, only quieter
+  // Answered: the others stay readable, solid on the scene, only quieter.
+  // Not every browser hands a disabled button's touches on to what holds it:
+  // without them a swipe that starts on one would go nowhere
   &:disabled {
     color: var(--jost-color-text-soft);
-    cursor: default;
+    pointer-events: none;
   }
 
   &.right {

@@ -6,13 +6,14 @@ import { type SwipeDirection, SwipeCardComponent } from './swipe-card.component'
 @Component({
   imports: [SwipeCardComponent],
   template: `
-    <jost-swipe-card [canGoBack]="canGoBack()" [behind]="behind()" [hint]="hint()" (swiped)="swipes.push($event)">
+    <jost-swipe-card [canGoBack]="canGoBack()" [canGoNext]="canGoNext()" [behind]="behind()" [hint]="hint()" (swiped)="swipes.push($event)">
       <p>shukran</p>
     </jost-swipe-card>
   `,
 })
 class HostComponent {
   readonly canGoBack = signal(true);
+  readonly canGoNext = signal(true);
   readonly behind = signal(3);
   readonly hint = signal(false);
   readonly swipes: SwipeDirection[] = [];
@@ -136,6 +137,18 @@ describe('SwipeCardComponent', () => {
     fixture.detectChanges();
     expect(card.style.transform).toBe('translateX(30px) rotate(1.5deg)');
     card.dispatchEvent(new PointerEvent('pointerup', { clientX: 320, clientY: 200, pointerId: 7, pointerType: 'touch', bubbles: true }));
+
+    await new Promise(resolve => setTimeout(resolve, 300));
+    expect(host.swipes).toEqual([]);
+  });
+
+  it('only gives a little to the left while moving on is closed, and comes back', async () => {
+    const { host, card, fixture } = render(h => h.canGoNext.set(false));
+
+    drag(card, -120, { lift: false });
+    fixture.detectChanges();
+    expect(card.style.transform).toBe('translateX(-30px) rotate(-1.5deg)');
+    card.dispatchEvent(new PointerEvent('pointerup', { clientX: 80, clientY: 200, pointerId: 7, pointerType: 'touch', bubbles: true }));
 
     await new Promise(resolve => setTimeout(resolve, 300));
     expect(host.swipes).toEqual([]);

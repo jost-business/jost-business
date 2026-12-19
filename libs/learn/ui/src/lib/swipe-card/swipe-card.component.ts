@@ -23,7 +23,8 @@ const ENTER_MS = 160;
  * Makes the card it holds swipeable on touch screens, the way phones teach
  * it: the card follows the finger and tilts, flies out past a threshold or
  * springs back, and the cards still to come lie stacked behind it. A swipe
- * to the left brings the next card, to the right the one before.
+ * to the left brings the next card, to the right the one before; a way
+ * that is closed only gives a little.
  *
  * Fingers and pens only: with a mouse a drag selects text, and keys and
  * buttons are there for everyone. The motion is only a way to see what
@@ -39,6 +40,8 @@ const ENTER_MS = 160;
 export class SwipeCardComponent {
   /** Whether there is a card before this one, so a swipe to the right goes somewhere. */
   readonly canGoBack = input(false);
+  /** Whether a swipe to the left may move on yet: a question waits for its answer. */
+  readonly canGoNext = input(true);
   /** How many cards come after this one: up to two lie visibly behind it. */
   readonly behind = input(0);
   /** Nudges the card once, to show it moves: for a user who has not swiped yet. */
@@ -124,7 +127,7 @@ export class SwipeCardComponent {
   }
 
   private allowed(dx: number): boolean {
-    return dx < 0 || this.canGoBack();
+    return dx < 0 ? this.canGoNext() : this.canGoBack();
   }
 
   /**

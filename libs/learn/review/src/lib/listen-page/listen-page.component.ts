@@ -3,18 +3,19 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
 import { LEARN_LANGUAGES } from '@jost/models';
 import { CHOICE_COUNT, chosenSet, labelIdsFrom, LabelStore, LanguageStore, listenPageEvents, ListenStore } from '@jost/learn/state';
-import { AnswerChoicesComponent, LabelFilterComponent } from '@jost/learn/ui';
+import { AnswerChoicesComponent, LabelFilterComponent, SwipeCardComponent } from '@jost/learn/ui';
 import { AccessStore } from '@jost/shared';
 import { handlesSpace, isPageKey, isTyping } from '../keys';
 
 /**
  * Hearing a card and picking its meaning among four (ADR 0016), outside the
  * schedule. Keys: Space plays the clip again, 1–4 pick a meaning, → moves on
- * once answered. A card answered wrongly comes again at the end of the round.
+ * once answered, and on a phone so does a swipe to the left. A card answered
+ * wrongly comes again at the end of the round.
  */
 @Component({
   selector: 'jost-listen-page',
-  imports: [RouterLink, AnswerChoicesComponent, LabelFilterComponent],
+  imports: [RouterLink, AnswerChoicesComponent, LabelFilterComponent, SwipeCardComponent],
   templateUrl: './listen-page.component.html',
   styleUrl: './listen-page.component.scss',
   host: { '(document:keydown)': 'onKey($event)' },

@@ -94,6 +94,26 @@ describe('ListenPageComponent', () => {
     http.expectNone(req => !req.url.endsWith('/browse'));
   });
 
+  it('moves on with a swipe to the left once answered, not before', async () => {
+    await open(CARDS);
+    const card = document.querySelector<HTMLElement>('jost-swipe-card .card');
+    if (!card) throw new Error('No card');
+    const swipe = (dx: number) => {
+      card.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, clientY: 200, pointerType: 'touch', isPrimary: true, bubbles: true }));
+      card.dispatchEvent(new PointerEvent('pointerup', { clientX: 200 + dx, clientY: 200, pointerType: 'touch', isPrimary: true, bubbles: true }));
+    };
+
+    // Unanswered, the card does not fly out: it stays, and so does the question
+    swipe(-120);
+    expect(document.querySelector('jost-swipe-card .leaving')).toBeNull();
+    await expect.element(page.getByText('1 of 4')).toBeVisible();
+    await userEvent.click(choice('Thank you'));
+    swipe(-120);
+
+    await expect.element(page.getByText('2 of 4')).toBeVisible();
+    await expect.element(page.getByRole('region', { name: 'What does it mean?' })).toHaveFocus();
+  });
+
   it('shows the right meaning after a wrong one, plays the card again and asks it at the end', async () => {
     await open(CARDS);
 
