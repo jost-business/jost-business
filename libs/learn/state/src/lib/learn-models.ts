@@ -38,6 +38,11 @@ export interface NewLearnSource {
   fileName: string;
 }
 
+/** Where a card's clip is played from, and kept under for offline use (ADR 0018). */
+export function clipUrlOf(clip: string, apiBaseUrl: string): string {
+  return `${apiBaseUrl}/learn/clips/${encodeURIComponent(clip)}`;
+}
+
 export function toSource(dto: LearnSourceDto, apiBaseUrl: string): LearnSource {
   return {
     ...dto,
@@ -53,7 +58,7 @@ export function toCard(dto: LearnCardDto, apiBaseUrl: string): LearnCard {
     due: new Date(dto.due),
     lastReviewAt: dto.lastReviewAt ? new Date(dto.lastReviewAt) : null,
     createdAt: new Date(dto.createdAt),
-    clipUrl: `${apiBaseUrl}/learn/clips/${encodeURIComponent(dto.clip)}`,
+    clipUrl: clipUrlOf(dto.clip, apiBaseUrl),
   };
 }
 
@@ -71,5 +76,5 @@ export function toQueueCard(dto: LearnQueueCardDto, apiBaseUrl: string): LearnQu
 }
 
 export function toBrowseCard(dto: LearnBrowseCardDto, apiBaseUrl: string): LearnBrowseCard {
-  return { ...dto, clipUrl: `${apiBaseUrl}/learn/clips/${encodeURIComponent(dto.clip)}` };
+  return { ...dto, clipUrl: clipUrlOf(dto.clip, apiBaseUrl) };
 }

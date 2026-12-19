@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { HeaderDesktopComponent } from './header-desktop/header-desktop.component';
 import { HeaderMobileComponent } from './header-mobile/header-mobile.component';
+import { AuthStore } from '../state/auth.store';
 
 @Component({
   selector: 'jost-header',
@@ -19,6 +20,8 @@ export class HeaderComponent {
   });
 
   isMobile = computed(() => this.isHandset());
+
+  protected readonly auth = inject(AuthStore);
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

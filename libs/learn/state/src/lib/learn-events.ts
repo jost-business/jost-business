@@ -13,6 +13,7 @@ import type {
 } from '@jost/models';
 import type { LearnBrowseCard, LearnCard, LearnQueueCard, LearnRange, LearnSource, NewLearnSource } from './learn-models';
 import type { ListenQuestion } from './listen-round';
+import type { OfflineSummary } from './offline/offline-storage';
 
 // Events say what happened, from the view of where it happened, in the past
 // tense (ADR 0006). Pages dispatch what the user did; the stores' handlers
@@ -370,5 +371,38 @@ export const updateNoticeEvents = eventGroup({
   events: {
     reloadChosen: type<void>(),
     dismissed: type<void>(),
+  },
+});
+
+/** The panel on the cards page that saves the chosen language for offline use (ADR 0018). */
+export const offlinePanelEvents = eventGroup({
+  source: 'Offline Panel',
+  events: {
+    /** Save, or save again, the cards and clips of the chosen language. */
+    saveChosen: type<void>(),
+  },
+});
+
+/** What the device answered about the cards saved for offline use. */
+export const offlineStorageEvents = eventGroup({
+  source: 'Offline Storage',
+  events: {
+    /** The sets the logged-in account saved, after those it may no longer learn were removed. */
+    setsRead: type<{ sets: OfflineSummary[] }>(),
+    /** The cards are fetched; the clips follow, `done` of `total` there. */
+    savingProgressed: type<{ done: number; total: number }>(),
+    setSaved: type<OfflineSummary>(),
+    savingFailed: type<{ message: string }>(),
+    /** The session ended (a logout here or in another tab): the device keeps nothing for it. */
+    forgotten: type<void>(),
+  },
+});
+
+/** What the browser tells about the connection. */
+export const networkEvents = eventGroup({
+  source: 'Network',
+  events: {
+    wentOffline: type<void>(),
+    cameOnline: type<void>(),
   },
 });

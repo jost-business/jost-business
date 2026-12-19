@@ -2,7 +2,7 @@
 
 A personal app to learn Moroccan Arabic (Darija) and later French, with cards
 built from exactly the words and sentences the user wants, and real
-pronunciation. Status: **slice 1 built** (online; offline is slice 2). The
+pronunciation. Status: **slice 1 built**, cards saved for offline use (ADR 0018); ratings offline are slice 2. The
 decisions below were made with the user in conversation (2026-12-12/13); the
 lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
 
@@ -162,7 +162,15 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      page; off for everyone at first. Without it the menu has no Learn
      SRS, the page sends to the cards, and the API refuses the queue,
      practice and rating (403). Progress is kept meanwhile.
-   - Next: slice 2, offline learning.
+   - Done: offline cards, version 1 (ADR 0018, 2026-12-19): "Save for
+     offline" on the cards page keeps the chosen language's cards, words,
+     labels and clips on the device (IndexedDB, Cache Storage). Without a
+     connection Cards, Listen and Words read them through an interceptor,
+     clips play from the device, and the device remembers the account and
+     its access for 30 days. Logout forgets all of it. No ratings offline.
+     On the iPhone install the app (home screen): Safari deletes site data
+     of a site not visited for 7 days otherwise.
+   - Next: slice 2, ratings offline (FSRS in the browser, queued and synced).
 
 Notes from building step 1:
 
@@ -241,7 +249,7 @@ Notes from building step 4:
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Where          | Own Angular app at `jost.business/learn` (own container, manifest, service worker), not part of travel                                                                                                                                 |
 | Form           | Installable PWA                                                                                                                                                                                                                        |
-| Offline        | Online first. Offline learning (cache cards and clips, queue reviews) is slice 2                                                                                                                                                       |
+| Offline        | Cards, Listen and Words offline once saved (ADR 0018); queued reviews are slice 2                                                                                                                                                      |
 | Script         | Darija in **Arabizi only** (Latin letters with digits: `3afak`, `bzzaf`, `smahli`); no Arabic script field                                                                                                                             |
 | Users          | Behind the existing login (session cookie). Learners of a language set learn its cards with their own progress; admins capture and edit (ADR 0013)                                                                                     |
 | Capture        | At the computer: record the reel's **tab audio** in the app (Chrome/Edge, `getDisplayMedia`) or upload an MP4 (Snipping Tool)                                                                                                          |
@@ -295,8 +303,9 @@ commit on request.
 
 ## Later (ideas, not decided)
 
-- **Offline learning** (slice 2): cache cards and clips, compute FSRS in the
-  browser (ts-fsrs runs there too), queue ratings and sync.
+- **Offline ratings** (slice 2): cards and clips are saved already (ADR
+  0018); compute FSRS in the browser (ts-fsrs runs there too), queue ratings
+  in the same IndexedDB and sync.
 - **Self-comparison** (microphone recording of a speaker is built, ADR
   0014): record yourself and listen next to the original. Automatic checking of spoken Darija does not work reliably
   (speech recognition knows Modern Standard Arabic, not Darija); a rough

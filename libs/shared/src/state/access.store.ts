@@ -8,6 +8,7 @@ import type { ActionOf, EvaluationsRequest, EvaluationsResponse, Resource, Resou
 import { API_BASE_URL } from '../services/api';
 import { ACCOUNT_EVENTS, AFTER_ACCESS_CHANGED, type AccountEvent } from './access-events';
 import { AuthStore } from './auth.store';
+import { BYPASS_SERVICE_WORKER, deviceMemory, isOffline } from './device-memory';
 
 /** One question as a key: `can_view app:playground`. */
 type Question = string;
@@ -38,7 +39,9 @@ function asEvaluation(key: Question): EvaluationsRequest['evaluations'][number] 
  * Components ask with `can(action, resource)`. Questions asked in the same
  * moment go to the API in one batch; each question is asked once per account,
  * and another account asks everything again. Until an answer is there it is
- * no; an answer that does not come (offline, refused) is no as well.
+ * no; an answer that does not come (refused) is no as well. Without a
+ * connection, the answers the API gave this account on this device count
+ * (ADR 0018).
  *
  * While an account is logged in, the API tells this tab when its access
  * changed (an admin gave it a set, took a role, deactivated it): the store
@@ -141,18 +144,27 @@ export const AccessStore = signalStore(
     onInit() {
       const load = rxMethod<{ account: string | undefined; questions: Question[] }>(
         pipe(
-          filter(({ account, questions }) => !!account && questions.length > 0),
+          filter((batch): batch is { account: string; questions: Question[] } => !!batch.account && batch.questions.length > 0),
           // A newer batch includes what an older one still waits for, and replaces it
           switchMap(({ account, questions }) =>
             store._http
-              .post<EvaluationsResponse>(`${store._apiBaseUrl}/access/v1/evaluations`, {
-                evaluations: questions.map(asEvaluation),
-              } satisfies EvaluationsRequest)
+              .post<EvaluationsResponse>(
+                `${store._apiBaseUrl}/access/v1/evaluations`,
+                { evaluations: questions.map(asEvaluation) } satisfies EvaluationsRequest,
+                { headers: BYPASS_SERVICE_WORKER },
+              )
               .pipe(
-                map(({ evaluations }) => evaluations.map(answer => answer.decision === true)),
-                // No answer is a no: guards waiting for it go on, and nothing is shown
-                catchError(() => of(questions.map(() => false))),
-                map((answers): Answered => ({ account, decisions: Object.fromEntries(questions.map((key, index) => [key, answers[index] === true])) })),
+                map(({ evaluations }): Answered => ({
+                  account,
+                  decisions: Object.fromEntries(questions.map((key, index) => [key, evaluations[index]?.decision === true])),
+                })),
+                tap(({ decisions }) => deviceMemory.rememberAnswers(account, decisions)),
+                // No answer is a no: guards waiting for it go on, and nothing is shown.
+                // Without a connection, what the API answered this account before counts
+                catchError((error: unknown) => {
+                  const remembered = isOffline(error) ? deviceMemory.recallAnswers(account) : {};
+                  return of<Answered>({ account, decisions: Object.fromEntries(questions.map(key => [key, remembered[key] === true])) });
+                }),
               ),
           ),
           tap(({ account, decisions }: Answered) => {

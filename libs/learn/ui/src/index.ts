@@ -18,3 +18,4 @@ export * from './lib/wish-form/wish-form.component';
 export * from './lib/wish-list/wish-list.component';
 export * from './lib/wish-recorder/wish-recorder.component';
 export * from './lib/recording-name/recording-name.pipe';
+export * from './lib/offline-panel/offline-panel.component';

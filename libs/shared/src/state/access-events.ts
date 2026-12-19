@@ -32,7 +32,9 @@ export const ACCESS_EVENTS = new InjectionToken<() => Observable<AccountEvent>>(
       let connectedBefore = false;
       return new Observable<AccountEvent>(subscriber => {
         // Same origin: the session cookie goes along without withCredentials
-        const source = new EventSource(`${apiBaseUrl}/access/v1/events`);
+        // Past the service worker (no headers here): without a connection
+        // its own 504 closes the stream, where the browser would reconnect by itself
+        const source = new EventSource(`${apiBaseUrl}/access/v1/events?ngsw-bypass=true`);
         for (const name of NAMED_EVENTS) source.addEventListener(name, () => subscriber.next(name));
         source.addEventListener('open', () => {
           if (connectedBefore) subscriber.next('reconnected');

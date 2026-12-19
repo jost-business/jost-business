@@ -1,9 +1,10 @@
-import { computed, DOCUMENT, inject, linkedSignal } from '@angular/core';
+import { computed, DOCUMENT, effect, inject, linkedSignal } from '@angular/core';
 import { HttpClient, httpResource } from '@angular/common/http';
-import { catchError, map, type Observable, of, tap } from 'rxjs';
-import { signalStore, withComputed, withHooks, withMethods, withProps } from '@ngrx/signals';
+import { catchError, map, type Observable, of, switchMap, tap, throwError } from 'rxjs';
+import { patchState, signalStore, withComputed, withHooks, withMethods, withProps, withState } from '@ngrx/signals';
 import type { SessionDto, UserDto } from '@jost/models';
 import { API_BASE_URL } from '../services/api';
+import { BYPASS_SERVICE_WORKER, deviceMemory, isOffline } from './device-memory';
 
 /**
  * Who is logged in. The session itself lives in an httpOnly cookie that this
@@ -12,6 +13,9 @@ import { API_BASE_URL } from '../services/api';
  * Several Angular apps can share a page (the header is its own app) and the
  * site can be open in several tabs. Each has its own store, so every change
  * of the session is announced on a BroadcastChannel and the others follow.
+ *
+ * The device remembers the account the API last confirmed (device-memory.ts),
+ * so a page loaded without a connection still knows who uses it (ADR 0018).
  */
 export const AuthStore = signalStore(
   { providedIn: 'root' },
@@ -21,9 +25,14 @@ export const AuthStore = signalStore(
     return {
       _apiBaseUrl: apiBaseUrl,
       _http: inject(HttpClient),
-      _session: httpResource<SessionDto>(() => `${apiBaseUrl}/auth/session`),
+      _session: httpResource<SessionDto>(() => ({ url: `${apiBaseUrl}/auth/session`, headers: BYPASS_SERVICE_WORKER })),
       _channel: new BroadcastChannel('jost-session'),
     };
+  }),
+
+  withState({
+    /** A logout without a connection cleared the device, but the session on the server goes on: the header says so. */
+    loggedOutOffline: false,
   }),
 
   withComputed(({ _session }) => ({
@@ -31,11 +40,23 @@ export const AuthStore = signalStore(
      * The user from the last answer of the API. A recheck that fails (offline,
      * the API restarting) keeps the user last read: only the API saying so
      * ends a session here. linkedSignal computes when read, so "last" is what
-     * its readers (header, guards) last saw.
+     * its readers (header, guards) last saw. A page loaded without a
+     * connection starts with the account the device remembers (ADR 0018).
+     * While a recheck after a failure is on its way there is no value
+     * either: the user stays as it was then too.
      */
-    user: linkedSignal<{ failed: boolean; user: UserDto | null }, UserDto | null>({
-      source: () => ({ failed: _session.status() === 'error', user: _session.hasValue() ? _session.value().user : null }),
-      computation: (current, previous) => (current.failed && previous ? previous.value : current.user),
+    user: linkedSignal<{ failed: boolean; pending: boolean; offline: boolean; user: UserDto | null }, UserDto | null>({
+      source: () => ({
+        failed: _session.status() === 'error',
+        pending: _session.status() === 'reloading' && !_session.hasValue(),
+        offline: isOffline(_session.error()),
+        user: _session.hasValue() ? _session.value().user : null,
+      }),
+      computation: (current, previous) => {
+        if (current.pending && previous) return previous.value;
+        if (!current.failed) return current.user;
+        return previous?.value ?? (current.offline ? deviceMemory.recallSession() : null);
+      },
     }),
     /** False until the API has answered whether there is a session. */
     isResolved: computed(() => _session.status() !== 'loading' && _session.status() !== 'idle'),
@@ -53,9 +74,26 @@ export const AuthStore = signalStore(
     };
 
     return {
-      /** Logs out once subscribed to. */
+      /**
+       * Logs out once subscribed to, and forgets what the device keeps for
+       * the account (ADR 0018) before the session ends here. When the API
+       * cannot be reached the device forgets all the same, so nothing stays
+       * on a device someone leaves; the session on the server stays until it
+       * is ended there, so this one errors and stays logged in.
+       */
       logout(): Observable<void> {
-        return store._http.post(`${store._apiBaseUrl}/auth/logout`, null).pipe(map(() => changeSession({ user: null })));
+        patchState(store, { loggedOutOffline: false });
+        return store._http.post(`${store._apiBaseUrl}/auth/logout`, null, { headers: BYPASS_SERVICE_WORKER }).pipe(
+          catchError((error: unknown) => {
+            if (!isOffline(error)) return throwError(() => error);
+            return deviceMemory.forget().pipe(
+              tap(() => patchState(store, { loggedOutOffline: true })),
+              switchMap(() => throwError(() => error)),
+            );
+          }),
+          switchMap(() => deviceMemory.forget()),
+          map(() => changeSession({ user: null })),
+        );
       },
 
       /**
@@ -64,7 +102,7 @@ export const AuthStore = signalStore(
        * session has ended. If the API cannot be asked, keeps what it knew.
        */
       recheck(): Observable<UserDto | null> {
-        return store._http.get<SessionDto>(`${store._apiBaseUrl}/auth/session`).pipe(
+        return store._http.get<SessionDto>(`${store._apiBaseUrl}/auth/session`, { headers: BYPASS_SERVICE_WORKER }).pipe(
           tap(session => changeSession(session)),
           map(session => session.user),
           catchError(() => of(store.user())),
@@ -90,6 +128,10 @@ export const AuthStore = signalStore(
     };
     return {
       onInit() {
+        // Every answer of the API, here or from another tab; a failed one keeps what was there
+        effect(() => {
+          if (store._session.hasValue()) deviceMemory.rememberSession(store._session.value().user);
+        });
         // Another app or tab logged in or out
         store._channel.onmessage = ({ data }: MessageEvent<SessionDto>) => store._session.set(data);
         document.addEventListener('visibilitychange', recheck);

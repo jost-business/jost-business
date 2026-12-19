@@ -41,7 +41,7 @@ test.describe('a learner of the set', () => {
     await page.goto('/srs');
 
     await expect(page).toHaveURL(/:\d+\/$/);
-    await expect(page.getByRole('heading', { name: 'Cards' })).toBeAttached();
+    await expect(page.getByRole('heading', { name: 'Cards', exact: true })).toBeAttached();
   });
 
   test('is not pointed to capturing when there are no cards', async ({ page }) => {

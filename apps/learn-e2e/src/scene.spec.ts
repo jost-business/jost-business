@@ -52,7 +52,7 @@ test.describe('on a phone', () => {
 
     const pill = await progress.evaluate(element => getComputedStyle(element).backgroundColor);
     expect(pill).not.toBe('rgba(0, 0, 0, 0)');
-    const panel = await page.locator('main.content > :not(router-outlet)').evaluate(element => getComputedStyle(element).backdropFilter);
+    const panel = await page.locator('main.content > :not(router-outlet, .connection)').evaluate(element => getComputedStyle(element).backdropFilter);
     expect(panel).toBe('none');
   });
 });
@@ -65,6 +65,6 @@ test('lays the page on a frosted panel from tablet width, without pills', async 
   await expect(progress).toBeVisible();
 
   expect(await progress.evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-  const panel = await page.locator('main.content > :not(router-outlet)').evaluate(element => getComputedStyle(element).backdropFilter);
+  const panel = await page.locator('main.content > :not(router-outlet, .connection)').evaluate(element => getComputedStyle(element).backdropFilter);
   expect(panel).toContain('blur');
 });

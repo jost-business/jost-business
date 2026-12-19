@@ -58,8 +58,9 @@ body[data-language='german']::before {
 // libs/shared/src/styles, included by each component).
 // The page is the element the router puts next to its outlet in main.content
 // (app.html); global here, since the app's own styles do not reach a routed
-// component. The language switch above it has a surface of its own.
-main.content > :not(router-outlet, .language, .language-error) {
+// component. The language switch and the offline notice above it have
+// surfaces of their own.
+main.content > :not(router-outlet, .language, .language-error, .connection) {
   @include breakpoints.md {
     padding: var(--jost-space-4);
     border-radius: var(--jost-radius-lg);

@@ -1,0 +1,47 @@
+@use 'touch-controls';
+
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-2) var(--jost-space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--jost-space-3) var(--jost-space-4);
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-lg);
+  background: var(--jost-color-surface);
+  color: var(--jost-color-text);
+}
+
+.state {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--jost-space-1);
+}
+
+p {
+  margin: 0;
+}
+
+progress {
+  width: 100%;
+  accent-color: var(--jost-color-primary);
+}
+
+button {
+  @include touch-controls.button(secondary);
+}
+
+.hint,
+.error {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}
+
+.hint {
+  color: var(--jost-color-text-soft);
+}
+
+.error {
+  color: var(--jost-color-danger);
+}

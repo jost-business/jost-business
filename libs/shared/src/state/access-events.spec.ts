@@ -36,7 +36,7 @@ describe('ACCESS_EVENTS', () => {
     const changes: string[] = [];
     const subscription = TestBed.inject(ACCESS_EVENTS)().subscribe(event => changes.push(event));
     const [source] = FakeEventSource.made;
-    expect(source.url).toBe('/api/access/v1/events');
+    expect(source.url).toBe('/api/access/v1/events?ngsw-bypass=true');
 
     source.send('open', 1);
     expect(changes).toEqual([]);

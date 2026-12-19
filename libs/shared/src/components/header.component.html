@@ -3,3 +3,10 @@
 } @else {
   <jost-header-desktop />
 }
+
+<!-- Always there, so screen readers announce it; below the menus, which close on logout -->
+<div role="status">
+  @if (auth.loggedOutOffline()) {
+    <p class="notice">Logging out needs a connection: this device's saved data is deleted, and you stay logged in until you log out online.</p>
+  }
+</div>

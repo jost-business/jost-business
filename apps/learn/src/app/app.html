@@ -3,6 +3,15 @@
 
 <!-- Room at the bottom while the notice lies over it -->
 <main class="content" [class.under-notice]="update.notice()">
+  <!-- Always there, so screen readers announce it when the connection goes -->
+  <div class="connection" role="status">
+    @if (!offline.online()) {
+    <p class="offline">
+      @if (offline.savedChosen(); as saved) { You are offline: cards saved on {{ saved.savedAt | date: 'd MMM' }} } @else { You are offline: nothing is saved
+      for offline use }
+    </p>
+    }
+  </div>
   @if (language.showsSwitch()) {
   <jost-language-switch
     class="language"

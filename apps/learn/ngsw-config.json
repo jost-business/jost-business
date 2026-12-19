@@ -17,5 +17,17 @@
         "files": ["/icons/**", "/media/**"]
       }
     }
+  ],
+  "dataGroups": [
+    {
+      "name": "header",
+      "urls": ["/components/header/**"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 20,
+        "maxAge": "30d",
+        "timeout": "5s"
+      }
+    }
   ]
 }

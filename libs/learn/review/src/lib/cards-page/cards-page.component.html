@@ -12,3 +12,15 @@
 } @else {
   <jost-browse-page />
 }
+
+@if (language.chosen(); as chosen) {
+  <jost-offline-panel
+    class="offline"
+    [language]="chosen"
+    [saved]="offline.savedChosen()"
+    [saving]="offline.saving()"
+    [error]="offline.error()"
+    [online]="offline.online()"
+    (saveChosen)="dispatchOffline.saveChosen()"
+  />
+}

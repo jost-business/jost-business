@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { HeaderComponent } from './header.component';
 
 describe('HeaderComponent', () => {
@@ -53,5 +53,24 @@ describe('HeaderComponent', () => {
 
     fixture.destroy();
     expect(published()).toBe('');
+  });
+
+  it('says when logging out needed a connection: the device forgot, the session goes on', async () => {
+    await page.viewport(1280, 800);
+    const fixture = TestBed.createComponent(HeaderComponent);
+    document.body.append(fixture.nativeElement);
+    const http = TestBed.inject(HttpTestingController);
+    (await vi.waitFor(() => http.expectOne('/api/auth/session'))).flush({ user: { id: 'u1', email: 'me@example.com', name: 'Me' } });
+    await fixture.whenStable();
+
+    await userEvent.click(page.getByRole('button', { name: 'Logout' }));
+    http.expectOne('/api/auth/logout').error(new ProgressEvent('error'));
+
+    await expect
+      .element(page.getByRole('status'))
+      .toHaveTextContent("Logging out needs a connection: this device's saved data is deleted, and you stay logged in until you log out online.");
+    await expect.element(page.getByRole('button', { name: 'Logout' })).toBeVisible();
+    http.match(() => true);
+    fixture.destroy();
   });
 });

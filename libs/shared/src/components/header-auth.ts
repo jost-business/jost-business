@@ -85,6 +85,7 @@ export abstract class HeaderAuth {
   }
 
   protected logOut(): void {
-    this.auth.logout().subscribe();
+    // Without a connection the store says so (loggedOutOffline); other failures leave the session as it was
+    this.auth.logout().subscribe({ error: () => undefined });
   }
 }

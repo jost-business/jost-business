@@ -224,6 +224,14 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   ein Test, der die eine Transaktion nach ihrer Prüfung offen hält, fängt
   den Fehler. Bei Nebenläufigkeit vom Agenten immer die Gegenprobe
   verlangen. (2026-12-18)
+- **Grüne Tests decken nur die Umgebung ab, in der sie laufen.** Eine
+  Offline-Funktion bestand alle Unit- und e2e-Tests. Erst der Reviewer mit
+  frischem Kontext las im Code des Service Workers nach, der nur im
+  Produktions-Build läuft, und sah: Er beantwortet fehlgeschlagene Anfragen
+  selbst mit 504, die Erkennung von „offline“ hätte dort nie gegriffen. Im
+  Review-Auftrag ausdrücklich fragen, was in Produktion anders läuft als in
+  den Tests (Service Worker, Proxy, Build-Flags), und Behauptungen über
+  Bibliotheken am installierten Code prüfen lassen. (2026-12-19)
 
 ## 4. Skills
 

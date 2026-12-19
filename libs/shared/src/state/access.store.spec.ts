@@ -10,6 +10,7 @@ import { provideAccessRecheck } from './access.guard';
 import { AccessStore } from './access.store';
 import { answerAccess } from '../testing/access';
 import { AuthStore } from './auth.store';
+import { deviceMemory } from './device-memory';
 
 const ME: SessionDto = { user: { id: 'u1', email: 'me@example.com', name: 'Me' } };
 const SOMEONE_ELSE: SessionDto = { user: { id: 'u2', email: 'other@example.com', name: 'Other' } };
@@ -18,6 +19,7 @@ describe('AccessStore', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    deviceMemory.rememberSession(null);
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
   });
@@ -144,6 +146,39 @@ describe('AccessStore', () => {
     batch.flush('Too many requests', { status: 429, statusText: 'Too Many Requests' });
 
     await expect(answer).resolves.toBe(false);
+  });
+
+  it('answers what the API answered this account before when there is no connection', async () => {
+    deviceMemory.rememberAnswers('u1', { 'can_view set:darija': true, 'can_capture set:darija': false });
+    const access = TestBed.inject(AccessStore);
+    const view = firstValueFrom(access.decided('can_view', { type: 'set', id: 'darija' }));
+    const capture = firstValueFrom(access.decided('can_capture', { type: 'set', id: 'darija' }));
+    const admin = firstValueFrom(access.decided('can_view', { type: 'app', id: 'admin' }));
+    await session(ME);
+    settle();
+
+    const [batch] = http.match('/api/access/v1/evaluations');
+    // Past the service worker, which would answer with a 504 of its own
+    expect(batch.request.headers.get('ngsw-bypass')).toBe('true');
+    batch.error(new ProgressEvent('error'));
+
+    await expect(view).resolves.toBe(true);
+    await expect(capture).resolves.toBe(false);
+    await expect(admin).resolves.toBe(false);
+  });
+
+  it('remembers the answers for the account, and counts none of them when the API refuses', async () => {
+    deviceMemory.rememberAnswers('u2', { 'can_view app:playground': true });
+    const access = TestBed.inject(AccessStore);
+    const answer = firstValueFrom(access.decided('can_view', { type: 'app', id: 'playground' }));
+    await session(ME);
+    settle();
+    answerAccess(http, ['can_view app:playground']);
+    await expect(answer).resolves.toBe(true);
+    expect(deviceMemory.recallAnswers('u1')).toEqual({ 'can_view app:playground': true });
+
+    // The answers of another account never count
+    expect(deviceMemory.recallAnswers('u2')).toEqual({});
   });
 
   it('asks nothing for a guard until it subscribes', async () => {

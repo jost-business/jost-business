@@ -1,0 +1,30 @@
+<section class="panel" aria-label="Offline">
+  <div class="state">
+    <!-- Always there, so screen readers hear saving start, move on and end without losing their place -->
+    <p role="status">
+      @if (saving(); as progress) {
+        @if (progress.total === 0) {
+          Saving the cards…
+        } @else {
+          Saving clips: {{ progress.done }} of {{ progress.total }}
+        }
+      } @else if (saved(); as set) {
+        Saved for offline use {{ set.savedAt | date: 'd MMM' }}: {{ set.cards }} {{ set.cards === 1 ? 'card' : 'cards' }}
+      } @else {
+        Save the {{ name() }} cards with their sound, to learn without a connection.
+      }
+    </p>
+    @if (saving(); as progress) {
+      <progress [value]="progress.done" [max]="progress.total || 1" aria-label="Saved for offline use"></progress>
+    }
+  </div>
+
+  <button type="button" [disabled]="!online() || !!saving()" (click)="saveChosen.emit()">{{ saved() ? 'Update' : 'Save for offline' }}</button>
+
+  @if (!online() && !saving()) {
+    <p class="hint">Saving needs a connection.</p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">Not saved: {{ message }}</p>
+  }
+</section>

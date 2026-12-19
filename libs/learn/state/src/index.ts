@@ -15,3 +15,6 @@ export { labelIdsFrom } from './lib/label-filter';
 export * from './lib/wishes.store';
 export * from './lib/record.store';
 export { MAX_SPOKEN_MS } from './lib/microphone-recorder';
+export * from './lib/offline/offline.store';
+export { offlineInterceptor, FROM_NETWORK_ONLY } from './lib/offline/offline.interceptor';
+export type { OfflineSummary } from './lib/offline/offline-storage';
