@@ -102,7 +102,8 @@ Chosen: **Option C**.
 - Bad: a recorded card has no recording behind it, so its range cannot be
   cut again; to fix the sound, the wish is made again.
 - Bad: the trimming guesses where silence is (below -45 dB, keeping
-  150 ms each side); a noisy room may leave some of it. The speaker hears
+  70 ms before the word and 50 ms after; 150 ms each side until
+  2026-12-19, which left a noticeable pause); a noisy room may leave some of it. The speaker hears
   their take before saving, not the trimmed clip, and an account that only
   speaks a set cannot play its cards.
 - Bad: an account that only speaks a set sees the wish page but no cards of
