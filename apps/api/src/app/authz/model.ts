@@ -86,7 +86,7 @@ export const APPS = ['playground', 'admin'] as const;
  *     relations
  *       define parent: [set]
  *       define wisher: [user]
- *       define can_view: learner from parent or speaker from parent or editor from parent
+ *       define can_view: wisher or speaker from parent or editor from parent
  *       define can_withdraw: wisher or editor from parent
  *       define can_record: can_record from parent
  *   type source
@@ -199,12 +199,10 @@ export function createModel(sql: Sql): AuthzModel {
       exists: object => sql`EXISTS (SELECT 1 FROM learn_word_wishes WHERE id = ${uuid(object)})`,
       relations: {
         wisher: { direct: true },
+        // A learner sees only what they asked for: another's wish, written
+        // ahead with its word, would give away the cards to come
         can_view: {
-          anyOf: [
-            { from: 'parent', relation: 'learner' },
-            { from: 'parent', relation: 'speaker' },
-            { from: 'parent', relation: 'editor' },
-          ],
+          anyOf: [{ computed: 'wisher' }, { from: 'parent', relation: 'speaker' }, { from: 'parent', relation: 'editor' }],
         },
         can_withdraw: { anyOf: [{ computed: 'wisher' }, { from: 'parent', relation: 'editor' }] },
         can_record: { from: 'parent', relation: 'can_record' },

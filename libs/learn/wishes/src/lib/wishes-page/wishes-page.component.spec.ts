@@ -158,7 +158,7 @@ describe('WishesPageComponent', () => {
     await userEvent.click(page.getByRole('button', { name: 'Withdraw “milk”' }));
     http.expectOne({ method: 'DELETE', url: '/api/learn/wishes/a' }).flush(null, { status: 204, statusText: 'No Content' });
 
-    await expect.element(page.getByText('No open wishes in Darija.')).toBeVisible();
+    await expect.element(page.getByText('Nothing waiting for a speaker in Darija.')).toBeVisible();
   });
 
   it('lets a speaker who learns no set record a wish, listen to it and save it as a card', async () => {

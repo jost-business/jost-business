@@ -93,12 +93,14 @@ describe('word wishes (ADR 0014)', () => {
     return got;
   }
 
-  it('a learner wishes for a word and everyone in the set sees it', async () => {
+  it('a learner wishes for a word; its speakers and the admins see it, other learners do not', async () => {
     const [label] = await test.app.sql<{ id: number }[]>`INSERT INTO learn_labels (name, color) VALUES ('Food', 'mint') RETURNING id`;
     const made = await wished(learner.cookie, '  please ', [label.id]);
     expect(made).toMatchObject({ language: 'darija', meaning: 'please', labelIds: [label.id], wishedBy: 'Test', canWithdraw: true });
 
-    expect((await list(otherLearner.cookie)).map(w => [w.meaning, w.canWithdraw])).toEqual([['please', false]]);
+    expect((await list(learner.cookie)).map(w => w.meaning)).toEqual(['please']);
+    // Another learner of the set waits only for their own words
+    expect(await list(otherLearner.cookie)).toEqual([]);
     expect((await list(admin.cookie)).map(w => [w.meaning, w.canWithdraw])).toEqual([['please', true]]);
     expect((await list(speaker.cookie, '/learn/wishes/to-record')).map(w => w.meaning)).toEqual(['please']);
     // Speaking German gives nothing to record in Darija
@@ -110,7 +112,7 @@ describe('word wishes (ADR 0014)', () => {
     await wished(learner.cookie, 'thank you');
     const again = await wish(otherLearner.cookie, 'Thank You');
     expect(again.statusCode).toBe(409);
-    expect(again.json().message).toBe('This word is wished for already');
+    expect(again.json().message).toBe('Someone asked for this word already: it becomes a card once a speaker records it');
 
     await test.app.sql`
       INSERT INTO learn_cards (id, language, front, back, start_ms, end_ms, clip_file)
@@ -132,6 +134,8 @@ describe('word wishes (ADR 0014)', () => {
     expect((await list(speaker.cookie, '/learn/wishes/to-record')).map(w => [w.front, w.usage, w.example])).toEqual([['3afak', null, '3afak, gul liya…']]);
     // Without the word, the wish is as before
     expect((await wished(learner.cookie, 'water')).front).toBeNull();
+    // The word written ahead is the learner's card to come: they see only their own wish
+    expect((await list(learner.cookie)).map(w => w.meaning)).toEqual(['water']);
     // Like a card's front: one line, not blank
     expect((await send({ meaning: 'bread', front: '   ' })).statusCode).toBe(400);
     expect((await send({ meaning: 'bread', front: 'khobz\nzwin' })).statusCode).toBe(400);
@@ -165,7 +169,8 @@ describe('word wishes (ADR 0014)', () => {
     expect(await list(learner.cookie)).toEqual([]);
     expect(Object.fromEntries(events)).toEqual({
       [learner.userId]: ['wishes-changed'],
-      [otherLearner.userId]: ['wishes-changed'],
+      // Another learner of the set never saw the wish
+      [otherLearner.userId]: [],
       [speaker.userId]: ['wishes-changed'],
       [admin.userId]: ['wishes-changed'],
       [germanSpeaker.userId]: [],
@@ -238,7 +243,8 @@ describe('word wishes (ADR 0014)', () => {
     const events = listen(learner, speaker);
     const remove = (cookie: string, id: string) => test.app.inject({ method: 'DELETE', url: `/learn/wishes/${id}`, headers: { cookie } });
 
-    expect((await remove(otherLearner.cookie, mine.id)).statusCode).toBe(403);
+    // Another learner may not even see it
+    expect((await remove(otherLearner.cookie, mine.id)).statusCode).toBe(404);
     expect((await remove(speaker.cookie, mine.id)).statusCode).toBe(403);
     expect((await remove(germanSpeaker.cookie, mine.id)).statusCode).toBe(404);
     expect((await remove(learner.cookie, mine.id)).statusCode).toBe(204);

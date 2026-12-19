@@ -166,7 +166,7 @@ export const MATRIX: readonly MatrixRow[] = [
     derivedFrom: '`editor from parent`',
   },
   {
-    useCase: 'Wish for words in a set, see its open wishes',
+    useCase: 'Wish for words in a set, see the wishes one asked for',
     action: 'can_wish',
     resource: { type: 'set', id: 'darija' },
     allowed: ['learner', 'srsLearner', 'admin'],
@@ -180,11 +180,11 @@ export const MATRIX: readonly MatrixRow[] = [
     derivedFrom: '`speaker or editor`',
   },
   {
-    useCase: 'See a wish',
+    useCase: 'See a wish (the learner wished it)',
     action: 'can_view',
     resource: { type: 'wish', id: FIXTURES.wish },
-    allowed: ['learner', 'srsLearner', 'speaker', 'admin'],
-    derivedFrom: '`learner from parent or speaker from parent or editor from parent`',
+    allowed: ['learner', 'speaker', 'admin'],
+    derivedFrom: '`wisher or speaker from parent or editor from parent`',
   },
   {
     useCase: 'Withdraw a wish (the learner wished it)',

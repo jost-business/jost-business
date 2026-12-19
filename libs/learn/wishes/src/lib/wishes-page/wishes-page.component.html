@@ -64,7 +64,7 @@
         @if (store.wishes().length > 0) {
           <jost-wish-list [wishes]="store.wishes()" [labels]="labels.labels()" (withdrawn)="dispatch.withdrawn($event)" />
         } @else {
-          <p>No open wishes in {{ chosenName() }}.</p>
+          <p>Nothing waiting for a speaker in {{ chosenName() }}.</p>
         }
       </section>
     } @else if (store.toRecord().length === 0 && !store.recorded()) {

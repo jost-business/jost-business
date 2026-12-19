@@ -17,7 +17,8 @@ import { authorize, authorizeOnSite } from '../plugins/authz';
 /** A word said into a phone is a few hundred KB; a minute of it at most a few MB. */
 const MAX_RECORDING_BYTES = 10 * 1024 * 1024;
 
-const WISHED_ALREADY_MESSAGE = 'This word is wished for already';
+// A learner sees only their own wishes, so it says what becomes of the other one
+const WISHED_ALREADY_MESSAGE = 'Someone asked for this word already: it becomes a card once a speaker records it';
 const GONE_MESSAGE = 'This wish was recorded or withdrawn meanwhile';
 
 const idParams = { type: 'object', required: ['id'], properties: { id: uuidSchema } } as const;
@@ -52,16 +53,17 @@ export default async function (fastify: FastifyInstance) {
   `;
 
   /**
-   * Who sees the set's wishes: its learners, speakers and the admins, as the
-   * model's wish#can_view says. The PDP answers about one subject at a time;
-   * listing the subjects would be AuthZEN's subject search, which it does not
-   * offer yet, so this query mirrors the model.
+   * Whom a change of a wish concerns: the one who wished it, the set's
+   * speakers and the admins, as the model's wish#can_view says. The PDP
+   * answers about one subject at a time; listing the subjects would be
+   * AuthZEN's subject search, which it does not offer yet, so this query
+   * mirrors the model.
    */
-  async function tell(language: LearnLanguage): Promise<void> {
+  async function tell(language: LearnLanguage, wisher: string): Promise<void> {
     // After the change is committed: telling the tabs failing must not undo or fail it
     try {
       const rows = await sql<{ id: string }[]>`
-        SELECT user_id AS id FROM learn_set_members WHERE language = ${language}
+        SELECT ${wisher}::uuid AS id
         UNION SELECT user_id FROM learn_set_speakers WHERE language = ${language}
         UNION SELECT r.user_id FROM user_roles r JOIN users u ON u.id = r.user_id WHERE r.role = 'admin' AND u.disabled_at IS NULL
       `;
@@ -88,7 +90,7 @@ export default async function (fastify: FastifyInstance) {
       config: { authorize: authorize('set', 'can_wish', { param: 'language' }) },
       schema: { params: setParams, response: { 200: { type: 'array', items: wishSchema } } },
     },
-    async request => wishes(request, sql`w.language = ${request.params.language}`),
+    async request => wishes(request, sql`w.language = ${request.params.language} AND ${pdp.filter(subject(request), 'can_view', 'wish', sql`w.id`)}`),
   );
 
   // A meaning the set has a card or an open wish for already is refused,
@@ -140,7 +142,7 @@ export default async function (fastify: FastifyInstance) {
         if (isUniqueViolation(error)) return reply.conflict(WISHED_ALREADY_MESSAGE);
         throw error;
       }
-      await tell(language);
+      await tell(language, subject(request).id);
       const [wish] = await wishes(request, sql`w.id = ${id}`);
       return reply.code(201).send(wish);
     },
@@ -157,9 +159,11 @@ export default async function (fastify: FastifyInstance) {
     '/learn/wishes/:id',
     { config: { authorize: authorize('wish', 'can_withdraw', { param: 'id' }) }, schema: { params: idParams } },
     async (request, reply) => {
-      const [gone] = await sql<{ language: LearnLanguage }[]>`DELETE FROM learn_word_wishes WHERE id = ${request.params.id} RETURNING language`;
+      const [gone] = await sql<{ language: LearnLanguage; wishedBy: string }[]>`
+        DELETE FROM learn_word_wishes WHERE id = ${request.params.id} RETURNING language, wished_by AS "wishedBy"
+      `;
       if (!gone) return reply.notFound(GONE_MESSAGE);
-      await tell(gone.language);
+      await tell(gone.language, gone.wishedBy);
       return reply.code(204).send();
     },
   );
@@ -191,8 +195,8 @@ export default async function (fastify: FastifyInstance) {
       const made = await sql
         .begin(async tx => {
           // Locked: a second speaker saving the same wish waits, then finds it gone
-          const [wish] = await tx<{ language: LearnLanguage; meaning: string }[]>`
-            SELECT language, meaning FROM learn_word_wishes WHERE id = ${request.params.id} FOR UPDATE
+          const [wish] = await tx<{ language: LearnLanguage; meaning: string; wishedBy: string }[]>`
+            SELECT language, meaning, wished_by AS "wishedBy" FROM learn_word_wishes WHERE id = ${request.params.id} FOR UPDATE
           `;
           if (!wish) return { gone: GONE_MESSAGE } as const;
           // Made meanwhile, captured from a reel: the word is there already
@@ -224,7 +228,11 @@ export default async function (fastify: FastifyInstance) {
             wished.map(label => label.id),
           );
           await tx`DELETE FROM learn_word_wishes WHERE id = ${request.params.id}`;
-          return { language: wish.language, recorded: { cardId, front, back: wish.meaning, durationMs: clip.durationMs } satisfies LearnWishRecordedDto };
+          return {
+            language: wish.language,
+            wishedBy: wish.wishedBy,
+            recorded: { cardId, front, back: wish.meaning, durationMs: clip.durationMs } satisfies LearnWishRecordedDto,
+          };
         })
         // Nothing points to the clip of a card that was not saved
         .catch(async (error: unknown) => {
@@ -236,7 +244,7 @@ export default async function (fastify: FastifyInstance) {
         return reply.conflict(made.gone);
       }
       // Committed: the clip belongs to the card from here on
-      await tell(made.language);
+      await tell(made.language, made.wishedBy);
       return reply.code(201).send(made.recorded);
     },
   );

@@ -70,15 +70,20 @@ Chosen: **Option C**.
     relations
       define parent: [set]            # learn_word_wishes.language
       define wisher: [user]           # learn_word_wishes.wished_by
-      define can_view: learner from parent or speaker from parent or editor from parent
+      define can_view: wisher or speaker from parent or editor from parent
       define can_withdraw: wisher or editor from parent
       define can_record: can_record from parent
   ```
 - **Wishes** live in their own table (`learn_word_wishes`: set, English
   meaning, who wished, labels from the existing ones). A wish for a meaning
   the set already has a card or an open wish for is refused, naming it.
-  The one who wished, and admins, may withdraw it; everyone who learns or
-  speaks the set sees all its open wishes.
+  The one who wished, and admins, may withdraw it. Speakers and admins see
+  all its open wishes, a learner only their own (until 2026-12-19 every
+  learner of the set saw them all, `learner from parent`: a word written
+  ahead by an admin showed a learner the card to come, with its answer). A
+  learner asking for a meaning someone else wished for already is told so
+  and that it becomes a card once recorded: they learn that the meaning is
+  coming, not the word.
 - **Recording:** `MediaRecorder` on the microphone (`getUserMedia`, HTTPS),
   the same recorder as for tab audio with another source. The API trims the
   silence before and after the word with ffmpeg, keeps the result as the
@@ -89,7 +94,7 @@ Chosen: **Option C**.
   and example, and the wish's labels, and the wish is deleted. Two speakers
   recording the same wish at once: the second gets 409.
 - **Telling the others:** `wishes-changed` goes over the existing event
-  stream (ADR 0012) to everyone who may see the set's wishes, so the list
+  stream (ADR 0012) to everyone who may see the wish, so the list
   and the count of words to record update at once. No push notifications.
 - **Later:** recording yourself to compare with the speaker's clip.
 
