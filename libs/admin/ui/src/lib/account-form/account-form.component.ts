@@ -1,5 +1,5 @@
 import { Component, effect, input, linkedSignal, output, untracked } from '@angular/core';
-import { email, form, FormField, FormRoot, maxLength, required, validate } from '@angular/forms/signals';
+import { disabled, email, form, FormField, FormRoot, maxLength, required, validate } from '@angular/forms/signals';
 import {
   type AdminAccountChanges,
   type AdminAccountCreate,
@@ -17,6 +17,7 @@ interface AccountModel {
   password: string;
   admin: boolean;
   sets: Record<LearnLanguage, boolean>;
+  srs: Record<LearnLanguage, boolean>;
   speaks: Record<LearnLanguage, boolean>;
 }
 
@@ -24,8 +25,9 @@ const ticked = (chosen: readonly LearnLanguage[] | undefined) =>
   Object.fromEntries(LEARN_LANGUAGE_CODES.map(code => [code, chosen?.includes(code) ?? false])) as Record<LearnLanguage, boolean>;
 
 /**
- * An account's name, admin role, the sets it learns and those it speaks
- * (records word wishes for, ADR 0014); for a new account also its e-mail
+ * An account's name, admin role, the sets it learns, those of them it learns
+ * with Learn SRS (ADR 0017) and those it speaks (records word wishes for,
+ * ADR 0014); for a new account also its e-mail
  * and first password. The rules are the API's (account-schema.ts), the
  * password rule the very same function.
  */
@@ -56,6 +58,7 @@ export class AccountFormComponent {
       password: '',
       admin: account?.admin ?? false,
       sets: ticked(account?.sets),
+      srs: ticked(account?.srs),
       speaks: ticked(account?.speaks),
     };
   });
@@ -68,6 +71,8 @@ export class AccountFormComponent {
     validate(path.email, ({ value }) => (!this.account() && value().trim() === '' ? { kind: 'required', message: 'Give the e-mail address.' } : null));
     email(path.email, { message: 'This is not an e-mail address.' });
     validate(path.password, ({ value }) => (!this.account() && !isAcceptablePassword(value()) ? { kind: 'rule', message: PASSWORD_RULE } : null));
+    // Learn SRS is a way to learn a set: only for one it learns
+    for (const code of LEARN_LANGUAGE_CODES) disabled(path.srs[code], { when: ({ valueOf }) => !valueOf(path.sets[code]) });
   });
 
   constructor() {
@@ -86,7 +91,9 @@ export class AccountFormComponent {
     const model = this.model();
     const { email, name, password, admin } = model;
     const chosen = (field: 'sets' | 'speaks') => LEARN_LANGUAGE_CODES.filter(code => model[field][code]);
-    const roles = { admin, sets: chosen('sets'), speaks: chosen('speaks') };
+    const sets = chosen('sets');
+    // A box left ticked under a set taken away goes with the set
+    const roles = { admin, sets, srs: sets.filter(code => model.srs[code]), speaks: chosen('speaks') };
     if (this.account()) this.changed.emit({ name: name.trim(), ...roles });
     else this.created.emit({ email: email.trim(), name: name.trim(), password, ...roles });
   }

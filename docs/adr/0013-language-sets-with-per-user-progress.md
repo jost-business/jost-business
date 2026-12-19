@@ -1,6 +1,6 @@
 # 0013. Language sets with per-user progress
 
-- **Status:** Accepted
+- **Status:** Accepted; `can_learn` amended by [ADR-0017](0017-learn-srs-is-granted-per-learner-and-set.md)
 - **Date:** 2026-12-17
 - **Deciders:** Jost
 - **Scope:** `apps/api` (learn and admin routes, authorization model,

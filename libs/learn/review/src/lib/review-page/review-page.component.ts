@@ -1,7 +1,7 @@
 import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { injectDispatch } from '@ngrx/signals/events';
-import type { LearnRating } from '@jost/models';
+import { LEARN_LANGUAGES, type LearnRating } from '@jost/models';
 import { chosenSet, labelIdsFrom, LabelStore, LanguageStore, reviewPageEvents, ReviewStore, type LearnQueueCard } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent, RatingButtonsComponent } from '@jost/learn/ui';
 import { AccessStore } from '@jost/shared';
@@ -27,7 +27,20 @@ export class ReviewPageComponent {
   protected readonly store = inject(ReviewStore);
   protected readonly labels = inject(LabelStore);
   protected readonly language = inject(LanguageStore);
-  private readonly capture = inject(AccessStore).decision('can_capture', () => chosenSet(this.language.chosen()));
+  private readonly access = inject(AccessStore);
+  private readonly capture = this.access.decision('can_capture', () => chosenSet(this.language.chosen()));
+  private readonly srs = this.access.decision('can_learn', () => chosenSet(this.language.chosen()));
+  /**
+   * The language chosen is one the admin has not turned Learn SRS on for
+   * (ADR 0017): the page opens for an account with it in another one. The
+   * API refuses the queue too; this says why, in words.
+   */
+  /** Whether the answer for the language chosen is there: a refused queue says why only once it is. */
+  protected readonly srsKnown = computed(() => this.language.status() !== 'ready' || this.srs() !== undefined);
+  protected readonly srsMissing = computed(() => {
+    const chosen = this.language.chosen();
+    return this.language.status() === 'ready' && chosen !== null && this.srs() === false ? LEARN_LANGUAGES[chosen].name : null;
+  });
   /** Undefined until the answer is there: the empty state waits for it, so its text does not change under a screen reader. */
   /** How much of the round is rated, in percent: the bar under "N to go". */
   protected readonly done = computed(() => {

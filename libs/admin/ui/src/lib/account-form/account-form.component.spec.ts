@@ -9,6 +9,7 @@ const FATIMA: AdminAccountDto = {
   name: 'Fatima',
   admin: false,
   sets: ['german'],
+  srs: [],
   speaks: [],
   createdAt: '2026-12-01T10:00:00.000Z',
   lastLoginAt: null,
@@ -28,6 +29,7 @@ describe('AccountFormComponent', () => {
   }
 
   const learns = () => page.getByRole('group', { name: 'Learns' });
+  const srs = () => page.getByRole('group', { name: /^Learn SRS/ });
   const speaks = () => page.getByRole('group', { name: /^Speaks/ });
 
   it('creates an account with e-mail, name, a password by the rule, and its sets', async () => {
@@ -47,11 +49,13 @@ describe('AccountFormComponent', () => {
 
     await userEvent.fill(page.getByLabelText('Password'), 'Long enough!');
     await userEvent.click(page.getByRole('button', { name: 'Create account' }));
-    expect(created).toEqual([{ email: 'fatima@example.com', name: 'Fatima', password: 'Long enough!', admin: false, sets: ['german'], speaks: ['darija'] }]);
+    expect(created).toEqual([
+      { email: 'fatima@example.com', name: 'Fatima', password: 'Long enough!', admin: false, sets: ['german'], srs: [], speaks: ['darija'] },
+    ]);
   });
 
   it("changes an account's name, role, sets and the sets it speaks, without e-mail or password", async () => {
-    const { changed } = render({ ...FATIMA, speaks: ['german'] });
+    const { changed } = render({ ...FATIMA, srs: ['german'], speaks: ['german'] });
 
     expect(page.getByRole('textbox', { name: 'E-mail' }).elements()).toHaveLength(0);
     expect(page.getByLabelText('Password').elements()).toHaveLength(0);
@@ -63,7 +67,21 @@ describe('AccountFormComponent', () => {
     await userEvent.click(speaks().getByRole('checkbox', { name: 'Darija' }));
     await userEvent.click(page.getByRole('button', { name: 'Save' }));
 
-    expect(changed).toEqual([{ name: 'Fatima', admin: true, sets: ['darija'], speaks: ['darija', 'german'] }]);
+    // Learn SRS went with German
+    expect(changed).toEqual([{ name: 'Fatima', admin: true, sets: ['darija'], srs: [], speaks: ['darija', 'german'] }]);
+  });
+
+  it('turns Learn SRS on only for a set the account learns', async () => {
+    const { changed } = render(FATIMA);
+
+    await expect.element(srs().getByRole('checkbox', { name: 'Darija' })).toBeDisabled();
+    await expect.element(srs().getByRole('checkbox', { name: 'German' })).not.toBeChecked();
+    await userEvent.click(srs().getByRole('checkbox', { name: 'German' }));
+    await userEvent.click(learns().getByRole('checkbox', { name: 'Darija' }));
+    await expect.element(srs().getByRole('checkbox', { name: 'Darija' })).toBeEnabled();
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+
+    expect(changed).toEqual([{ name: 'Fatima', admin: false, sets: ['darija', 'german'], srs: ['german'], speaks: [] }]);
   });
 
   it("shows the API's answer when it refused", async () => {

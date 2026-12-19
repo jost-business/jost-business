@@ -246,6 +246,8 @@ export const accountStreamEvents = eventGroup({
   events: {
     /** A wish of a set the account learns or speaks changed, or its access did: the lists load again. */
     wishesChanged: type<void>(),
+    /** The account's access changed (ADR 0012), e.g. Learn SRS turned on or off (ADR 0017). */
+    accessChanged: type<void>(),
   },
 });
 

@@ -1,6 +1,7 @@
 import { Route, UrlSegment } from '@angular/router';
 import { isLearnLanguage, LEARN_LANGUAGE_CODES } from '@jost/models';
 import { accessGuard, authGuard } from '@jost/shared';
+import { srsGuard } from './srs.guard';
 
 /**
  * Capture is for editors. Editors are the site's admins and edit every set
@@ -26,7 +27,7 @@ export const LEARN_ROUTES: Route[] = [
   },
   {
     path: 'srs',
-    canMatch: [authGuard],
+    canMatch: [srsGuard],
     title: 'Learn SRS · Learn',
     loadComponent: () => import('@jost/learn/review').then(m => m.ReviewPageComponent),
   },

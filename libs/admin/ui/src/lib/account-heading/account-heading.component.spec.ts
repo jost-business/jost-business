@@ -10,6 +10,7 @@ const FATIMA: AdminAccountDto = {
   name: 'Fatima',
   admin: false,
   sets: ['german'],
+  srs: [],
   speaks: [],
   createdAt: '2026-12-01T10:00:00.000Z',
   lastLoginAt: null,

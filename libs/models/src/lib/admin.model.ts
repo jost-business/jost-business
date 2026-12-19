@@ -9,6 +9,8 @@ export interface AdminAccountDto {
   admin: boolean;
   /** The language sets it learns (ADR 0013), in catalog order. */
   sets: LearnLanguage[];
+  /** Those of its sets it learns with Learn SRS (ADR 0017), in catalog order. */
+  srs: LearnLanguage[];
   /** The sets it speaks: it records their word wishes (ADR 0014). */
   speaks: LearnLanguage[];
   createdAt: string;
@@ -25,6 +27,8 @@ export interface AdminAccountCreate {
   password: string;
   admin: boolean;
   sets: LearnLanguage[];
+  /** Some of `sets`. */
+  srs: LearnLanguage[];
   speaks: LearnLanguage[];
 }
 
@@ -33,6 +37,8 @@ export interface AdminAccountChanges {
   name: string;
   admin: boolean;
   sets: LearnLanguage[];
+  /** Some of `sets`. */
+  srs: LearnLanguage[];
   speaks: LearnLanguage[];
 }
 

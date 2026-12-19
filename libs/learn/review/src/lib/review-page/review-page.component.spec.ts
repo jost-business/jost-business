@@ -7,6 +7,8 @@ import type { LearnCardDto, LearnLabelDto, LearnQueueCardDto, LearnReviewQueueDt
 import { ReviewPageComponent } from './review-page.component';
 import { answerLanguages, darijaOnly } from '@jost/learn/state/testing';
 import { ADMIN_ACCESS, answerAccess } from '@jost/shared/testing';
+import { ACCOUNT_EVENTS } from '@jost/shared';
+import { NEVER } from 'rxjs';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -43,6 +45,9 @@ const LABELS: LearnLabelDto[] = [
   { id: 2, name: 'Shopping & souk', color: 'coral' },
 ];
 
+/** The admin, with Learn SRS turned on for Darija (ADR 0017). */
+const SRS_ADMIN = [...ADMIN_ACCESS, 'can_learn set:darija'];
+
 describe('ReviewPageComponent', () => {
   let http: HttpTestingController;
 
@@ -50,7 +55,10 @@ describe('ReviewPageComponent', () => {
     // No sound in tests
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
     vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      // The account's event stream (ADR 0012): quiet here
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: ACCOUNT_EVENTS, useValue: NEVER }],
+    });
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -66,7 +74,7 @@ describe('ReviewPageComponent', () => {
    * learner of the set may not), as far as the page asked: open requests
    * keep it from being stable.
    */
-  async function stable(fixture: { whenStable(): Promise<unknown> }, access: readonly string[] = ADMIN_ACCESS): Promise<void> {
+  async function stable(fixture: { whenStable(): Promise<unknown> }, access: readonly string[] = SRS_ADMIN): Promise<void> {
     for (let round = 0; round < 5; round++) {
       TestBed.tick();
       for (const request of http.match('/api/auth/session')) request.flush({ user: { id: 'u1', email: 'me@example.com', name: 'Me' } });
@@ -76,7 +84,7 @@ describe('ReviewPageComponent', () => {
     await fixture.whenStable();
   }
 
-  async function open(queue: LearnReviewQueueDto, access: readonly string[] = ADMIN_ACCESS) {
+  async function open(queue: LearnReviewQueueDto, access: readonly string[] = SRS_ADMIN) {
     const fixture = TestBed.createComponent(ReviewPageComponent);
     http.expectOne('/api/learn/labels').flush(LABELS);
     answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
@@ -234,11 +242,24 @@ describe('ReviewPageComponent', () => {
   });
 
   it('does not send a learner to capture, which only editors may do', async () => {
-    await open({ cards: [] }, ['can_view set:darija']);
+    await open({ cards: [] }, ['can_view set:darija', 'can_learn set:darija']);
 
     await expect.element(page.getByText('No cards are due. Practise anyway.')).toBeVisible();
     expect(page.getByRole('link', { name: 'Capture words' }).elements()).toHaveLength(0);
     await expect.element(page.getByRole('button', { name: 'Practice more' })).toBeVisible();
+  });
+
+  it('says when the admin has not turned Learn SRS on for the language chosen, and leads to the cards', async () => {
+    const fixture = TestBed.createComponent(ReviewPageComponent);
+    http.expectOne('/api/learn/labels').flush(LABELS);
+    answerLanguages(http, darijaOnly(LABELS.map(label => label.id)));
+    // The API refuses the queue as well
+    http.expectOne('/api/learn/sets/darija/review-queue').flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
+    await stable(fixture, ['can_view set:darija', 'can_learn set:german']);
+
+    await expect.element(page.getByRole('heading', { name: 'Learn SRS is not on for Darija' })).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'Go through the cards' })).toHaveAttribute('href', '/');
+    expect(page.getByRole('alert').elements()).toHaveLength(0);
   });
 
   it('offers to try again when the cards could not be loaded', async () => {

@@ -106,8 +106,12 @@ describe('migration 014: learn sets with per-user progress', () => {
         lastReviewAt: '2030-03-22T08:00:00.000Z',
       },
     ]);
+    // Migration 020 turns Learn SRS off for every member (ADR 0017): the progress waits for it
+    const review = () => test.app.inject({ url: '/learn/sets/darija/review-queue', headers: { cookie } });
+    expect((await review()).statusCode).toBe(403);
+    await test.app.sql`UPDATE learn_set_members SET srs = true WHERE user_id = ${owner}`;
     // Not due until 2030: only the new card is in the queue
-    const queue = (await test.app.inject({ url: '/learn/sets/darija/review-queue', headers: { cookie } })).json<LearnReviewQueueDto>();
+    const queue = (await review()).json<LearnReviewQueueDto>();
     expect(queue.cards.map(card => card.id).sort()).toEqual([fresh, secondCard].sort());
     expect(await test.app.sql`SELECT user_id FROM learn_set_members WHERE language = 'darija' ORDER BY user_id`).toEqual(
       [owner, second, recorder].sort().map(user_id => ({ user_id })),

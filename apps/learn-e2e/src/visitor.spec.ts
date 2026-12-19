@@ -37,6 +37,13 @@ test.describe('a learner of the set', () => {
     await expect(page.getByRole('button', { name: /^Labels of/ })).toHaveCount(0);
   });
 
+  test('without Learn SRS, lands on the cards from its address', async ({ page }) => {
+    await page.goto('/srs');
+
+    await expect(page).toHaveURL(/:\d+\/$/);
+    await expect(page.getByRole('heading', { name: 'Cards' })).toBeAttached();
+  });
+
   test('is not pointed to capturing when there are no cards', async ({ page }) => {
     await page.goto('/');
 

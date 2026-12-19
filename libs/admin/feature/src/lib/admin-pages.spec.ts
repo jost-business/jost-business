@@ -13,6 +13,7 @@ const FATIMA: AdminAccountDto = {
   name: 'Fatima',
   admin: false,
   sets: [],
+  srs: [],
   speaks: [],
   createdAt: '2026-12-01T10:00:00.000Z',
   lastLoginAt: null,
@@ -55,7 +56,15 @@ describe('admin pages', () => {
     await userEvent.click(page.getByRole('button', { name: 'Create account' }));
 
     const request = http.expectOne({ method: 'POST', url: '/api/admin/accounts' });
-    expect(request.request.body).toEqual({ email: 'fatima@example.com', name: 'Fatima', password: 'Long enough!', admin: false, sets: ['german'], speaks: [] });
+    expect(request.request.body).toEqual({
+      email: 'fatima@example.com',
+      name: 'Fatima',
+      password: 'Long enough!',
+      admin: false,
+      sets: ['german'],
+      srs: [],
+      speaks: [],
+    });
     request.flush({ ...FATIMA, sets: ['german'] });
 
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/accounts/f1'));

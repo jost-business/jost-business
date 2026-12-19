@@ -29,23 +29,21 @@ export abstract class HeaderAuth {
   protected readonly learnDecision = this.anySet('can_view');
   protected readonly canLearn = computed(() => this.learnDecision() === true);
   private readonly anySetCapture = this.anySet('can_capture');
+  /** Whether the account has Learn SRS in any of its sets: the admin grants it per set (ADR 0017). */
+  private readonly anySetSrs = this.anySet('can_learn');
   protected readonly canCapture = computed(() => this.anySetCapture() === true);
   /** Whether the account speaks a set: it records the set's word wishes (ADR 0014). */
   private readonly anySetRecord = this.anySet('can_record');
 
   /**
-   * The Learn menu: the learning pages for learners, Capture for editors,
-   * Wishes for learners and speakers. Empty for an account that does neither.
+   * The Learn menu: the learning pages for learners (Learn SRS where the
+   * admin granted it), Capture for editors, Wishes for learners and speakers. Empty for an account that does neither.
    */
   protected readonly learnLinks = computed<LearnLink[]>(() => {
     const learns = this.canLearn();
     return [
-      ...(learns
-        ? [
-            { href: '/learn/', label: 'Cards' },
-            { href: '/learn/srs', label: 'Learn SRS' },
-          ]
-        : []),
+      ...(learns ? [{ href: '/learn/', label: 'Cards' }] : []),
+      ...(learns && this.anySetSrs() === true ? [{ href: '/learn/srs', label: 'Learn SRS' }] : []),
       ...(this.canCapture() ? [{ href: '/learn/capture', label: 'Capture' }] : []),
       ...(learns ? [{ href: '/learn/words', label: 'Words' }] : []),
       ...(learns || this.anySetRecord() === true ? [{ href: '/learn/wishes', label: 'Wishes' }] : []),
@@ -61,7 +59,7 @@ export abstract class HeaderAuth {
   }
 
   /** Yes if any set says yes, no once all say no, undefined until then. */
-  private anySet(action: 'can_view' | 'can_capture' | 'can_record'): Signal<boolean | undefined> {
+  private anySet(action: 'can_view' | 'can_capture' | 'can_learn' | 'can_record'): Signal<boolean | undefined> {
     const answers = LEARN_LANGUAGE_CODES.map(id => this.access.decision(action, { type: 'set', id }));
     return computed(() => {
       const known = answers.map(answer => answer());

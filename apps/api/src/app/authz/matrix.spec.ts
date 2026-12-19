@@ -19,7 +19,8 @@ describe('permission matrix (ADR 0012)', () => {
     test = await createTestApp();
     for (const [who, options] of [
       ['user', { sets: ['german'] }],
-      ['learner', { sets: ['darija'] }],
+      ['learner', { sets: ['darija'], srs: [] }],
+      ['srsLearner', { sets: ['darija'] }],
       ['speaker', { speaks: ['darija'] }],
       ['admin', { admin: true }],
     ] as const) {
@@ -144,7 +145,9 @@ describe('permission matrix (ADR 0012)', () => {
       const subject = subjects[who] ? { type: 'user' as const, id: subjects[who] as string } : null;
       return (await sql`SELECT c.id FROM learn_cards c WHERE ${pdp.filter(subject, action, 'card', sql`c.id`)}`).map(row => row['id']);
     };
-    expect(await cards('learner', 'can_learn')).toEqual([FIXTURES.card]);
+    expect(await cards('srsLearner', 'can_learn')).toEqual([FIXTURES.card]);
+    expect(await cards('learner', 'can_learn')).toEqual([]);
+    expect(await cards('learner', 'can_view')).toEqual([FIXTURES.card]);
     expect(await cards('admin', 'can_learn')).toEqual([]);
     expect(await cards('admin', 'can_edit')).toEqual([FIXTURES.card]);
     expect(await cards('user', 'can_view')).toEqual([]);

@@ -23,6 +23,10 @@ interface IdParams {
 
 const LAST_ADMIN_MESSAGE = 'The site needs at least one active admin: make someone else an admin first';
 const NO_ACCOUNT_MESSAGE = 'No such account';
+const SRS_OUTSIDE_SETS_MESSAGE = 'Learn SRS can only be turned on for a set the account learns';
+
+/** Learn SRS is a way to learn a set, so only for one of its sets (ADR 0017). */
+const srsWithinSets = (account: { sets: readonly string[]; srs: readonly string[] }) => account.srs.every(language => account.sets.includes(language));
 
 /**
  * The admin app's API (ADR 0013): accounts, their admin role and sets, a new
@@ -46,6 +50,7 @@ export default async function (fastify: FastifyInstance) {
       SELECT u.id, u.email, u.name,
         EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role = 'admin') AS admin,
         ARRAY(SELECT m.language FROM learn_set_members m WHERE m.user_id = u.id) AS sets,
+        ARRAY(SELECT m.language FROM learn_set_members m WHERE m.user_id = u.id AND m.srs) AS srs,
         ARRAY(SELECT s.language FROM learn_set_speakers s WHERE s.user_id = u.id) AS speaks,
         u.created_at AS "createdAt", u.last_login_at AS "lastLoginAt", u.disabled_at AS "disabledAt"
       FROM users u
@@ -56,6 +61,7 @@ export default async function (fastify: FastifyInstance) {
     return rows.map(row => ({
       ...row,
       sets: [...row.sets].sort(byCatalog),
+      srs: [...row.srs].sort(byCatalog),
       speaks: [...row.speaks].sort(byCatalog),
       createdAt: (row.createdAt as Date).toISOString(),
       lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
@@ -95,6 +101,7 @@ export default async function (fastify: FastifyInstance) {
     async (request, reply) => {
       const { password, ...rest } = request.body;
       if (!isAcceptablePassword(password)) return reply.badRequest(PASSWORD_RULE);
+      if (!srsWithinSets(rest)) return reply.badRequest(SRS_OUTSIDE_SETS_MESSAGE);
       try {
         const id = await createAccount(sql, { ...rest, passwordHash: await hashPassword(password) }, me(request));
         return reply.code(201).send(await account(id));
@@ -112,6 +119,7 @@ export default async function (fastify: FastifyInstance) {
       schema: { params: accountIdParams, body: accountChangesSchema, response: { 200: accountSchema } },
     },
     async (request, reply) => {
+      if (!srsWithinSets(request.body)) return reply.badRequest(SRS_OUTSIDE_SETS_MESSAGE);
       try {
         if (!(await changeAccount(sql, request.params.id, request.body, me(request)))) return reply.notFound(NO_ACCOUNT_MESSAGE);
       } catch (error) {

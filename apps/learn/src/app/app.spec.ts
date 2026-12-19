@@ -111,13 +111,33 @@ describe('learn app', () => {
   });
 
   it('rates what is due today on its own page', async () => {
-    await start('/srs', LOGGED_IN);
+    const fixture = TestBed.createComponent(App);
+    const navigation = TestBed.inject(Router).navigateByUrl('/srs');
+    await answer('/api/auth/session', LOGGED_IN);
+    await vi.waitFor(() => expect(answerAccess(http, ['can_view set:darija', 'can_learn set:darija'])).toBe(1));
+    await navigation;
+    await fixture.whenStable();
     await answer('/api/learn/labels', []);
     answerLanguages(http);
     await answer('/api/learn/sets/darija/review-queue', EMPTY_QUEUE);
 
     await expect.element(page.getByRole('heading', { name: 'Learn SRS' })).toBeVisible();
     await expect.element(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
+  });
+
+  it('sends a learner without Learn SRS to the cards instead', async () => {
+    const fixture = TestBed.createComponent(App);
+    const navigation = TestBed.inject(Router).navigateByUrl('/srs');
+    await answer('/api/auth/session', LOGGED_IN);
+    await vi.waitFor(() => expect(answerAccess(http, ['can_view set:darija'])).toBe(1));
+    await navigation;
+    await fixture.whenStable();
+    await answer('/api/learn/labels', []);
+    answerLanguages(http);
+    await answer('/api/learn/sets/darija/browse', NO_CARDS);
+
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(http.match('/api/learn/sets/darija/review-queue')).toEqual([]);
   });
 
   it('sends the old browsing address to the start page, with its labels', async () => {

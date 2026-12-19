@@ -18,13 +18,14 @@ export const setsSchema = {
 
 export const accountSchema = {
   type: 'object',
-  required: ['id', 'email', 'name', 'admin', 'sets', 'speaks', 'createdAt', 'lastLoginAt', 'disabledAt'],
+  required: ['id', 'email', 'name', 'admin', 'sets', 'srs', 'speaks', 'createdAt', 'lastLoginAt', 'disabledAt'],
   properties: {
     id: { type: 'string' },
     email: { type: 'string' },
     name: { type: 'string' },
     admin: { type: 'boolean' },
     sets: { type: 'array', items: { type: 'string' } },
+    srs: { type: 'array', items: { type: 'string' } },
     speaks: { type: 'array', items: { type: 'string' } },
     createdAt: dateTime,
     lastLoginAt: dateTimeOrNull,
@@ -34,16 +35,24 @@ export const accountSchema = {
 
 export const accountCreateSchema = {
   type: 'object',
-  required: ['email', 'name', 'password', 'admin', 'sets', 'speaks'],
+  required: ['email', 'name', 'password', 'admin', 'sets', 'srs', 'speaks'],
   additionalProperties: false,
-  properties: { email: emailSchema, name: nameSchema, password: passwordSchema, admin: { type: 'boolean' }, sets: setsSchema, speaks: setsSchema },
+  properties: {
+    email: emailSchema,
+    name: nameSchema,
+    password: passwordSchema,
+    admin: { type: 'boolean' },
+    sets: setsSchema,
+    srs: setsSchema,
+    speaks: setsSchema,
+  },
 } as const;
 
 export const accountChangesSchema = {
   type: 'object',
-  required: ['name', 'admin', 'sets', 'speaks'],
+  required: ['name', 'admin', 'sets', 'srs', 'speaks'],
   additionalProperties: false,
-  properties: { name: nameSchema, admin: { type: 'boolean' }, sets: setsSchema, speaks: setsSchema },
+  properties: { name: nameSchema, admin: { type: 'boolean' }, sets: setsSchema, srs: setsSchema, speaks: setsSchema },
 } as const;
 
 export const passwordChangeSchema = {

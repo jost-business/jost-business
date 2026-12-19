@@ -39,7 +39,7 @@ describe('HeaderMobileComponent', () => {
   });
 
   it('lists the learn app and its pages, and the admin app for an admin, right before Logout', async () => {
-    await openMenu(LOGGED_IN);
+    await openMenu(LOGGED_IN, [...ADMIN_ACCESS, 'can_learn set:darija']);
 
     await expect.element(page.getByRole('link', { name: /Learn$/ })).toHaveAttribute('href', '/learn/');
     await expect.element(page.getByRole('link', { name: /Admin$/ })).toHaveAttribute('href', '/admin/');
@@ -55,7 +55,8 @@ describe('HeaderMobileComponent', () => {
     await openMenu(LOGGED_IN, ['can_view set:darija']);
 
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
-    expect(items.slice(-6).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Learn SRS', 'Words', 'Wishes', 'Logout Me']);
+    // Nor Learn SRS, which the admin grants per set (ADR 0017)
+    expect(items.slice(-5).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Words', 'Wishes', 'Logout Me']);
     expect(page.getByRole('link', { name: /Playground$/ }).elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: /Admin$/ }).elements()).toHaveLength(0);
   });

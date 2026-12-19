@@ -38,6 +38,7 @@ describe('admin routes (ADR 0013)', () => {
     password: PASSWORD,
     admin: false,
     sets: ['german'],
+    srs: [],
     speaks: [],
     ...overrides,
   });
@@ -50,12 +51,13 @@ describe('admin routes (ADR 0013)', () => {
 
   it('creates an account with its sets, which then logs in and learns them', async () => {
     const email = `${randomUUID()}@Test`;
-    const created = await create({ email, sets: ['german', 'darija'], speaks: ['darija'] });
+    const created = await create({ email, sets: ['german', 'darija'], srs: ['german'], speaks: ['darija'] });
     expect(created).toMatchObject({
       email: email.toLowerCase(),
       name: 'Fatima',
       admin: false,
       sets: ['darija', 'german'],
+      srs: ['german'],
       speaks: ['darija'],
       lastLoginAt: null,
       disabledAt: null,
@@ -101,22 +103,52 @@ describe('admin routes (ADR 0013)', () => {
       name: ' Fatima Z. ',
       admin: true,
       sets: ['darija', 'german'],
+      srs: ['darija'],
       speaks: ['german'],
     });
     stopThem();
     stopOthers();
 
-    expect(response.json()).toMatchObject({ name: 'Fatima Z.', admin: true, sets: ['darija', 'german'], speaks: ['german'] });
+    expect(response.json()).toMatchObject({ name: 'Fatima Z.', admin: true, sets: ['darija', 'german'], srs: ['darija'], speaks: ['german'] });
     expect(await test.app.sql`SELECT assigned_at FROM learn_set_members WHERE user_id = ${account.id} AND language = 'darija'`).toEqual([before]);
     expect(told).toEqual(['them:access-changed']);
 
-    const back = await call(admin.cookie, 'PUT', `/admin/accounts/${account.id}`, { name: 'Fatima', admin: false, sets: [], speaks: [] });
-    expect(back.json()).toMatchObject({ admin: false, sets: [], speaks: [] });
+    const back = await call(admin.cookie, 'PUT', `/admin/accounts/${account.id}`, { name: 'Fatima', admin: false, sets: [], srs: [], speaks: [] });
+    expect(back.json()).toMatchObject({ admin: false, sets: [], srs: [], speaks: [] });
+  });
+
+  it('turns Learn SRS on and off per set, only for a set the account learns, which then rates or not', async () => {
+    const email = `${randomUUID()}@test`;
+    const account = await create({ email, sets: ['darija'] });
+    expect(account.srs).toEqual([]);
+    const session = (await logIn(email)).cookies.find(c => c.name === '__Host-session');
+    const headers = { cookie: `${session?.name}=${session?.value}` };
+    const queue = () => test.app.inject({ url: '/learn/sets/darija/review-queue', headers });
+    const practice = () => test.app.inject({ url: '/learn/sets/darija/practice', headers });
+    // A learner without it still sees the set, so is refused, not told it is not there
+    expect((await queue()).statusCode).toBe(403);
+    expect((await practice()).statusCode).toBe(403);
+
+    const change = (body: object) => call(admin.cookie, 'PUT', `/admin/accounts/${account.id}`, { name: 'Fatima', admin: false, speaks: [], ...body });
+    expect((await change({ sets: ['darija'], srs: ['darija'] })).json()).toMatchObject({ sets: ['darija'], srs: ['darija'] });
+    expect((await queue()).statusCode).toBe(200);
+    expect((await practice()).statusCode).toBe(200);
+
+    const outside = await change({ sets: ['darija'], srs: ['german'] });
+    expect({ status: outside.statusCode, message: outside.json().message }).toEqual({
+      status: 400,
+      message: 'Learn SRS can only be turned on for a set the account learns',
+    });
+    expect((await call(admin.cookie, 'POST', '/admin/accounts', newAccount({ sets: [], srs: ['german'] }))).statusCode).toBe(400);
+
+    expect((await change({ sets: ['darija'], srs: [] })).json()).toMatchObject({ srs: [] });
+    expect((await queue()).statusCode).toBe(403);
+    expect((await practice()).statusCode).toBe(403);
   });
 
   it('answers 404 for an account that does not exist, even to an admin', async () => {
     const missing = randomUUID();
-    expect((await call(admin.cookie, 'PUT', `/admin/accounts/${missing}`, { name: 'X', admin: false, sets: [], speaks: [] })).statusCode).toBe(404);
+    expect((await call(admin.cookie, 'PUT', `/admin/accounts/${missing}`, { name: 'X', admin: false, sets: [], srs: [], speaks: [] })).statusCode).toBe(404);
     expect((await call(admin.cookie, 'GET', `/admin/accounts/${missing}/progress`)).statusCode).toBe(404);
   });
 
@@ -229,13 +261,13 @@ describe('the last active admin', () => {
     const call = (method: 'POST' | 'PUT', url: string, payload?: object) =>
       test.app.inject({ method, url, headers: { cookie: only.cookie }, ...(payload ? { payload } : {}) });
 
-    const demoted = await call('PUT', `/admin/accounts/${only.userId}`, { name: 'Me', admin: false, sets: [], speaks: [] });
+    const demoted = await call('PUT', `/admin/accounts/${only.userId}`, { name: 'Me', admin: false, sets: [], srs: [], speaks: [] });
     expect(demoted.statusCode).toBe(409);
     expect((await call('POST', `/admin/accounts/${only.userId}/deactivate`)).statusCode).toBe(409);
     expect(await test.app.sql`SELECT 1 FROM user_roles WHERE user_id = ${only.userId}`).toHaveLength(1);
 
     const other = await test.login({ admin: true });
-    expect((await call('PUT', `/admin/accounts/${only.userId}`, { name: 'Me', admin: false, sets: [], speaks: [] })).statusCode).toBe(200);
+    expect((await call('PUT', `/admin/accounts/${only.userId}`, { name: 'Me', admin: false, sets: [], srs: [], speaks: [] })).statusCode).toBe(200);
     expect((await call('PUT', `/admin/accounts/${other.userId}`, { name: 'Other', admin: false, sets: [] })).statusCode).toBe(404);
   });
 });

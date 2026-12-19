@@ -129,8 +129,8 @@ describe('learn routes', () => {
       expect(await languages(learner.cookie)).toMatchObject({ chosen: 'darija', languages: ['darija'] });
       expect((await choose(admin.cookie, 'german')).statusCode).toBe(200);
       expect(await languages(admin.cookie)).toMatchObject({ chosen: 'german', languages: ['darija', 'german'] });
-      // An editor who does not learn the set has nothing to review in it
-      expect((await get(admin.cookie, '/learn/sets/german/review-queue')).json<LearnReviewQueueDto>().cards).toEqual([]);
+      // An editor who does not learn the set sees it, but has no Learn SRS in it (ADR 0017)
+      expect((await get(admin.cookie, '/learn/sets/german/review-queue')).statusCode).toBe(403);
     });
 
     it('starts on a set the account still learns when it leaves the one it chose', async () => {
@@ -215,6 +215,18 @@ describe('learn routes', () => {
       expect(await test.app.sql`SELECT front FROM learn_cards WHERE id = ${card.id}`).toEqual([{ front: 'smahli' }]);
     });
 
+    it('lets a learner without Learn SRS go through the cards, but not review, practise or rate them (ADR 0017)', async () => {
+      const editor = await test.login(EDITOR);
+      const learner = await test.login({ ...LEARNER, srs: [] });
+      const card = await createCard(editor.cookie, (await upload(editor.cookie)).json<LearnSourceDto>().id);
+
+      expect((await get(learner.cookie, '/learn/sets/darija/browse')).json<LearnBrowseDto>().cards.map(known => known.id)).toEqual([card.id]);
+      expect((await get(learner.cookie, '/learn/sets/darija/review-queue')).statusCode).toBe(403);
+      expect((await get(learner.cookie, '/learn/sets/darija/practice')).statusCode).toBe(403);
+      expect((await rate(learner.cookie, card.id)).statusCode).toBe(403);
+      expect(await test.app.sql`SELECT 1 FROM learn_reviews WHERE card_id = ${card.id}`).toEqual([]);
+    });
+
     it('shows an account outside the set nothing of it, as if it were not there', async () => {
       const editor = await test.login(EDITOR);
       const outsider = await test.login();
@@ -265,7 +277,7 @@ describe('learn routes', () => {
       const card = await createCard(editor.cookie, (await upload(editor.cookie)).json<LearnSourceDto>().id);
 
       expect((await get(admin.cookie, '/learn/sets/darija/words')).json<LearnWordsDto>().words.map(word => word.id)).toEqual([card.id]);
-      expect((await get(admin.cookie, '/learn/sets/darija/review-queue')).json<LearnReviewQueueDto>().cards).toEqual([]);
+      expect((await get(admin.cookie, '/learn/sets/darija/review-queue')).statusCode).toBe(403);
       expect((await rate(admin.cookie, card.id)).statusCode).toBe(403);
       const edited = await test.app.inject({ method: 'PATCH', url: `/learn/cards/${card.id}`, headers: { cookie: admin.cookie }, payload: { back: 'sorry' } });
       expect(edited.statusCode).toBe(200);

@@ -77,6 +77,8 @@ export interface NewAccount {
   passwordHash: string;
   admin: boolean;
   sets: readonly LearnLanguage[];
+  /** Those of its sets it learns with Learn SRS (ADR 0017); the route checks they are some of `sets`. */
+  srs: readonly LearnLanguage[];
   /** The sets it speaks: records their word wishes (ADR 0014). */
   speaks: readonly LearnLanguage[];
 }
@@ -92,6 +94,7 @@ export async function createAccount(sql: postgres.Sql, account: NewAccount, by: 
       `;
       if (account.admin) await tx`INSERT INTO user_roles (user_id, role, granted_by) VALUES (${id}, 'admin', ${by})`;
       await assignSets(tx, id, account.sets, by);
+      await grantSrs(tx, id, account.srs);
       await assignSpeaks(tx, id, account.speaks, by);
       return id;
     });
@@ -105,11 +108,13 @@ export interface AccountChanges {
   name: string;
   admin: boolean;
   sets: readonly LearnLanguage[];
+  srs: readonly LearnLanguage[];
   speaks: readonly LearnLanguage[];
 }
 
 /**
- * Gives an account this name, admin role, sets and sets it speaks. Sets it keeps keep when
+ * Gives an account this name, admin role, sets (with or without Learn SRS)
+ * and sets it speaks. Sets it keeps keep when
  * and by whom they were assigned; its progress in a set taken away stays,
  * for when it gets the set back. Never takes the role from the last active
  * admin. Answers false when there is no such account.
@@ -127,6 +132,7 @@ export async function changeAccount(sql: postgres.Sql, userId: string, changes: 
     }
     await tx`DELETE FROM learn_set_members WHERE user_id = ${userId} AND NOT (language = ANY(${tx.array([...changes.sets])}::text[]))`;
     await assignSets(tx, userId, changes.sets, by);
+    await grantSrs(tx, userId, changes.srs);
     await tx`DELETE FROM learn_set_speakers WHERE user_id = ${userId} AND NOT (language = ANY(${tx.array([...changes.speaks])}::text[]))`;
     await assignSpeaks(tx, userId, changes.speaks, by);
     return true;
@@ -153,6 +159,11 @@ async function assignSets(tx: postgres.TransactionSql, userId: string, sets: rea
     INSERT INTO learn_set_members ${tx(sets.map(language => ({ user_id: userId, language, assigned_by: by })))}
     ON CONFLICT DO NOTHING
   `;
+}
+
+/** Learn SRS on for these of its sets and off for the others (ADR 0017). */
+async function grantSrs(tx: postgres.TransactionSql, userId: string, srs: readonly LearnLanguage[]): Promise<void> {
+  await tx`UPDATE learn_set_members SET srs = (language = ANY(${tx.array([...srs])}::text[])) WHERE user_id = ${userId}`;
 }
 
 async function assignSpeaks(tx: postgres.TransactionSql, userId: string, speaks: readonly LearnLanguage[], by: string): Promise<void> {

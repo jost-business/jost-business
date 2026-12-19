@@ -89,7 +89,18 @@
           {{ language.name }}
         </label>
       }
-      <p class="hint" id="account-sets-hint">Cards, Learn SRS and Words of the set.</p>
+      <p class="hint" id="account-sets-hint">Cards, listening and Words of the set.</p>
+    </fieldset>
+
+    <fieldset aria-describedby="account-srs-hint">
+      <legend>Learn SRS</legend>
+      @for (language of languages; track language.code) {
+        <label class="check">
+          <input type="checkbox" [formField]="fields.srs[language.code]" />
+          {{ language.name }}
+        </label>
+      }
+      <p class="hint" id="account-srs-hint">Rates cards on a schedule, in a set it learns.</p>
     </fieldset>
 
     <fieldset aria-describedby="account-speaks-hint">

@@ -46,7 +46,7 @@ describe('HeaderDesktopComponent', () => {
   });
 
   it('opens the pages of the learn app from its menu', async () => {
-    await render(LOGGED_IN);
+    await render(LOGGED_IN, [...ADMIN_ACCESS, 'can_learn set:darija']);
 
     await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
 
@@ -65,7 +65,8 @@ describe('HeaderDesktopComponent', () => {
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
     expect(items.map(item => item.textContent?.trim()).slice(-2)).toEqual(['03Learn', 'Logout']);
     await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
-    await expect.element(page.getByRole('link', { name: 'Words' })).toHaveTextContent('03Words');
+    // Without Learn SRS, Words comes second
+    await expect.element(page.getByRole('link', { name: 'Words' })).toHaveTextContent('02Words');
     expect(page.getByRole('link', { name: 'Capture' }).elements()).toHaveLength(0);
   });
 
@@ -87,6 +88,15 @@ describe('HeaderDesktopComponent', () => {
     await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
     await expect.element(page.getByRole('link', { name: 'Words' })).toBeVisible();
     expect(page.getByRole('link', { name: 'Capture' }).elements()).toHaveLength(0);
+    // Learn SRS only where the admin granted it (ADR 0017)
+    expect(page.getByRole('link', { name: 'Learn SRS' }).elements()).toHaveLength(0);
+  });
+
+  it('lists Learn SRS for a learner who has it in any of their sets', async () => {
+    await render(LOGGED_IN, ['can_view set:darija', 'can_view set:german', 'can_learn set:german']);
+
+    await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
+    await expect.element(page.getByRole('link', { name: 'Learn SRS' })).toHaveAttribute('href', '/learn/srs');
   });
 
   it('lists only Wishes under Learn for an account that speaks a set without learning one', async () => {

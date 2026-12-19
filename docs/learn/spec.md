@@ -153,6 +153,11 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      skipped and not counted. To the right (or ←, Previous) goes back to
      look at the questions passed, as answered, without a new answer.
      Outside the schedule: nothing sent or kept.
+   - Done: Learn SRS per learner and set (ADR 0017, 2026-12-19, migration
+     `020`): the admin turns it on per set an account learns, on the admin
+     page; off for everyone at first. Without it the menu has no Learn
+     SRS, the page sends to the cards, and the API refuses the queue,
+     practice and rating (403). Progress is kept meanwhile.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:

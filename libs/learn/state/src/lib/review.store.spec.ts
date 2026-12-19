@@ -3,6 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Dispatcher } from '@ngrx/signals/events';
+import { Subject } from 'rxjs';
+import { type AccountEvent, ACCOUNT_EVENTS } from '@jost/shared';
 import type { LearnCardDto } from '@jost/models';
 import { capturePageEvents, reviewPageEvents } from './learn-events';
 import { ReviewStore } from './review.store';
@@ -16,9 +18,13 @@ describe('ReviewStore', () => {
   let store: InstanceType<typeof ReviewStore>;
   let http: HttpTestingController;
   let dispatcher: Dispatcher;
+  let accountEvents: Subject<AccountEvent>;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    accountEvents = new Subject<AccountEvent>();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: ACCOUNT_EVENTS, useValue: accountEvents }],
+    });
     store = TestBed.inject(ReviewStore);
     http = TestBed.inject(HttpTestingController);
     dispatcher = TestBed.inject(Dispatcher);
@@ -46,6 +52,25 @@ describe('ReviewStore', () => {
     dispatcher.dispatch(reviewPageEvents.cardRated({ card, rating }));
     return http.expectOne(`/api/learn/cards/${card.id}/review`);
   }
+
+  it('asks again for a queue it was refused once the access changed, as when Learn SRS is turned on', () => {
+    dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));
+    http.expectOne('/api/learn/sets/darija/review-queue').flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
+    expect(store.status()).toBe('failed');
+
+    accountEvents.next('wishes-changed');
+    http.expectNone('/api/learn/sets/darija/review-queue');
+    accountEvents.next('access-changed');
+    http.expectOne('/api/learn/sets/darija/review-queue').flush({ cards: [queueCardDto('a')] });
+    expect(store.status()).toBe('ready');
+
+    // A round under way stays as it is: the guard and the page decide what shows
+    accountEvents.next('access-changed');
+    http.expectNone('/api/learn/sets/darija/review-queue');
+    dispatcher.dispatch(reviewPageEvents.closed());
+    accountEvents.next('access-changed');
+    expect(store.status()).toBe('idle');
+  });
 
   it('loads the queue when the page opens and shows its first card', () => {
     dispatcher.dispatch(reviewPageEvents.opened({ labelIds: [] }));

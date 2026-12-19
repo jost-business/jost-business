@@ -3,11 +3,12 @@ import type { ActionName, ResourceType } from '@jost/models';
 /**
  * Who asks. Visitors have no subject: the PDP says no to them, and only
  * public routes serve them. A user learns another set (German), a learner
- * the Darija set the rows ask about, a speaker speaks Darija and learns
- * nothing (ADR 0014); the admin learns neither.
+ * the Darija set the rows ask about, without Learn SRS, an SRS learner the
+ * same set with it (ADR 0017), a speaker speaks Darija and learns nothing
+ * (ADR 0014); the admin learns neither.
  */
-export type Who = 'visitor' | 'user' | 'learner' | 'speaker' | 'admin';
-export const EVERYONE: readonly Who[] = ['visitor', 'user', 'learner', 'speaker', 'admin'];
+export type Who = 'visitor' | 'user' | 'learner' | 'srsLearner' | 'speaker' | 'admin';
+export const EVERYONE: readonly Who[] = ['visitor', 'user', 'learner', 'srsLearner', 'speaker', 'admin'];
 
 /** Objects the matrix test creates before it asks. */
 export const FIXTURES = {
@@ -42,7 +43,7 @@ export const MATRIX: readonly MatrixRow[] = [
     useCase: 'See the site',
     action: 'can_view',
     resource: { type: 'site', id: 'jost' },
-    allowed: ['user', 'learner', 'speaker', 'admin'],
+    allowed: ['user', 'learner', 'srsLearner', 'speaker', 'admin'],
     derivedFrom: '`[user:*]`',
   },
   {
@@ -56,7 +57,7 @@ export const MATRIX: readonly MatrixRow[] = [
     useCase: 'See a trip',
     action: 'can_view',
     resource: { type: 'trip', id: FIXTURES.trip },
-    allowed: ['user', 'learner', 'speaker', 'admin'],
+    allowed: ['user', 'learner', 'srsLearner', 'speaker', 'admin'],
     derivedFrom: '`[user:*]`',
   },
   {
@@ -109,18 +110,25 @@ export const MATRIX: readonly MatrixRow[] = [
     derivedFrom: '`admin from parent`',
   },
   {
-    useCase: 'Open a set: its cards, Learn SRS, practice, words (each card checked as below)',
+    useCase: 'Open a set: its cards, listening, words (each card checked as below)',
     action: 'can_view',
     resource: { type: 'set', id: 'darija' },
-    allowed: ['learner', 'admin'],
+    allowed: ['learner', 'srsLearner', 'admin'],
     derivedFrom: '`learner or editor`',
   },
   {
     useCase: 'Choose a language',
     action: 'can_choose',
     resource: { type: 'set', id: 'darija' },
-    allowed: ['learner', 'admin'],
+    allowed: ['learner', 'srsLearner', 'admin'],
     derivedFrom: '`learner or editor`',
+  },
+  {
+    useCase: 'Learn SRS in a set: its review queue and practice',
+    action: 'can_learn',
+    resource: { type: 'set', id: 'darija' },
+    allowed: ['srsLearner'],
+    derivedFrom: '`srs_learner`',
   },
   {
     useCase: 'Capture: list, record and cut cards for a set',
@@ -140,15 +148,15 @@ export const MATRIX: readonly MatrixRow[] = [
     useCase: 'See a card in the lists, hear its clip',
     action: 'can_view',
     resource: { type: 'card', id: FIXTURES.card },
-    allowed: ['learner', 'admin'],
+    allowed: ['learner', 'srsLearner', 'admin'],
     derivedFrom: '`can_view from parent`',
   },
   {
     useCase: 'Rate a card (Learn SRS); in the review queue and practice',
     action: 'can_learn',
     resource: { type: 'card', id: FIXTURES.card },
-    allowed: ['learner'],
-    derivedFrom: '`learner from parent`',
+    allowed: ['srsLearner'],
+    derivedFrom: '`can_learn from parent`',
   },
   {
     useCase: 'Edit a card, label words',
@@ -161,7 +169,7 @@ export const MATRIX: readonly MatrixRow[] = [
     useCase: 'Wish for words in a set, see its open wishes',
     action: 'can_wish',
     resource: { type: 'set', id: 'darija' },
-    allowed: ['learner', 'admin'],
+    allowed: ['learner', 'srsLearner', 'admin'],
     derivedFrom: '`learner or editor`',
   },
   {
@@ -175,7 +183,7 @@ export const MATRIX: readonly MatrixRow[] = [
     useCase: 'See a wish',
     action: 'can_view',
     resource: { type: 'wish', id: FIXTURES.wish },
-    allowed: ['learner', 'speaker', 'admin'],
+    allowed: ['learner', 'srsLearner', 'speaker', 'admin'],
     derivedFrom: '`learner from parent or speaker from parent or editor from parent`',
   },
   {
@@ -229,8 +237,8 @@ export const MATRIX_END = '<!-- authz-matrix:end -->';
 export function matrixMarkdown(rows: readonly MatrixRow[] = MATRIX): string {
   const mark = (row: MatrixRow, who: Who) => (row.allowed.includes(who) ? '✓' : '–');
   const lines = [
-    '| Use case | Action | Resource | Visitor | User of another set | Learner of the set | Speaker of the set | Admin | Derived from |',
-    '| --- | --- | --- | :-: | :-: | :-: | :-: | :-: | --- |',
+    '| Use case | Action | Resource | Visitor | User of another set | Learner of the set | SRS learner of the set | Speaker of the set | Admin | Derived from |',
+    '| --- | --- | --- | :-: | :-: | :-: | :-: | :-: | :-: | --- |',
     ...rows
       .map(row =>
         [
@@ -240,6 +248,7 @@ export function matrixMarkdown(rows: readonly MatrixRow[] = MATRIX): string {
           mark(row, 'visitor'),
           mark(row, 'user'),
           mark(row, 'learner'),
+          mark(row, 'srsLearner'),
           mark(row, 'speaker'),
           mark(row, 'admin'),
           row.derivedFrom,

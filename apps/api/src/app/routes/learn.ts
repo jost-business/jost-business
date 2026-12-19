@@ -141,6 +141,8 @@ export default async function (fastify: FastifyInstance) {
   // The set in the path: its learners and editors see its lists (cards still
   // filtered per card), only its editors capture for it
   const viewSet = authorize('set', 'can_view', { param: 'language' });
+  // Learn SRS: granted per learner and set (ADR 0017); a learner without it sees the set, so gets 403
+  const learnSet = authorize('set', 'can_learn', { param: 'language' });
   const captureOnSet = authorize('set', 'can_capture', { param: 'language' });
   const editSource = authorize('source', 'can_edit', { param: 'id' });
   const editCard = authorize('card', 'can_edit', { param: 'id' });
@@ -475,7 +477,7 @@ export default async function (fastify: FastifyInstance) {
   // the caller's sets, with the caller's own progress (ADR 0013).
   fastify.get<{ Params: SetParams; Querystring: { labels?: string } }>(
     '/learn/sets/:language/review-queue',
-    { config: { authorize: viewSet }, schema: { params: setParams, querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
+    { config: { authorize: learnSet }, schema: { params: setParams, querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
     async request => {
       const labels = labelFilter(request.query.labels);
       const learnable = sql`${cardsAllowed(request, 'can_learn')} AND ${inLanguage(request.params.language)} AND ${withLabels(labels)}`;
@@ -494,7 +496,7 @@ export default async function (fastify: FastifyInstance) {
   // Practice whether due or not; the app does not send these ratings (ADR 0009)
   fastify.get<{ Params: SetParams; Querystring: { labels?: string } }>(
     '/learn/sets/:language/practice',
-    { config: { authorize: viewSet }, schema: { params: setParams, querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
+    { config: { authorize: learnSet }, schema: { params: setParams, querystring: labelFilterQuerySchema, response: { 200: cardRoundSchema } } },
     async request => {
       const labels = labelFilter(request.query.labels);
       const rows = await sql<QueueRow[]>`
