@@ -7,6 +7,8 @@ export * from './lib/marking.store';
 export * from './lib/app-update.store';
 export * from './lib/label.store';
 export * from './lib/browse.store';
+export * from './lib/listen.store';
+export { CHOICE_COUNT, type ListenQuestion } from './lib/listen-round';
 export * from './lib/words.store';
 export * from './lib/language.store';
 export { labelIdsFrom } from './lib/label-filter';

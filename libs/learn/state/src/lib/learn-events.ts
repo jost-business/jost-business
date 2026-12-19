@@ -12,6 +12,7 @@ import type {
   NewLearnCard,
 } from '@jost/models';
 import type { LearnBrowseCard, LearnCard, LearnQueueCard, LearnRange, LearnSource, NewLearnSource } from './learn-models';
+import type { ListenQuestion } from './listen-round';
 
 // Events say what happened, from the view of where it happened, in the past
 // tense (ADR 0006). Pages dispatch what the user did; the stores' handlers
@@ -65,6 +66,36 @@ export const browseStoreEvents = eventGroup({
   events: {
     /** The filter named labels that do not exist (any more); these are the ones left. */
     unknownLabelsDropped: type<{ labelIds: number[] }>(),
+  },
+});
+
+/** What the user does while listening to cards and picking their meaning (ADR 0016). */
+export const listenPageEvents = eventGroup({
+  source: 'Listen Page',
+  events: {
+    /** With the labels from the page's address; none for all cards. */
+    opened: type<{ labelIds: number[] }>(),
+    labelsFiltered: type<{ labelIds: number[] }>(),
+    /** A new round of the same cards, in a new order. */
+    reshuffled: type<void>(),
+    /** Loading the cards failed and the user tries again. */
+    retried: type<void>(),
+    closed: type<void>(),
+    clipPlayed: type<{ url: string }>(),
+    /** One of the meanings offered; only the first answer to a question counts. */
+    answerChosen: type<{ meaning: string }>(),
+    movedOn: type<void>(),
+  },
+});
+
+/** What the listening round decides by itself. */
+export const listenStoreEvents = eventGroup({
+  source: 'Listen Store',
+  events: {
+    /** The filter named labels that do not exist (any more); these are the ones left. */
+    unknownLabelsDropped: type<{ labelIds: number[] }>(),
+    /** The questions of a new round, their order and their choices drawn at random. */
+    roundDealt: type<{ questions: ListenQuestion[] }>(),
   },
 });
 
@@ -243,6 +274,11 @@ export const learnApiEvents = eventGroup({
     browseLoadFailed: type<{ message: string }>(),
     /** The session ended meanwhile: the page goes to the login. */
     browseLoginRequired: type<void>(),
+    /** Every card of the chosen language, for a listening round and the meanings it offers. */
+    listenCardsLoaded: type<{ cards: LearnBrowseCard[] }>(),
+    listenLoadFailed: type<{ message: string }>(),
+    /** The session ended meanwhile: the page goes to the login. */
+    listenLoginRequired: type<void>(),
     wordsLoaded: type<{ words: LearnCard[] }>(),
     wordsLoadFailed: type<{ message: string }>(),
     queueLoadFailed: type<{ message: string }>(),

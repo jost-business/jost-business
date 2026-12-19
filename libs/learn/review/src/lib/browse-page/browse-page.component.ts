@@ -4,7 +4,7 @@ import { injectDispatch } from '@ngrx/signals/events';
 import { browsePageEvents, BrowseStore, chosenSet, labelIdsFrom, LabelStore, LanguageStore } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent, SwipeCardComponent } from '@jost/learn/ui';
 import { AccessStore } from '@jost/shared';
-import { handlesSpace, isTyping } from '../keys';
+import { handlesSpace, isPageKey, isTyping } from '../keys';
 
 /**
  * Going through the cards without rating them (ADR 0009): guess, show the
@@ -82,7 +82,7 @@ export class BrowsePageComponent {
   protected onKey(event: KeyboardEvent): void {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || isTyping(event.target)) return;
     // Keys on the rest of the site (header, the update notice) are theirs
-    if (event.target instanceof Node && event.target !== this.host.nativeElement.ownerDocument.body && !this.host.nativeElement.contains(event.target)) return;
+    if (!isPageKey(event, this.host.nativeElement)) return;
     // While other cards load, the old ones are not on screen any more
     const card = this.store.status() === 'ready' ? this.store.current() : undefined;
 

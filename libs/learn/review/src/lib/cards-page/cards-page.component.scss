@@ -1,0 +1,37 @@
+@use 'touch-controls' as touch;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--jost-space-4);
+}
+
+// Two halves of one pill, the chosen one filled
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-self: center;
+  width: min(100%, 18rem);
+  border: 1px solid var(--jost-color-border-strong);
+  border-radius: var(--jost-radius-md);
+  background: var(--jost-color-surface);
+  overflow: hidden;
+
+  a {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    color: var(--jost-color-text);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:focus-visible {
+      @include touch.focus-ring(-3px);
+    }
+
+    &[aria-current='page'] {
+      background: var(--jost-color-primary);
+      color: var(--jost-color-on-primary);
+    }
+  }
+}

@@ -1,0 +1,30 @@
+<!-- An answer's state in words too, for those who do not see the colours -->
+<ol class="choices" aria-label="What does it mean?">
+  @for (choice of choices(); track choice; let index = $index) {
+    @let right = chosen() !== null && choice === answer();
+    @let wrong = chosen() === choice && choice !== answer();
+    @let note = right ? ', the right meaning' : wrong ? ', your answer' : '';
+    <li>
+      <button
+        type="button"
+        class="choice"
+        [class.right]="right"
+        [class.wrong]="wrong"
+        [disabled]="chosen() !== null"
+        [attr.aria-keyshortcuts]="index + 1"
+        (click)="picked.emit(choice)"
+      >
+        <span class="key" aria-hidden="true">{{ index + 1 }}</span>
+        <!-- The state inside the meaning, without a space: as grid items, spans would be read with one between them -->
+        <span class="meaning" lang="en"
+          >{{ choice }}<span class="visually-hidden">{{ note }}</span></span
+        >
+        @if (right) {
+          <span class="mark" aria-hidden="true">✓</span>
+        } @else if (wrong) {
+          <span class="mark" aria-hidden="true">✗</span>
+        }
+      </button>
+    </li>
+  }
+</ol>

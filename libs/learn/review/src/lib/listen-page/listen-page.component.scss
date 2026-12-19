@@ -1,0 +1,35 @@
+@use '../card-page';
+
+@include card-page.card-page;
+
+// The card's place: a sheet like the messages (.message), what was heard on
+// top, the meanings below, all as wide as the sheet
+.question {
+  justify-items: stretch;
+  gap: var(--jost-space-4);
+  // Only the script focuses it, to land on the new question
+  outline: none;
+}
+
+.heard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-3);
+  align-items: center;
+  justify-content: space-between;
+
+  // The ▶ and its words are separate flex items: without a gap they touch
+  .secondary {
+    gap: var(--jost-space-2);
+  }
+
+  .word {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+}
+
+.verdict {
+  min-height: 1.45em;
+  font-weight: 600;
+}

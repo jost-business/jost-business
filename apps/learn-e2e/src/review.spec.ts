@@ -112,3 +112,40 @@ test.describe('reviewing cards on a phone', () => {
     expect(learnApi.ratings).toEqual([{ id: 'a', rating: 4 }]);
   });
 });
+
+test.describe('listening', () => {
+  test('hears each card, picks its meaning, and asks a wrong one again at the end', async ({ page, learnApi }) => {
+    // A known order: nothing is shuffled, the right meaning comes first
+    await page.addInitScript(() => {
+      Math.random = () => 0.999;
+    });
+    learnApi.queue = [queueCard('a', 'shukran', 'Thank you'), queueCard('b', 'bzaf', 'A lot')];
+    learnApi.notDue = [queueCard('c', 'khobz', 'Bread'), queueCard('d', 'salam', 'Hello')];
+    await page.goto('/');
+
+    await page.getByRole('navigation', { name: 'Ways through the cards' }).getByRole('link', { name: 'Listen' }).click();
+    await expect(page).toHaveURL(/\?mode=listen$/);
+    await expect(page.getByRole('heading', { name: 'What does it mean?' })).toBeVisible();
+    await expect(page.getByText('shukran')).toBeHidden();
+
+    await page.getByRole('button', { name: 'A lot', exact: true }).click();
+    await expect(page.getByText('shukran', { exact: true })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Not this one: it means “Thank you”.' })).toBeVisible();
+    await page.getByRole('button', { name: 'Next' }).click();
+
+    for (const word of ['bzaf', 'khobz', 'salam']) {
+      await page.keyboard.press('1');
+      await expect(page.getByText(word, { exact: true })).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+    }
+    // Asked again, its meanings one place on
+    await expect(page.getByText('5 of 5')).toBeVisible();
+    await page.keyboard.press('4');
+    await expect(page.getByRole('status').filter({ hasText: 'Right.' })).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+
+    await expect(page.getByRole('heading', { name: '3 of 4 right the first time' })).toBeVisible();
+    // Listening sends nothing: the schedule stays as it is
+    expect(learnApi.ratings).toEqual([]);
+  });
+});

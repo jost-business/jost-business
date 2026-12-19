@@ -11,6 +11,7 @@ import { LabelStore } from './label.store';
 import type { LearnCard } from './learn-models';
 import {
   browsePageEvents,
+  listenPageEvents,
   capturePageEvents,
   languageSwitchEvents,
   learnApiEvents,
@@ -43,6 +44,8 @@ const pageOpened = [
   reviewPageEvents.retried,
   browsePageEvents.opened,
   browsePageEvents.retried,
+  listenPageEvents.opened,
+  listenPageEvents.retried,
   wordsPageEvents.opened,
   wordsPageEvents.retried,
   wishesPageEvents.opened,

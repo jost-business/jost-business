@@ -1,0 +1,14 @@
+<h1 class="visually-hidden">Cards</h1>
+
+<!-- Links, not buttons: each way has its own address -->
+<nav class="modes" aria-label="Ways through the cards">
+  <a routerLink="." [queryParams]="{ mode: null }" queryParamsHandling="merge" [attr.aria-current]="listening() ? null : 'page'">Flip</a>
+  <a routerLink="." [queryParams]="{ mode: 'listen' }" queryParamsHandling="merge" [attr.aria-current]="listening() ? 'page' : null">Listen</a>
+</nav>
+
+<!-- Each opens its own round when it comes, and closes it when it goes -->
+@if (listening()) {
+  <jost-listen-page />
+} @else {
+  <jost-browse-page />
+}

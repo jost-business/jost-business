@@ -144,6 +144,12 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
    - Done: recordings without details (ADR 0015, 2026-12-18, migration
      `019`): no title, reel link or creator any more; a recording is
      uploaded in one tap and named by when it was made.
+   - Done: listening (ADR 0016, 2026-12-19): the Cards page has two ways,
+     Flip and Listen (`?mode=listen`). Listen plays a card with its word
+     hidden and offers four meanings (keys 1–4), the wrong ones from cards
+     sharing a label first, then from the whole language. A wrong answer
+     shows the right one and comes again at the end of the round. Outside
+     the schedule: nothing sent or kept.
    - Next: slice 2, offline learning.
 
 Notes from building step 1:
@@ -292,7 +298,9 @@ commit on request.
   via OpenRouter or a provider directly): the user confirms suggestions.
   Darija quality of such models is weak; API key on the server only; audio
   goes to a third party. Needs its own ADR.
-- **Exercise types**: multiple choice, build the sentence from tiles, type
-  the answer (tolerant of small mistakes).
+- **Exercise types**: listening with four meanings is built (ADR 0016);
+  still open: build the sentence from tiles, type the answer (tolerant of
+  small mistakes), and a schedule of its own per exercise type (ADR 0016,
+  option B).
 - **Speech recognition models trained on Darija**: open models exist, uneven
   quality, need server resources; a project of its own.

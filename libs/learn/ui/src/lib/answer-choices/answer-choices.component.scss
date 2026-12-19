@@ -1,0 +1,69 @@
+@use 'touch-controls' as touch;
+
+.choices {
+  display: grid;
+  gap: var(--jost-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--jost-space-3);
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--jost-space-2) var(--jost-space-4);
+  border: 1px solid var(--jost-color-border-strong);
+  border-radius: var(--jost-radius-md);
+  background: var(--jost-color-surface);
+  color: var(--jost-color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover:enabled {
+    filter: brightness(0.95);
+  }
+
+  &:focus-visible {
+    @include touch.focus-ring;
+  }
+
+  // Answered: the others stay readable, solid on the scene, only quieter
+  &:disabled {
+    color: var(--jost-color-text-soft);
+    cursor: default;
+  }
+
+  &.right {
+    border-color: var(--jost-color-success);
+    background: color-mix(in srgb, var(--jost-color-success) 20%, var(--jost-color-surface));
+    color: var(--jost-color-text);
+    font-weight: 700;
+  }
+
+  &.wrong {
+    border-color: var(--jost-color-danger);
+    background: color-mix(in srgb, var(--jost-color-danger) 16%, var(--jost-color-surface));
+    color: var(--jost-color-text);
+  }
+}
+
+.key {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--jost-color-surface-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.mark {
+  font-weight: 700;
+}

@@ -5,7 +5,7 @@ import type { LearnRating } from '@jost/models';
 import { chosenSet, labelIdsFrom, LabelStore, LanguageStore, reviewPageEvents, ReviewStore, type LearnQueueCard } from '@jost/learn/state';
 import { CardFaceComponent, LabelFilterComponent, RatingButtonsComponent } from '@jost/learn/ui';
 import { AccessStore } from '@jost/shared';
-import { handlesSpace, isTyping } from '../keys';
+import { handlesSpace, isPageKey, isTyping } from '../keys';
 
 const RATING_KEYS: Record<string, LearnRating> = { '1': 1, '2': 2, '3': 3, '4': 4 };
 
@@ -88,7 +88,7 @@ export class ReviewPageComponent {
   protected onKey(event: KeyboardEvent): void {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || isTyping(event.target)) return;
     // Keys on the rest of the site (header, the update notice) are theirs
-    if (event.target instanceof Node && event.target !== this.host.nativeElement.ownerDocument.body && !this.host.nativeElement.contains(event.target)) return;
+    if (!isPageKey(event, this.host.nativeElement)) return;
     const card = this.store.current();
     if (!card) return;
 

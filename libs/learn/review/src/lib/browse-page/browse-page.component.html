@@ -1,5 +1,3 @@
-<h1 class="visually-hidden">Cards</h1>
-
 @if (labels.status() === 'failed') {
   <p class="error">The labels could not be loaded: {{ labels.error() }}</p>
 } @else if (language.filterLabels().length > 0) {

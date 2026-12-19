@@ -22,7 +22,7 @@ export const LEARN_ROUTES: Route[] = [
     pathMatch: 'full',
     canMatch: [authGuard],
     title: 'Learn',
-    loadComponent: () => import('@jost/learn/review').then(m => m.BrowsePageComponent),
+    loadComponent: () => import('@jost/learn/review').then(m => m.CardsPageComponent),
   },
   {
     path: 'srs',

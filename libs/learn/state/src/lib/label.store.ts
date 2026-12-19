@@ -7,7 +7,16 @@ import { mapResponse } from '@ngrx/operators';
 import type { LearnLabelDto } from '@jost/models';
 import { API_BASE_URL } from '@jost/shared';
 import { apiErrorMessage } from './api-error';
-import { browsePageEvents, capturePageEvents, learnApiEvents, markingPageEvents, reviewPageEvents, wordsPageEvents, wishesPageEvents } from './learn-events';
+import {
+  browsePageEvents,
+  capturePageEvents,
+  learnApiEvents,
+  listenPageEvents,
+  markingPageEvents,
+  reviewPageEvents,
+  wordsPageEvents,
+  wishesPageEvents,
+} from './learn-events';
 
 export type LabelsStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -38,6 +47,7 @@ export const LabelStore = signalStore(
       markingPageEvents.opened,
       reviewPageEvents.opened,
       browsePageEvents.opened,
+      listenPageEvents.opened,
       wordsPageEvents.opened,
       wishesPageEvents.opened,
       (_event, state) => (state.status === 'ready' || state.status === 'loading' ? {} : { status: 'loading' as const, error: null }),
@@ -85,6 +95,7 @@ export const LabelStore = signalStore(
           markingPageEvents.opened,
           reviewPageEvents.opened,
           browsePageEvents.opened,
+          listenPageEvents.opened,
           wordsPageEvents.opened,
           wishesPageEvents.opened,
         )
