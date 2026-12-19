@@ -12,7 +12,7 @@ test('shows the Darija scene behind the page, and it loads', async ({ page, lear
   expect(background).toMatch(/darija.*\.webp/);
 });
 
-test('shows the Schilthorn scene for German, and it loads', async ({ page, learnApi }) => {
+test('shows the Alpine scene for German, and it loads', async ({ page, learnApi }) => {
   learnApi.languages = ['darija', 'german'];
   learnApi.chosen = 'german';
   learnApi.notDue = [queueCard('a', 'danke', 'Thank you')];

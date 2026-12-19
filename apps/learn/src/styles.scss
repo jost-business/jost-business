@@ -42,12 +42,11 @@ body[data-language='darija']::before {
     var(--jost-color-page);
 }
 
-// The Schilthorn: on a phone's tall layer the middle stays, the summit with
-// its station
+// A snowy hut in the Alps at sunset, cut like the Darija scene
 body[data-language='german']::before {
   background:
     linear-gradient(color-mix(in srgb, var(--jost-color-page) 15%, transparent), color-mix(in srgb, var(--jost-color-page) 40%, transparent)),
-    url('./backgrounds/german.webp') center / cover no-repeat,
+    url('./backgrounds/german.webp') center 30% / cover no-repeat,
     var(--jost-color-page);
 }
 
