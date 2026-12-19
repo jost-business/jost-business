@@ -110,7 +110,7 @@ lasting ones are recorded in ADRs 0002–0005 (`docs/adr/`).
      Words and Capture show (the API names the set in the path,
      `/learn/sets/:language/...`; the account remembers where to start); label filters offer the
      labels that language uses; the scene follows the language (German:
-     plain paper until there is a picture). Step 4 is built (migration
+     the Schilthorn since 2026-12-19, `apps/learn/src/backgrounds/german.webp`). Step 4 is built (migration
      `016`): accounts can be deactivated (logged out at once, login
      refused, the last active admin protected) and the last login is noted.
      Step 5 is built: the admin app at `/admin/` (port 3012, dev 4312)

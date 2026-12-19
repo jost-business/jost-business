@@ -12,6 +12,19 @@ test('shows the Darija scene behind the page, and it loads', async ({ page, lear
   expect(background).toMatch(/darija.*\.webp/);
 });
 
+test('shows the Schilthorn scene for German, and it loads', async ({ page, learnApi }) => {
+  learnApi.languages = ['darija', 'german'];
+  learnApi.chosen = 'german';
+  learnApi.notDue = [queueCard('a', 'danke', 'Thank you')];
+  const scene = page.waitForResponse(response => /german.*\.webp/.test(response.url()) && response.ok());
+
+  await page.goto('/');
+
+  await scene;
+  const background = await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
+  expect(background).toMatch(/german.*\.webp/);
+});
+
 test.describe('on a very wide screen', () => {
   test.use({ viewport: { width: 2560, height: 1000 } });
 

@@ -42,6 +42,15 @@ body[data-language='darija']::before {
     var(--jost-color-page);
 }
 
+// The Schilthorn: on a phone's tall layer the middle stays, the summit with
+// its station
+body[data-language='german']::before {
+  background:
+    linear-gradient(color-mix(in srgb, var(--jost-color-page) 15%, transparent), color-mix(in srgb, var(--jost-color-page) 40%, transparent)),
+    url('./backgrounds/german.webp') center / cover no-repeat,
+    var(--jost-color-page);
+}
+
 // From tablet width each page lies on a frosted panel as high as its
 // content: text on the page itself (counters, hints, headings) stays readable
 // on any part of the picture, and around and below the panel the scene stays
