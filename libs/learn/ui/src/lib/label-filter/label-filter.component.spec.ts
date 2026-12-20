@@ -9,10 +9,18 @@ const LABELS: LearnLabelDto[] = [
 ];
 
 describe('LabelFilterComponent', () => {
-  function render(selected: number[]) {
+  const unlabelledChanges: boolean[] = [];
+  beforeEach(() => (unlabelledChanges.length = 0));
+
+  function render(selected: number[], noLabel?: { unlabelled: boolean }) {
     const fixture = TestBed.createComponent(LabelFilterComponent);
     fixture.componentRef.setInput('labels', LABELS);
     fixture.componentRef.setInput('selected', selected);
+    if (noLabel) {
+      fixture.componentRef.setInput('noLabelOption', true);
+      fixture.componentRef.setInput('unlabelled', noLabel.unlabelled);
+      fixture.componentInstance.unlabelledChanged.subscribe(value => unlabelledChanges.push(value));
+    }
     const changed: number[][] = [];
     fixture.componentInstance.changed.subscribe(ids => changed.push(ids));
     fixture.detectChanges();
@@ -65,5 +73,30 @@ describe('LabelFilterComponent', () => {
     await userEvent.click(page.getByRole('button', { name: 'All' }));
 
     expect(changed).toEqual([[]]);
+  });
+
+  it('offers "No label" only when asked to', async () => {
+    render([]);
+    await userEvent.click(page.getByText('Show labels:'));
+    await expect.element(page.getByRole('button', { name: 'No label' })).not.toBeInTheDocument();
+  });
+
+  it('chooses and drops "No label", and All clears it', async () => {
+    render([3], { unlabelled: false });
+    await userEvent.click(page.getByText('Show labels:'));
+    await userEvent.click(page.getByRole('button', { name: 'No label' }));
+    expect(unlabelledChanges).toEqual([true]);
+  });
+
+  it('names "No label" in the folded line and clears it with All', async () => {
+    const changed = render([3], { unlabelled: true });
+    await expect.element(page.getByText(/^Show labels:\s*Food & drink, No label$/)).toBeVisible();
+    await userEvent.click(page.getByText('Show labels:'));
+    await expect.element(page.getByRole('button', { name: 'No label' })).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(page.getByRole('button', { name: 'All' }));
+
+    expect(changed).toEqual([[]]);
+    expect(unlabelledChanges).toEqual([false]);
   });
 });

@@ -177,6 +177,8 @@ export const wordsPageEvents = eventGroup({
     /** With the labels from the page's address; none for all words. */
     opened: type<{ labelIds: number[] }>(),
     labelsFiltered: type<{ labelIds: number[] }>(),
+    /** Whether words without any label show too. */
+    unlabelledFiltered: type<{ unlabelled: boolean }>(),
     /** What the search field holds now; empty for no search. */
     searched: type<{ query: string }>(),
     /** Loading the words failed and the user tries again. */

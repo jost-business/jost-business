@@ -32,6 +32,9 @@
             groupLabel="Labels to show"
             [labels]="language.filterLabels()"
             [selected]="store.labelIds()"
+            [noLabelOption]="true"
+            [unlabelled]="store.unlabelled()"
+            (unlabelledChanged)="dispatch.unlabelledFiltered({ unlabelled: $event })"
             (changed)="dispatch.labelsFiltered({ labelIds: $event })"
           />
         }

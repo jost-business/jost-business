@@ -20,6 +20,8 @@ interface WordsState {
   /** Every card, in the order of its word (the server sorts). */
   words: LearnCard[];
   query: string;
+  /** Words without a label show, next to those with the chosen labels. */
+  unlabelled: boolean;
   error: string | null;
   /** Why the labels of a word were not saved; cleared by the next change. */
   labelError: string | null;
@@ -45,25 +47,29 @@ function matches(word: LearnCard, terms: string[]): boolean {
 export const WordsStore = signalStore(
   { providedIn: 'root' },
 
-  withState<WordsState>({ status: 'idle', words: [], query: '', error: null, labelError: null }),
+  withState<WordsState>({ status: 'idle', words: [], query: '', unlabelled: false, error: null, labelError: null }),
 
   withLabelFilter({ ...wordsPageEvents, unknownLabelsDropped: wordsStoreEvents.unknownLabelsDropped }),
 
-  withComputed(({ words, labelIds, query }) => ({
+  withComputed(({ words, labelIds, query, unlabelled }) => ({
     shown: computed(() => {
       const labels = labelIds();
       const terms = plain(query()).split(/\s+/).filter(Boolean);
-      return words().filter(word => (labels.length === 0 || word.labelIds.some(id => labels.includes(id))) && matches(word, terms));
+      const noLabel = unlabelled();
+      const byLabel = (word: LearnCard) =>
+        (labels.length === 0 && !noLabel) || word.labelIds.some(id => labels.includes(id)) || (noLabel && word.labelIds.length === 0);
+      return words().filter(word => byLabel(word) && matches(word, terms));
     }),
   })),
 
   withReducer(
     // A fresh list each visit: words captured meanwhile are in it
-    on(wordsPageEvents.opened, () => ({ status: 'loading' as const, query: '', error: null, labelError: null })),
+    on(wordsPageEvents.opened, () => ({ status: 'loading' as const, query: '', unlabelled: false, error: null, labelError: null })),
     on(wordsPageEvents.retried, () => ({ status: 'loading' as const, error: null })),
     // Another language: the open page shows its words (ADR 0013); a closed one loads when it opens
     on(learnApiEvents.languageChanged, (_event, state) => (state.status === 'idle' ? {} : { status: 'loading' as const, error: null })),
     on(wordsPageEvents.closed, () => ({ status: 'idle' as const })),
+    on(wordsPageEvents.unlabelledFiltered, ({ payload }) => ({ unlabelled: payload.unlabelled })),
     on(wordsPageEvents.searched, ({ payload }) => ({ query: payload.query })),
     on(learnApiEvents.wordsLoaded, ({ payload }) => ({ status: 'ready' as const, words: payload.words })),
     on(learnApiEvents.wordsLoadFailed, ({ payload }) => ({ status: 'failed' as const, error: payload.message })),

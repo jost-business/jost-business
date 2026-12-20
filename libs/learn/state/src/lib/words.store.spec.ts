@@ -74,6 +74,20 @@ describe('WordsStore', () => {
     expect(shown()).toEqual(['c']);
   });
 
+  it('shows the words without a label, alone or next to chosen labels, and forgets it on the next visit', () => {
+    open();
+
+    dispatcher.dispatch(wordsPageEvents.unlabelledFiltered({ unlabelled: true }));
+    expect(shown()).toEqual(['d']);
+
+    dispatcher.dispatch(wordsPageEvents.labelsFiltered({ labelIds: [3] }));
+    expect(shown()).toEqual(['b', 'c', 'd']);
+
+    dispatcher.dispatch(wordsPageEvents.closed());
+    open();
+    expect(shown()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
   it('drops labels from the address that do not exist', async () => {
     open([2, 99]);
 
