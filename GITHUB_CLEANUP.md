@@ -1,59 +1,59 @@
 # GitHub Cleanup Checklist for PWA Countdown Migration
 
-Nach der Migration von GitHub Pages zu Docker solltest du folgende Aufräumarbeiten durchführen:
+After the move from GitHub Pages to Docker, clean up the following:
 
-## 1. GitHub Pages Deaktivieren
+## 1. Disable GitHub Pages
 
 **Link:** https://github.com/jost-business/jost-business/settings/pages
 
-- [ ] Gehe zu Settings → Pages
-- [ ] Source: Stelle sicher, dass es auf "None" gesetzt ist
-- [ ] Verifiziere, dass keine GitHub Pages Deployment mehr aktiv ist
+- [ ] Go to Settings → Pages
+- [ ] Source: make sure it is set to "None"
+- [ ] Verify that no GitHub Pages deployment is active any more
 
-## 2. GitHub Secrets Aufräumen
+## 2. Clean Up GitHub Secrets
 
 **Link:** https://github.com/jost-business/jost-business/settings/secrets/actions
 
-- [ ] Lösche: `GH_TOKEN` (falls vorhanden)
-- [ ] Lösche: `GITHUB_TOKEN` (falls nur für PWA genutzt)
-- [ ] Behalte: Andere Secrets, die für andere Workflows nötig sind
+- [ ] Delete: `GH_TOKEN` (if present)
+- [ ] Delete: `GITHUB_TOKEN` (if only used for the PWA)
+- [ ] Keep: other secrets that other workflows need
 
-## 3. Environments Checken
+## 3. Check Environments
 
 **Link:** https://github.com/jost-business/jost-business/settings/environments
 
-- [ ] Lösche Environment "github-pages" (falls vorhanden)
-- [ ] Lösche Environment "pwa-countdown" (falls vorhanden)
-- [ ] Behalte: Andere Environments für andere Deployments
+- [ ] Delete the environment "github-pages" (if present)
+- [ ] Delete the environment "pwa-countdown" (if present)
+- [ ] Keep: environments of other deployments
 
-## 4. Action Permissions Verifizieren
+## 4. Verify Action Permissions
 
 **Link:** https://github.com/jost-business/jost-business/settings/actions
 
-- [ ] Gehe zu Settings → Actions → General
-- [ ] Verifiziere, dass Actions noch für andere Workflows aktiviert sind
+- [ ] Go to Settings → Actions → General
+- [ ] Verify that Actions are still enabled for other workflows
 
-## 5. Deploy Keys Aufräumen
+## 5. Clean Up Deploy Keys
 
 **Link:** https://github.com/jost-business/jost-business/settings/keys
 
-- [ ] Lösche Deploy Keys, die nur für PWA waren
+- [ ] Delete deploy keys that were only for the PWA
 
-## 6. Workflow Runs Löschen (Optional)
+## 6. Delete Workflow Runs (Optional)
 
 **Link:** https://github.com/jost-business/jost-business/actions
 
-- [ ] Gehe zu Actions
-- [ ] Lösche alte "Deploy PWA Countdown" Runs (optional, für Archiv-Cleanup)
+- [ ] Go to Actions
+- [ ] Delete old "Deploy PWA Countdown" runs (optional, to clean up the archive)
 
-## 7. Branch Protection Rules Checken
+## 7. Check Branch Protection Rules
 
 **Link:** https://github.com/jost-business/jost-business/settings/branch_protection_rules/new
 
-- [ ] Verifiziere, dass keine PWA-spezifischen Rules existieren
+- [ ] Verify that there are no rules specific to the PWA
 
-## Zusammenfassung
+## Summary
 
-Nach diesen Schritten sollte GitHub sauber sein und nur noch die Docker-basierte Deployment-Konfiguration widerspiegeln.
+After these steps GitHub should be clean and reflect only the Docker-based deployment.
 
-**Wichtig:** Die PWA wird jetzt über Docker zu `countdown.jost.business` deployed. Kein GitHub Pages mehr nötig! 🚀
+**Important:** The PWA is now deployed to `countdown.jost.business` through Docker. GitHub Pages is no longer needed! 🚀

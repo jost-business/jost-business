@@ -103,3 +103,25 @@ test.describe('when the API fails once', () => {
     await expect(alert).toBeHidden();
   });
 });
+
+// Linked from the public product page (ADR 0020), so visitors open them first
+for (const { address, title, regions, country } of [
+  {
+    address: '/visa-free',
+    title: 'Visa-Free Countries',
+    regions: ['Africa', 'Asia', 'Oceania', 'Americas'],
+    country: 'Syria (visa-free in theory, but not advisable in practice)',
+  },
+  { address: '/e-visa', title: 'E-Visa Countries', regions: ['Europe', 'Asia', 'Africa', 'Oceania', 'Americas'], country: 'South Africa' },
+]) {
+  test(`shows visitors ${address} in English`, async ({ page }) => {
+    // The maps' tiles and markers come from public servers
+    await page.route(/openstreetmap\.org|unpkg\.com/, route => route.abort());
+    await page.goto(address);
+
+    await expect(page.getByRole('heading', { level: 2, name: title })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3 })).toHaveText(regions);
+    await expect(page.getByRole('columnheader')).toHaveText(regions.map(() => 'Country'));
+    await expect(page.getByRole('cell', { name: country })).toBeVisible();
+  });
+}

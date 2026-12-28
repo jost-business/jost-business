@@ -1,12 +1,12 @@
 <div class="picker-panel">
   <div class="picker-header">
-    <h3 class="picker-title">Mein Dashboard</h3>
-    <p class="picker-subtitle">Wähle deine Widgets</p>
+    <h3 class="picker-title">My Dashboard</h3>
+    <p class="picker-subtitle">Choose your widgets</p>
   </div>
 
   <div class="widget-list">
     <div class="category-label">
-      <span class="category-badge public">Ohne Login</span>
+      <span class="category-badge public">Without login</span>
     </div>
     <ul>
       @for (widget of publicWidgets(); track widget.id) {
@@ -24,7 +24,7 @@
     </ul>
 
     <div class="category-label">
-      <span class="category-badge private">Eingeloggt</span>
+      <span class="category-badge private">Logged in</span>
     </div>
     <ul>
       @for (widget of privateWidgets(); track widget.id) {
@@ -43,6 +43,6 @@
   </div>
 
   <div class="picker-footer">
-    <button class="reset-btn" (click)="reset()">Layout zurücksetzen</button>
+    <button class="reset-btn" (click)="reset()">Reset layout</button>
   </div>
 </div>
