@@ -1,0 +1,111 @@
+// What the public pages have in common: running text, cards side by side,
+// links on the dark band. The parts with a look of their own are in site/ui.
+
+@use 'breakpoints';
+@use 'touch-controls' as touch;
+
+p {
+  max-width: 68ch;
+  color: var(--jost-color-text-soft);
+  font-size: 1.05rem;
+  line-height: 1.7;
+
+  + p {
+    margin-top: var(--jost-space-4);
+  }
+}
+
+h3 {
+  margin-bottom: var(--jost-space-2);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+a:not(.on-dark) {
+  color: var(--jost-color-link);
+  font-weight: 500;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--jost-color-link-hover);
+  }
+
+  &:focus-visible {
+    @include touch.focus-ring;
+  }
+}
+
+.on-dark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--jost-space-6);
+  border: 1px solid var(--jost-color-border-on-dark);
+  border-radius: var(--jost-radius-md);
+  color: var(--jost-color-text-on-dark);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: color-mix(in srgb, var(--jost-color-text-on-dark) 10%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--jost-color-focus-on-dark);
+    outline-offset: 3px;
+  }
+
+  // Gold is readable on the dark band: the page's main step
+  &.strong {
+    border-color: var(--jost-color-accent-on-dark);
+    color: var(--jost-color-surface-dark);
+    background: var(--jost-color-accent-on-dark);
+
+    &:hover {
+      background: color-mix(in srgb, var(--jost-color-accent-on-dark) 85%, var(--jost-color-text-on-dark));
+    }
+  }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--jost-space-8);
+}
+
+.decisions {
+  display: grid;
+  gap: var(--jost-space-8);
+
+  > li {
+    padding-left: var(--jost-space-6);
+    border-left: 2px solid var(--jost-color-accent-line);
+  }
+}
+
+.problem {
+  color: var(--jost-color-text);
+  font-weight: 500;
+}
+
+.learned {
+  color: var(--jost-color-text);
+  font-size: 1.35rem;
+  line-height: 1.5;
+}
+
+.portrait {
+  width: min(100%, 280px);
+  height: auto;
+  border-radius: var(--jost-radius-lg);
+}
+
+.photo {
+  width: 100%;
+  height: auto;
+  margin-bottom: var(--jost-space-4);
+  border-radius: var(--jost-radius-md);
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}

@@ -149,9 +149,8 @@ docker-compose logs -f
 ## Step 6: Access Your Application
 
 - **Browser:** Open `http://jost.business` (or `https://jost.business`)
-- **Shell app:** `http://jost.business/`
+- **Public pages:** `https://jost.business/`, `/products`, `/about` (no login, ADR 0020)
 - **Finance app:** `http://jost.business/finance/`
-- **About Me app:** `http://jost.business/about-me/`
 - **Playground app:** `http://jost.business/playground/` (admins only)
 - **Learn app:** `https://jost.business/learn/` (login needed; installable as an app)
 - **Admin app:** `https://jost.business/admin/` (admins only: accounts, sets, progress)
@@ -199,7 +198,11 @@ docker compose ps
 ```
 
 Without the last step nginx keeps its old configuration, and a new app (such
-as `/learn/`) falls through to `location /` and the about-me page.
+as `/learn/`) falls through to `location /` and gets the public site's 404 page.
+
+Compose leaves the container of a service that is no longer in
+`docker-compose.yml` running (`about-me`, replaced by `site`). Once the new
+version works, `docker compose up -d --remove-orphans` removes such containers.
 
 ## Useful Docker Compose Commands
 
@@ -342,7 +345,7 @@ Check individual app health (on the server itself; these ports only listen on
 ```bash
 curl http://localhost:3000
 curl http://localhost:3001
-curl http://localhost:3002
+curl http://localhost:3013
 curl http://localhost:3003
 ```
 

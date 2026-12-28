@@ -28,13 +28,15 @@ describe('HeaderMobileComponent', () => {
     if (session.user) await vi.waitFor(() => expect(answerAccess(http, access)).toBeGreaterThan(0));
     await fixture.whenStable();
     await userEvent.click(page.getByRole('button', { name: 'Toggle navigation' }));
+    // Hidden while closed, and with it all its links
+    await expect.element(page.getByRole('navigation')).toBeVisible();
   }
 
   it('links home with the logo, which has a name without its text', async () => {
     await openMenu(LOGGED_IN);
 
     const home = page.getByRole('link', { name: 'Jost home' });
-    await expect.element(home).toHaveAttribute('href', '/about-me/');
+    await expect.element(home).toHaveAttribute('href', '/');
     expect(home.element().querySelector('img')?.getAttribute('src')).toBe('/components/header/jost-logo.webp');
   });
 
@@ -81,14 +83,44 @@ describe('HeaderMobileComponent', () => {
     expect(page.getByRole('link', { name: /Learn$/ }).elements()).toHaveLength(0);
   });
 
-  it('links visitors to the learn app, which asks them to log in, without its menu or the playground', async () => {
+  it('shows visitors the public pages and the login, nothing they could not open (ADR 0020)', async () => {
     await openMenu({ user: null });
 
-    await expect.element(page.getByRole('link', { name: /Learn$/ })).toHaveAttribute('href', '/learn/');
-    expect(page.getByRole('link', { name: 'Learn SRS' }).elements()).toHaveLength(0);
-    expect(page.getByRole('link', { name: 'Playground' }).elements()).toHaveLength(0);
     await expect.element(page.getByRole('link', { name: /Login$/ })).toBeVisible();
-    expect(page.getByRole('link', { name: /Settings$/ }).elements()).toHaveLength(0);
+    const links = page.getByRole('navigation').getByRole('link').elements();
+    expect(links.map(link => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Home', '/'],
+      ['Products', '/products'],
+      ['About', '/about'],
+      ['Login', '/login'],
+    ]);
+  });
+
+  it('scrolls to Logout on a small phone, where an admin has more links than fit', async () => {
+    await page.viewport(375, 560);
+    await openMenu(LOGGED_IN, [...ADMIN_ACCESS, 'can_learn set:darija']);
+    const logout = page.getByRole('button', { name: /Logout/ });
+    await vi.waitFor(() => expect(getComputedStyle(page.getByRole('navigation').element()).transform).toBe('matrix(1, 0, 0, 1, 0, 0)'));
+
+    logout.element().scrollIntoView({ block: 'end' });
+
+    await expect.element(logout).toBeInViewport();
+    // What was scrolled away does not show behind the logo
+    const logo = page.getByRole('link', { name: 'Jost home' }).element();
+    const box = logo.getBoundingClientRect();
+    const below = document.elementsFromPoint(box.x + 20, box.y + box.height / 2);
+    expect(below.filter(element => element.matches('.nav-link'))).toEqual([]);
+  });
+
+  it('takes the links of the closed menu out of reach of the Tab key', async () => {
+    await openMenu({ user: null });
+    const login = page.getByRole('link', { name: /Login$/ });
+    await expect.element(login).toBeVisible();
+
+    await userEvent.click(page.getByRole('button', { name: 'Toggle navigation' }));
+
+    // By role, hidden elements are not found
+    await expect.poll(() => login.elements()).toHaveLength(0);
   });
 
   it('keeps the button that opened the menu on top of it, to close it again', async () => {

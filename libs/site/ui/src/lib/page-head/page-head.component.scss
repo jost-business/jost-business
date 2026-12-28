@@ -1,0 +1,54 @@
+@use 'breakpoints';
+
+:host {
+  display: grid;
+  gap: var(--jost-space-8);
+  align-items: center;
+  padding: 56px var(--jost-content-inset) 48px;
+  color: var(--jost-color-text-on-dark);
+  background:
+    radial-gradient(circle at 82% 10%, color-mix(in srgb, var(--jost-color-accent-on-dark) 16%, transparent), transparent 36%),
+    linear-gradient(118deg, var(--jost-color-surface-dark), var(--jost-color-surface-dark-raised));
+
+  @include breakpoints.md {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 80px 56px 64px;
+  }
+}
+
+.kicker {
+  margin-bottom: var(--jost-space-4);
+  color: var(--jost-color-accent-on-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+h1 {
+  max-width: 18ch;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.intro {
+  max-width: 60ch;
+  margin-top: var(--jost-space-6);
+  color: color-mix(in srgb, var(--jost-color-text-on-dark) 85%, transparent);
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-3);
+
+  &:has(*) {
+    margin-top: var(--jost-space-8);
+  }
+}

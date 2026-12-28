@@ -35,7 +35,10 @@
       "@jost/travel/ui": ["libs/travel/ui/src/index.ts"],
       "@jost/admin/state": ["libs/admin/state/src/index.ts"],
       "@jost/admin/ui": ["libs/admin/ui/src/index.ts"],
-      "@jost/admin/feature": ["libs/admin/feature/src/index.ts"]
+      "@jost/admin/feature": ["libs/admin/feature/src/index.ts"],
+      "@jost/site/content": ["libs/site/content/src/index.ts"],
+      "@jost/site/ui": ["libs/site/ui/src/index.ts"],
+      "@jost/site/feature": ["libs/site/feature/src/index.ts"]
     },
     "strict": false,
     "noUncheckedSideEffectImports": false,

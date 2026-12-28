@@ -20,9 +20,8 @@ docker-compose up --build
 
 ### Open in browser:
 
-- Shell app: http://localhost
+- Public pages: http://localhost
 - Finance: http://localhost/finance/
-- About Me: http://localhost/about-me/
 - Playground: http://localhost/playground/
 
 ### Stop:
@@ -66,9 +65,8 @@ npm run test          # Run tests
 
 ```
 apps/
-├── shell/       → Main app (/)
+├── site/        → Public pages (/, /products, /about)
 ├── finance/     → Finance (/finance)
-├── about-me/    → About Me (/about-me)
 └── playground/  → Playground (/playground)
 
 libs/

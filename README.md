@@ -18,7 +18,7 @@ jost-business/
 ├── apps/
 │   ├── shell/           # Main host application
 │   ├── finance/         # Finance feature app
-│   ├── about-me/        # About Me feature app
+│   ├── site/            # Public pages: Home, Products, About (prerendered)
 │   └── playground/      # Playground feature app
 ├── libs/
 │   └── shared/          # Shared library (services, components, themes)
@@ -53,11 +53,11 @@ jost-business/
 - Imports shared services (AuthService)
 - Demonstrates shared state management
 
-### apps/about-me
+### apps/site
 
-- Profile and bio section
-- Lazy loaded at `/about-me`
-- Uses shared auth context
+- Public pages at `/`: Home, Products with case studies, About
+- Written as plain HTML at build time, so they can be read without JavaScript
+- Why: [ADR 0020](docs/adr/0020-public-pages-in-one-prerendered-app.md)
 
 ### apps/playground
 
@@ -137,7 +137,7 @@ npx nx affected:graph
 
 This monorepo is structured to support Module Federation for true micro frontends:
 
-- Each app (finance, about-me, playground) can be deployed independently
+- Each app (finance, site, playground) can be deployed independently
 - Shared libraries configured for singleton pattern
 - Just add `module-federation.config.js` to each app to enable true federation
 
@@ -157,9 +157,8 @@ State is shared across all lazy-loaded apps automatically.
 
 ## 📱 Routing
 
-- `/` - Home (shell)
+- `/`, `/products`, `/about` - Public pages (site)
 - `/finance` - Finance app (lazy loaded)
-- `/about-me` - About Me app (lazy loaded)
 - `/playground` - Playground app (lazy loaded)
 
 ## 🐳 Docker & Deployment
@@ -188,9 +187,8 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for complete deployment instructions.
 
 **Routing (with Nginx):**
 
-- `/` → Shell app (port 3000)
+- `/` → Public site (port 3013)
 - `/finance/` → Finance app (port 3001)
-- `/about-me/` → About Me app (port 3002)
 - `/playground/` → Playground app (port 3003)
 
 ## 📚 Learning Resources

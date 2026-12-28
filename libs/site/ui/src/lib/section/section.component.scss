@@ -1,0 +1,29 @@
+@use 'breakpoints';
+
+:host {
+  display: block;
+  padding: 48px var(--jost-content-inset);
+  border-bottom: 1px solid var(--jost-color-border);
+
+  @include breakpoints.md {
+    padding: 64px 56px;
+  }
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--jost-space-4);
+  margin-bottom: var(--jost-space-8);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+
+  &::before {
+    flex: none;
+    width: 38px;
+    height: 2px;
+    background: var(--jost-color-accent-line);
+    content: '';
+  }
+}

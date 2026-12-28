@@ -6,6 +6,14 @@
   "tags": ["type:e2e", "scope:learn"],
   "implicitDependencies": ["learn"],
   "targets": {
+    "screenshots": {
+      "executor": "nx:run-commands",
+      "dependsOn": [{ "projects": ["header-element"], "target": "build" }],
+      "options": {
+        "command": "npx playwright test -c apps/learn-e2e/playwright.screenshots.config.mts",
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "typecheck": {
       "options": {
         "commands": ["tsc -p apps/learn-e2e/tsconfig.json --noEmit"]

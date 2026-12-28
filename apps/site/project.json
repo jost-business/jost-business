@@ -1,0 +1,104 @@
+{
+  "name": "site",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "apps/site/src",
+  "tags": ["type:app", "scope:site"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/site",
+        "index": "apps/site/src/index.html",
+        "browser": "apps/site/src/main.ts",
+        "server": "apps/site/src/main.server.ts",
+        "outputMode": "static",
+        "tsConfig": "apps/site/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "assets": [
+          { "glob": "**/*", "input": "apps/site/public" },
+          { "glob": "*", "input": "libs/shared-assets/src/favicon" }
+        ],
+        "stylePreprocessorOptions": {
+          "includePaths": ["libs/shared/src/styles"]
+        },
+        "styles": ["libs/shared/src/styles/index.scss", "apps/site/src/styles.scss"]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "420kb",
+              "maximumError": "500kb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      }
+    },
+    "assemble": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "cache": true,
+      "inputs": ["production", "^production"],
+      "outputs": ["{workspaceRoot}/dist/site-static"],
+      "options": {
+        "command": "node apps/site/tools/assemble.mjs",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "options": {
+        "host": "127.0.0.1",
+        "proxyConfig": "proxy.conf.json",
+        "port": 4313
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "site:build:production"
+        },
+        "development": {
+          "buildTarget": "site:build:development"
+        }
+      }
+    },
+    "serve-static": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "dependsOn": ["assemble"],
+      "options": {
+        "command": "npx serve dist/site-static --listen tcp://127.0.0.1:4314 --no-clipboard",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "browsers": ["ChromiumHeadless"]
+      }
+    },
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p apps/site/tsconfig.app.json --noEmit", "tsc -p apps/site/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

@@ -13,7 +13,6 @@ services:
       - '127.0.0.1:3000:3000'
     depends_on:
       - finance
-      - about-me
       - playground
       - travel
     environment:
@@ -33,13 +32,15 @@ services:
     networks:
       - jost-network
 
-  about-me:
+  # The public pages at / (ADR 0020). A port of its own rather than about-me's
+  # 3002: the old container may still hold that one during the deployment
+  site:
     restart: unless-stopped
     build:
       context: .
-      dockerfile: apps/about-me/Dockerfile
+      dockerfile: apps/site/Dockerfile
     ports:
-      - '127.0.0.1:3002:3002'
+      - '127.0.0.1:3013:3013'
     environment:
       - NODE_ENV=production
     networks:
@@ -162,7 +163,7 @@ services:
     depends_on:
       - shell
       - finance
-      - about-me
+      - site
       - playground
       - travel
       - api

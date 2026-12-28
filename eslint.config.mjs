@@ -60,6 +60,7 @@ export default [
             { sourceTag: 'scope:learn', onlyDependOnLibsWithTags: ['scope:learn', 'scope:shared'] },
             { sourceTag: 'scope:shell', onlyDependOnLibsWithTags: ['scope:shell', 'scope:shared'] },
             { sourceTag: 'scope:admin', onlyDependOnLibsWithTags: ['scope:admin', 'scope:shared'] },
+            { sourceTag: 'scope:site', onlyDependOnLibsWithTags: ['scope:site', 'scope:shared'] },
             // The Node API must not pull in Angular code: plain types only
             { sourceTag: 'scope:api', onlyDependOnLibsWithTags: ['type:util'] },
           ],

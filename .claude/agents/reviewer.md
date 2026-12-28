@@ -34,7 +34,7 @@ where the diff alone does not show enough, and the code that calls them.
 2. **Security:** secrets, missing auth on a route, SQL not using tagged
    templates, unvalidated input, ports or files exposed.
 3. **CLAUDE.md:** the rules there (Observables not Promises in Angular code,
-   modern Angular APIs, JSON schemas on routes, ui vs. feature libs, no SSR,
+   modern Angular APIs, JSON schemas on routes, ui vs. feature libs,
    migrations never edited after shipping, and the rest).
 4. **Tests:** new behaviour without a test, a bug fix without a test that would
    have caught it, tests that cannot fail.

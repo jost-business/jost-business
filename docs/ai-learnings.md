@@ -389,3 +389,11 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   das Verhalten prüfen. Vor einem Commit die ganze Suite laufen lassen und
   den Exit-Code auswerten (`set -o pipefail` oder separat prüfen), statt
   eine gefilterte Ausgabe zu lesen. (2026-12-19)
+- **Ein grüner Build beweist nicht, dass das Ergebnis stimmt.** Beim
+  Vorrendern von Seiten meldete das Werkzeug Fehler nur im Protokoll und
+  endete trotzdem erfolgreich; eine Seite wäre leer ausgeliefert worden,
+  obwohl der Build grün war. Geholfen hat ein kleiner Schritt nach dem
+  Build, der das fertige Ergebnis prüft (Überschriften mit Text, Titel,
+  Vorschaubild) und sonst abbricht. Von der KI verlangen, das Artefakt
+  anzusehen, das ausgeliefert wird, nicht nur die Meldung des Werkzeugs.
+  (2026-12-28)

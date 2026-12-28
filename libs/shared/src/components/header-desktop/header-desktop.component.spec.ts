@@ -10,7 +10,7 @@ const LOGGED_IN: SessionDto = { user: { id: 'u1', email: 'me@example.com', name:
 
 describe('HeaderDesktopComponent', () => {
   beforeEach(async () => {
-    // Below 800 px the desktop header hides itself for the mobile one
+    // Below 900 px the desktop header hides itself for the mobile one
     await page.viewport(1280, 800);
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
   });
@@ -31,7 +31,7 @@ describe('HeaderDesktopComponent', () => {
     await render(LOGGED_IN);
 
     const home = page.getByRole('link', { name: 'Jost home' });
-    await expect.element(home).toHaveAttribute('href', '/about-me/');
+    await expect.element(home).toHaveAttribute('href', '/');
     expect(home.element().querySelector('img')?.getAttribute('src')).toBe('/components/header/jost-logo.webp');
   });
 
@@ -42,9 +42,20 @@ describe('HeaderDesktopComponent', () => {
     await expect.element(page.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
     const names = items.map(item => item.textContent?.trim());
-    expect(names.slice(-4)).toEqual(['04Learn', '05Admin', 'Settings', 'Logout']);
+    expect(names.slice(-4)).toEqual(['06Learn', '07Admin', 'Settings', 'Logout']);
     await expect.element(page.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/learn/settings');
   });
+
+  for (const width of [900, 1024, 1200]) {
+    it(`fits an admin's whole menu into ${width} px`, async () => {
+      await page.viewport(width, 800);
+      await render(LOGGED_IN);
+
+      const bar = page.getByRole('banner').element();
+      await expect.element(page.getByRole('button', { name: /Logout/ })).toBeInViewport({ ratio: 1 });
+      expect(bar.scrollWidth).toBeLessThanOrEqual(width);
+    });
+  }
 
   it('opens the pages of the learn app from its menu', async () => {
     await render(LOGGED_IN, [...ADMIN_ACCESS, 'can_learn set:darija']);
@@ -65,7 +76,7 @@ describe('HeaderDesktopComponent', () => {
     expect(page.getByRole('link', { name: 'Playground' }).elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: 'Admin' }).elements()).toHaveLength(0);
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
-    expect(items.map(item => item.textContent?.trim()).slice(-3)).toEqual(['03Learn', 'Settings', 'Logout']);
+    expect(items.map(item => item.textContent?.trim()).slice(-3)).toEqual(['05Learn', 'Settings', 'Logout']);
     await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
     // Without Learn SRS, Words comes second
     await expect.element(page.getByRole('link', { name: 'Words' })).toHaveTextContent('02Words');
@@ -122,14 +133,26 @@ describe('HeaderDesktopComponent', () => {
     await expect.element(page.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/learn/settings');
   });
 
-  it('links visitors to the learn app, which asks them to log in, without its menu or the playground', async () => {
+  it('shows visitors the public pages and the login, nothing they could not open (ADR 0020)', async () => {
     await render({ user: null });
 
-    await expect.element(page.getByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/learn/');
-    await userEvent.hover(page.getByRole('link', { name: 'Learn' }));
-    expect(page.getByRole('link', { name: 'Learn SRS' }).elements()).toHaveLength(0);
-    expect(page.getByRole('link', { name: 'Playground' }).elements()).toHaveLength(0);
     await expect.element(page.getByRole('link', { name: 'Login' })).toBeVisible();
-    expect(page.getByRole('link', { name: 'Settings' }).elements()).toHaveLength(0);
+    const links = page.getByRole('navigation').getByRole('link').elements();
+    expect(links.map(link => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['01Home', '/'],
+      ['02Products', '/products'],
+      ['03About', '/about'],
+      ['Login', '/login'],
+    ]);
+  });
+
+  it('shows the public pages before the session is known, and neither Login nor Logout', async () => {
+    const fixture = TestBed.createComponent(HeaderDesktopComponent);
+    document.body.appendChild(fixture.nativeElement);
+    await vi.waitFor(() => TestBed.inject(HttpTestingController).expectOne('/api/auth/session'));
+
+    const links = page.getByRole('navigation').getByRole('link').elements();
+    expect(links.map(link => link.textContent?.trim())).toEqual(['01Home', '02Products', '03About']);
+    expect(page.getByRole('button', { name: /Logout/ }).elements()).toHaveLength(0);
   });
 });

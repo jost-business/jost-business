@@ -1,0 +1,15 @@
+{
+  "name": "site-content",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/site/content/src",
+  "projectType": "library",
+  "tags": ["type:util", "scope:site"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["tsc -p libs/site/content/tsconfig.lib.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

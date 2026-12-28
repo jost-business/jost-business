@@ -1,28 +1,33 @@
 <header class="app-toolbar">
-  <a class="app-title" href="/about-me/" aria-label="Jost home">
+  <a class="app-title" href="/" aria-label="Jost home">
     <!-- Served with the header itself, so every app shows the same file -->
     <img class="brand-logo" src="/components/header/jost-logo.webp" alt="" width="131" height="56" />
   </a>
   <span class="spacer"></span>
   <nav class="nav-menu">
-    <a href="/about-me/" class="nav-link"><span aria-hidden="true">01</span>Home</a>
-    <div class="nav-item dropdown">
-      <a href="/travel/" class="nav-link dropdown-toggle"><span aria-hidden="true">02</span>Travel<i aria-hidden="true"></i></a>
-      <div class="dropdown-menu">
-        <a href="/travel/dashboard" class="dropdown-link"><span aria-hidden="true">01</span>Dashboard</a>
-        <a href="/travel/gallery" class="dropdown-link"><span aria-hidden="true">02</span>Gallery</a>
-        <a href="/travel/visa-free" class="dropdown-link"><span aria-hidden="true">03</span>Visa Free</a>
-        <a href="/travel/e-visa" class="dropdown-link"><span aria-hidden="true">04</span>E-Visa</a>
+    <!-- The public pages (ADR 0020): there at once, whoever is asking -->
+    <a href="/" class="nav-link"><span aria-hidden="true">01</span>Home</a>
+    <a href="/products" class="nav-link"><span aria-hidden="true">02</span>Products</a>
+    <a href="/about" class="nav-link"><span aria-hidden="true">03</span>About</a>
+    @if (auth.isLoggedIn()) {
+      <div class="nav-item dropdown">
+        <a href="/travel/" class="nav-link dropdown-toggle"><span aria-hidden="true">04</span>Travel<i aria-hidden="true"></i></a>
+        <div class="dropdown-menu">
+          <a href="/travel/dashboard" class="dropdown-link"><span aria-hidden="true">01</span>Dashboard</a>
+          <a href="/travel/gallery" class="dropdown-link"><span aria-hidden="true">02</span>Gallery</a>
+          <a href="/travel/visa-free" class="dropdown-link"><span aria-hidden="true">03</span>Visa Free</a>
+          <a href="/travel/e-visa" class="dropdown-link"><span aria-hidden="true">04</span>E-Visa</a>
+        </div>
       </div>
-    </div>
+    }
     @if (canOpenPlayground()) {
-      <a href="/playground/dashboard" class="nav-link"><span aria-hidden="true">03</span>Playground</a>
+      <a href="/playground/dashboard" class="nav-link"><span aria-hidden="true">05</span>Playground</a>
     }
     @if (learnLinks(); as links) {
       @if (links.length > 0) {
         <div class="nav-item dropdown">
           <a [href]="links[0].href" class="nav-link dropdown-toggle"
-            ><span aria-hidden="true">{{ canOpenPlayground() ? '04' : '03' }}</span
+            ><span aria-hidden="true">{{ canOpenPlayground() ? '06' : '05' }}</span
             >Learn<i aria-hidden="true"></i
           ></a>
           <div class="dropdown-menu">
@@ -35,13 +40,6 @@
           </div>
         </div>
       }
-    }
-    @if (learnDecision() === false && !auth.isLoggedIn()) {
-      <!-- Visitors see Learn and are asked to log in there (ADR 0013); an account without a set does not see it. Only once that is known, so the full menu does not replace it a moment later -->
-      <a href="/learn/" class="nav-link"
-        ><span aria-hidden="true">{{ canOpenPlayground() ? '04' : '03' }}</span
-        >Learn</a
-      >
     }
     @if (canOpenAdmin()) {
       <a href="/admin/" class="nav-link"

@@ -1,0 +1,15 @@
+{
+  "name": "site-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/site/ui/src",
+  "projectType": "library",
+  "tags": ["type:ui", "scope:site"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p libs/site/ui/tsconfig.lib.json --noEmit", "tsc -p libs/site/ui/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

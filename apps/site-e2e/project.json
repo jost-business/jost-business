@@ -1,0 +1,22 @@
+{
+  "name": "site-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/site-e2e/src",
+  "tags": ["type:e2e", "scope:site"],
+  "implicitDependencies": ["site"],
+  "targets": {
+    "previews": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npx playwright test -c apps/site-e2e/playwright.screenshots.config.mts --workers=1",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "typecheck": {
+      "options": {
+        "commands": ["tsc -p apps/site-e2e/tsconfig.json --noEmit"]
+      }
+    }
+  }
+}

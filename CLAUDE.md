@@ -24,15 +24,20 @@ current Angular/Nx idiom, and say why when you replace an old one.
 
 ## Layout
 
-- `apps/` – shell, travel, finance, about-me, playground, pwa-countdown,
-  learn, admin, header-element (web component), api, and the e2e projects
-  travel-e2e, learn-e2e, admin-e2e
+- `apps/` – site (the public pages at `/`), shell, travel, finance,
+  playground, pwa-countdown, learn, admin, header-element (web component),
+  api, and the e2e projects site-e2e, travel-e2e, learn-e2e, admin-e2e;
+  about-me is no longer deployed (replaced by site)
 - `libs/models` – shared types (`@jost/models`)
 - `libs/shared` – stores, auth, styles and theme tokens (`@jost/shared`)
 - `libs/travel/*` – travel features (dashboard, gallery, trip-editor,
   visa-free, e-visa) and their presentational components (`travel/ui`)
 - `libs/admin/*` – the admin app: accounts store (`state`), pages
   (`feature`) and their presentational components (`ui`)
+- `libs/site/*` – the public pages: texts and data (`content`), pages
+  (`feature`), presentational components (`ui`). Prerendered at build time
+  (ADR 0020), so their code also runs without a browser: no `window` or
+  `document` globals outside `afterNextRender`
 - `libs/ui/*` – UI shared across apps
 - `apps/api/src/migrations/NNN_name.sql` – run in order at API start; never
   edit one that has shipped, add the next number
@@ -58,6 +63,10 @@ npx nx run-many -t lint typecheck test build e2e   # everything else CI runs
 npx nx affected -t lint typecheck test build e2e   # only what a change reaches
 npx nx test travel-gallery                          # one project
 npx nx serve travel                                 # :4310, /api proxied to the API on :3005
+npx nx run site:assemble                            # public site as deployed: builds, checks every page's HTML
+npx nx run site:serve-static                        # the same, served on :4314
+npx nx run learn-e2e:screenshots                    # product screenshots from demo data (also travel-e2e)
+npx nx run site-e2e:previews                        # link preview images; run after the screenshots
 ```
 
 ### Dev container
@@ -103,8 +112,6 @@ they are.
   to; guards return Observables. Convert to a Promise only where an API demands one
   (`firstValueFrom(...)`), and only at that boundary. Backend and tests keep
   async/await.
-- **No SSR** for now: apps are client-rendered and served statically by nginx.
-  Do not add `@angular/ssr` or hydration.
 - `libs/package.json` marks every library `"sideEffects": false`, so the
   build drops from a barrel what an app does not use. No library file may
   hold top-level code that must run without one of its exports being used

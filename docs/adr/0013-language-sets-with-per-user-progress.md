@@ -1,6 +1,6 @@
 # 0013. Language sets with per-user progress
 
-- **Status:** Accepted; `can_learn` amended by [ADR-0017](0017-learn-srs-is-granted-per-learner-and-set.md); accounts also join and leave sets themselves since [ADR-0019](0019-learners-choose-their-own-languages.md)
+- **Status:** Accepted; `can_learn` amended by [ADR-0017](0017-learn-srs-is-granted-per-learner-and-set.md); accounts also join and leave sets themselves since [ADR-0019](0019-learners-choose-their-own-languages.md); the header no longer shows visitors a Learn link since [ADR-0020](0020-public-pages-in-one-prerendered-app.md)
 - **Date:** 2026-12-17
 - **Deciders:** Jost
 - **Scope:** `apps/api` (learn and admin routes, authorization model,

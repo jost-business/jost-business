@@ -1,0 +1,26 @@
+.shots {
+  display: grid;
+  gap: var(--jost-space-8);
+}
+
+.upright {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 300px));
+  justify-content: center;
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--jost-color-border);
+  border-radius: var(--jost-radius-lg);
+  box-shadow: var(--jost-shadow-card);
+}
+
+figcaption {
+  margin-top: var(--jost-space-3);
+  color: var(--jost-color-text-soft);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  text-align: center;
+}

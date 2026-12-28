@@ -21,13 +21,9 @@ export abstract class HeaderAuth {
   // Menu entries an account may not use are not listed at all (ADR 0012)
   protected readonly canOpenPlayground = this.access.can('can_view', { type: 'app', id: 'playground' });
   protected readonly canOpenAdmin = this.access.can('can_view', { type: 'app', id: 'admin' });
-  /**
-   * Whether the account learns or edits any language set (ADR 0013).
-   * Undefined while an answer is on its way: neither menu is shown then, so
-   * none flashes up.
-   */
-  protected readonly learnDecision = this.anySet('can_view');
-  protected readonly canLearn = computed(() => this.learnDecision() === true);
+  private readonly anySetView = this.anySet('can_view');
+  /** Whether the account learns or edits any language set (ADR 0013). */
+  protected readonly canLearn = computed(() => this.anySetView() === true);
   private readonly anySetCapture = this.anySet('can_capture');
   /** Whether the account has Learn SRS in any of its sets: the admin grants it per set (ADR 0017). */
   private readonly anySetSrs = this.anySet('can_learn');
@@ -54,8 +50,8 @@ export abstract class HeaderAuth {
     ];
   });
 
-  /** Admin's number in the desktop menu: after Playground and Learn, when they are listed. */
-  protected readonly adminNumber = computed(() => String(3 + Number(this.canOpenPlayground()) + Number(this.learnLinks().length > 0)).padStart(2, '0'));
+  /** Admin's number in the desktop menu: after the public pages, Travel, and Playground and Learn when they are listed. */
+  protected readonly adminNumber = computed(() => String(5 + Number(this.canOpenPlayground()) + Number(this.learnLinks().length > 0)).padStart(2, '0'));
 
   /** Two digits, as the desktop menu numbers its entries. */
   protected number(index: number): string {

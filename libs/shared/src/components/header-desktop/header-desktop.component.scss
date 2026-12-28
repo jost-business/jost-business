@@ -160,7 +160,26 @@
   background: color-mix(in srgb, var(--header-gold) 10%, transparent);
 }
 
-@media (max-width: 800px) {
+// An admin's menu is about 1150 px wide in full: closer together below that,
+// without the numbers, it fits down to where the mobile menu takes over
+@media (max-width: 1199.98px) {
+  .nav-link {
+    padding-inline: 8px;
+    letter-spacing: 0.06em;
+  }
+
+  .nav-link > span {
+    display: none;
+  }
+
+  .nav-link::after {
+    right: 8px;
+    left: 8px;
+  }
+}
+
+// The same width as in header.component.ts, which then shows the mobile menu
+@media (max-width: 899.98px) {
   .app-toolbar {
     display: none;
   }

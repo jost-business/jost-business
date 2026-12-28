@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jost</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- --jost-palette-forest: the browser's bar runs on into the header -->
+    <meta name="theme-color" content="#13201b" />
+    <link rel="icon" href="favicon.ico" sizes="32x32" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  </head>
+  <body>
+    <script type="module" src="/components/header/main.js"></script>
+    <!-- Outside the app: the header is an Angular app of its own and fills this
+         element itself, which hydration would take for a mismatch -->
+    <jost-header></jost-header>
+    <app-root></app-root>
+  </body>
+</html>

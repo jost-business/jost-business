@@ -1,0 +1,13 @@
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-2);
+}
+
+li {
+  padding: var(--jost-space-1) var(--jost-space-3);
+  border: 1px solid var(--jost-color-border-strong);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
