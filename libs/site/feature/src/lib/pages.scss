@@ -74,6 +74,43 @@ a:not(.on-dark) {
   gap: var(--jost-space-8);
 }
 
+// A diagram and its explanation: below each other on a phone
+.beside {
+  display: grid;
+  gap: var(--jost-space-8);
+
+  @include breakpoints.lg {
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+
+    > jost-diagram {
+      width: 100%;
+
+      // The picture stays in sight while its explanation is read. On a low
+      // screen it would not fit, and its lower part stay out of reach
+      @media (min-height: 800px) {
+        position: sticky;
+        top: calc(var(--jost-header-height) + var(--jost-space-6));
+      }
+    }
+  }
+}
+
+.topics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--jost-space-4);
+  margin-top: var(--jost-space-6);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jost-space-6);
+  margin-bottom: var(--jost-space-4);
+  font-size: 1.05rem;
+}
+
 .decisions {
   display: grid;
   gap: var(--jost-space-8);

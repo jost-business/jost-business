@@ -1,7 +1,13 @@
 import { expect, test as base } from '@playwright/test';
-import { PRODUCTS } from '@jost/site/content';
+import { ARCHITECTURE_OVERVIEW, ARCHITECTURE_TOPICS, PRODUCTS } from '@jost/site/content';
 
-const PAGES = ['/', '/products', ...PRODUCTS.map(product => `/products/${product.id}`), '/about'];
+const PAGES = [
+  '/',
+  '/products',
+  ...PRODUCTS.map(product => `/products/${product.id}`),
+  ...ARCHITECTURE_TOPICS.map(topic => `/architecture/${topic.id}`),
+  '/about',
+];
 
 /** Stands in for the site header, which is an app of its own: its plain links, in the light DOM like the real one. */
 const HEADER = `
@@ -59,6 +65,15 @@ test.describe('the HTML as delivered, before any JavaScript', () => {
     }
   });
 
+  test('sends addresses that moved or have no page of their own to the architecture', async ({ request }) => {
+    // The platform was a product before its parts got pages; the other is what is left when a topic is cut off
+    for (const address of ['/products/platform', '/products/platform/', '/architecture', '/architecture/']) {
+      const response = await request.get(address, { maxRedirects: 0 });
+      expect(response.status(), address).toBe(301);
+      expect(response.headers()['location'], address).toBe('/products');
+    }
+  });
+
   // Most load only once scrolled to, so a wrong file name would go unnoticed
   test('has every screenshot of the products', async ({ request }) => {
     for (const { src } of PRODUCTS.flatMap(product => product.screenshots)) {
@@ -78,6 +93,14 @@ test.describe('the HTML as delivered, before any JavaScript', () => {
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
+
+  test('shows a part of the architecture with its diagram', async ({ page }) => {
+    await page.goto('/products');
+    await page.getByRole('main').getByRole('link', { name: 'Permissions as relations' }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Permissions as relations' })).toBeVisible();
+    await expect(page.getByRole('img', { name: /Mia is a learner/ })).toBeVisible();
+  });
 
   test('leads from the start page to a case study', async ({ page }) => {
     await page.goto('/');
@@ -104,6 +127,47 @@ test('takes over the delivered page without errors', async ({ page }) => {
   }
 
   expect(problems).toEqual([]);
+});
+
+// SVG text neither wraps nor pushes anything aside: too long, it runs over the
+// edge. Measured here and not in a unit test, because only the built site has its font
+test('keeps every word of the diagrams inside its box and off the others', async ({ page }) => {
+  const diagrams = [
+    { address: '/products', diagram: ARCHITECTURE_OVERVIEW },
+    ...ARCHITECTURE_TOPICS.map(({ id, diagram }) => ({ address: `/architecture/${id}`, diagram })),
+  ];
+  for (const { address, diagram } of diagrams) {
+    await page.goto(address);
+    const result = await page.getByRole('img', { name: diagram.alt }).evaluate(async element => {
+      await document.fonts.ready;
+      const svg = element as unknown as SVGSVGElement;
+      const problems: string[] = [];
+      const inside = (what: SVGGraphicsElement, frame: DOMRect, space: number) => {
+        const box = what.getBBox();
+        const fits =
+          box.x >= frame.x + space && box.x + box.width <= frame.x + frame.width - space && box.y >= frame.y && box.y + box.height <= frame.y + frame.height;
+        if (!fits) problems.push(`${what.textContent || what.tagName} runs over the edge`);
+      };
+      const rects = [...svg.querySelectorAll('rect')];
+      const texts = [...svg.querySelectorAll('g text')];
+      const labels = [...svg.querySelectorAll<SVGTextElement>('.label')];
+      for (const rect of rects) inside(rect, svg.viewBox.baseVal, 0);
+      for (const text of texts) inside(text as SVGTextElement, (text.closest('g')?.querySelector('rect') as SVGRectElement).getBBox(), 3);
+      for (const label of labels) {
+        inside(label, svg.viewBox.baseVal, 0);
+        const { x, y, width, height } = label.getBBox();
+        const hit = rects.map(rect => rect.getBBox()).some(box => x < box.x + box.width && box.x < x + width && y < box.y + box.height && box.y < y + height);
+        if (hit) problems.push(`${label.textContent} lies on a box`);
+      }
+      const font = [...document.fonts].some(({ family, status }) => family.includes('Roboto') && status === 'loaded');
+      return { problems, font, boxes: rects.length, texts: texts.length, labels: labels.length };
+    });
+
+    expect(result.font, 'measured in the font of the site').toBe(true);
+    expect([result.boxes, result.labels], address).toEqual([diagram.boxes.length, diagram.labels?.length ?? 0]);
+    expect(result.texts, address).toBeGreaterThanOrEqual(diagram.boxes.length);
+    expect(result.problems, address).toEqual([]);
+  }
 });
 
 test('opens its pages from the header without loading the site anew', async ({ page }) => {

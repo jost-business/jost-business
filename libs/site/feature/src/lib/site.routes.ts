@@ -1,10 +1,11 @@
 import type { Route } from '@angular/router';
-import { PRODUCTS, PROFILE, type PageMeta } from '@jost/site/content';
+import { ARCHITECTURE_TOPICS, PRODUCTS, PROFILE, type PageMeta } from '@jost/site/content';
 
 const page = (description: string, preview: string): { meta: PageMeta } => ({ meta: { description, image: `/previews/${preview}.png` } });
 
 /**
- * The public pages. Each product has a route of its own rather than a
+ * The public pages. Each product and each
+ * part of the architecture has a route of its own rather than a
  * parameter: the build knows every address to prerender, and an unknown one
  * is simply not found.
  */
@@ -19,7 +20,10 @@ export const SITE_ROUTES: Route[] = [
   {
     path: 'products',
     title: 'Products – Jost',
-    data: page('Apps I designed, built and run: what they are for, how they look and which architecture decisions they rest on.', 'products'),
+    data: page(
+      'The architecture I designed and the apps that run on it: how it works, which alternatives there were and what each decision costs.',
+      'products',
+    ),
     loadComponent: () => import('./products-page.component').then(m => m.ProductsPageComponent),
   },
   ...PRODUCTS.map(product => ({
@@ -27,6 +31,12 @@ export const SITE_ROUTES: Route[] = [
     title: `${product.name} – Jost`,
     data: { product, ...page(`${product.tagline}. A case study with screenshots and architecture decisions.`, product.id) },
     loadComponent: () => import('./product-page.component').then(m => m.ProductPageComponent),
+  })),
+  ...ARCHITECTURE_TOPICS.map(topic => ({
+    path: `architecture/${topic.id}`,
+    title: `${topic.name} – Jost`,
+    data: { topic, ...page(`${topic.tagline}. How it works, the alternatives and the price.`, topic.id) },
+    loadComponent: () => import('./topic-page.component').then(m => m.TopicPageComponent),
   })),
   {
     path: 'about',

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { PRODUCTS, PROFILE, type Profile } from '@jost/site/content';
+import { ARCHITECTURE_TOPICS, PRODUCTS, PROFILE, type Profile, topicsOf } from '@jost/site/content';
 import { page } from 'vitest/browser';
 import { AboutPageComponent } from './about-page.component';
 import { SITE_ROUTES } from './site.routes';
@@ -17,14 +17,46 @@ describe('the public pages', () => {
     await harness.navigateByUrl(address);
   }
 
-  it('leads from the start page to every product', async () => {
+  it('leads from the start page to the architecture and every product', async () => {
     await open('/');
 
     await expect.element(page.getByRole('heading', { level: 1, name: PROFILE.role })).toBeVisible();
     for (const product of PRODUCTS) {
       await expect.element(page.getByRole('link', { name: product.name, exact: true })).toHaveAttribute('href', `/products/${product.id}`);
     }
+    for (const topic of ARCHITECTURE_TOPICS) {
+      await expect.element(page.getByRole('link', { name: topic.name, exact: true })).toHaveAttribute('href', `/architecture/${topic.id}`);
+    }
+    const headings = page.getByRole('heading', { level: 2 }).elements();
+    expect(headings.map(heading => heading.textContent)).toEqual(['Architecture', 'Products', 'What I bring']);
   });
+
+  it('shows the architecture before the products that stand on it', async () => {
+    await open('/products');
+
+    for (const topic of ARCHITECTURE_TOPICS) {
+      await expect.element(page.getByRole('link', { name: topic.name, exact: true })).toHaveAttribute('href', `/architecture/${topic.id}`);
+    }
+    const headings = page.getByRole('heading', { level: 2 }).elements();
+    expect(headings.map(heading => heading.textContent)).toEqual(['The architecture', 'Built on it']);
+  });
+
+  for (const topic of ARCHITECTURE_TOPICS) {
+    it(`explains ${topic.name}: a picture, how it works, the alternatives and the price`, async () => {
+      await open(`/architecture/${topic.id}`);
+
+      await expect.element(page.getByRole('heading', { level: 1, name: topic.name })).toBeVisible();
+      await expect.element(page.getByRole('img', { name: topic.diagram.alt })).toBeInTheDocument();
+      for (const { title } of [...topic.points, ...topic.rejected]) await expect.element(page.getByRole('heading', { name: title })).toBeVisible();
+      await expect.element(page.getByText(topic.price)).toBeVisible();
+      // No topic without a product: it would describe something that is not in use
+      const products = PRODUCTS.filter(product => product.topics.includes(topic.id));
+      expect(products.length).toBeGreaterThan(0);
+      for (const product of products) {
+        await expect.element(page.getByRole('link', { name: product.name, exact: true })).toHaveAttribute('href', `/products/${product.id}`);
+      }
+    });
+  }
 
   for (const product of PRODUCTS) {
     it(`explains ${product.name}: pictures, decisions, and what can be opened without an account`, async () => {
@@ -33,6 +65,7 @@ describe('the public pages', () => {
       await expect.element(page.getByRole('heading', { level: 1, name: product.name })).toBeVisible();
       for (const shot of product.screenshots) await expect.element(page.getByRole('img', { name: shot.alt })).toBeInTheDocument();
       for (const decision of product.decisions) await expect.element(page.getByRole('heading', { name: decision.title })).toBeVisible();
+      for (const topic of topicsOf(product)) await expect.element(page.getByRole('link', { name: topic.name, exact: true })).toBeVisible();
       for (const link of product.liveLinks) await expect.element(page.getByRole('link', { name: link.label })).toHaveAttribute('href', link.href);
     });
   }

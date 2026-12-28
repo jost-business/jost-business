@@ -1,17 +1,25 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PRODUCTS, PROFILE } from '@jost/site/content';
-import { PageHeadComponent, ProductCardComponent, SectionComponent } from '@jost/site/ui';
+import { ARCHITECTURE_TOPICS, PRODUCTS, PROFILE } from '@jost/site/content';
+import { PageHeadComponent, ProductCardComponent, SectionComponent, TopicCardComponent } from '@jost/site/ui';
 
-/** The first page: who this is, and the products as proof. */
+/** The first page: who this is, how they build, and the products as proof. */
 @Component({
   selector: 'jost-home-page',
-  imports: [PageHeadComponent, ProductCardComponent, RouterLink, SectionComponent],
+  imports: [PageHeadComponent, ProductCardComponent, RouterLink, SectionComponent, TopicCardComponent],
   template: `
     <jost-page-head [kicker]="profile.name" [heading]="profile.role" [intro]="profile.claim">
       <a class="on-dark strong" routerLink="/products">See the products</a>
       <a class="on-dark" routerLink="/about">About me</a>
     </jost-page-head>
+
+    <jost-section heading="Architecture">
+      <div class="cards">
+        @for (topic of topics; track topic.id) {
+          <jost-topic-card [topic]="topic" />
+        }
+      </div>
+    </jost-section>
 
     <jost-section heading="Products">
       <div class="cards">
@@ -36,5 +44,6 @@ import { PageHeadComponent, ProductCardComponent, SectionComponent } from '@jost
 })
 export class HomePageComponent {
   protected readonly profile = PROFILE;
+  protected readonly topics = ARCHITECTURE_TOPICS;
   protected readonly products = PRODUCTS;
 }

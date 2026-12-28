@@ -1,3 +1,7 @@
 {
-  "directoryListing": false
+  "directoryListing": false,
+  "redirects": [
+    { "source": "/products/platform", "destination": "/products", "type": 301 },
+    { "source": "/architecture", "destination": "/products", "type": 301 }
+  ]
 }

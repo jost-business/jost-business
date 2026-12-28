@@ -1,12 +1,12 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PRODUCTS, type Product } from '@jost/site/content';
-import { PageHeadComponent, ScreenshotsComponent, SectionComponent, TagListComponent } from '@jost/site/ui';
+import { PRODUCTS, type Product, topicsOf } from '@jost/site/content';
+import { PageHeadComponent, ScreenshotsComponent, SectionComponent, TagListComponent, TopicCardComponent } from '@jost/site/ui';
 
 /** The case study of one product, which its route hands in. */
 @Component({
   selector: 'jost-product-page',
-  imports: [PageHeadComponent, RouterLink, ScreenshotsComponent, SectionComponent, TagListComponent],
+  imports: [PageHeadComponent, RouterLink, ScreenshotsComponent, SectionComponent, TagListComponent, TopicCardComponent],
   template: `
     @let item = product();
     <jost-page-head kicker="Case study" [heading]="item.name" [intro]="item.intro">
@@ -32,6 +32,14 @@ import { PageHeadComponent, ScreenshotsComponent, SectionComponent, TagListCompo
       </ol>
     </jost-section>
 
+    <jost-section heading="The architecture behind it">
+      <div class="cards">
+        @for (topic of topics(); track topic.id) {
+          <jost-topic-card [topic]="topic" />
+        }
+      </div>
+    </jost-section>
+
     <jost-section heading="Built with">
       <jost-tag-list [tags]="item.tech" label="Technologies" />
     </jost-section>
@@ -48,5 +56,6 @@ import { PageHeadComponent, ScreenshotsComponent, SectionComponent, TagListCompo
 export class ProductPageComponent {
   readonly product = input.required<Product>();
 
+  protected readonly topics = computed(() => topicsOf(this.product()));
   protected readonly next = computed(() => PRODUCTS[(PRODUCTS.indexOf(this.product()) + 1) % PRODUCTS.length]);
 }

@@ -1,0 +1,54 @@
+@use 'touch-controls' as touch;
+
+:host {
+  display: block;
+}
+
+article {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--jost-space-6);
+  border: 1px solid var(--jost-color-border);
+  border-top: 3px solid var(--jost-color-accent-line);
+  border-radius: var(--jost-radius-md);
+  background: var(--jost-color-surface);
+  transition: box-shadow 200ms ease;
+
+  &:hover {
+    box-shadow: var(--jost-shadow-card);
+  }
+
+  &:has(a:focus-visible) {
+    @include touch.focus-ring;
+  }
+}
+
+h3 {
+  margin-bottom: var(--jost-space-2);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+a {
+  color: var(--jost-color-text);
+  text-decoration: none;
+
+  // The card shows the ring
+  &:focus-visible {
+    outline: none;
+  }
+
+  // The link covers the card: all of it can be clicked, but it is read out once
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+}
+
+p {
+  color: var(--jost-color-text-soft);
+  line-height: 1.55;
+}

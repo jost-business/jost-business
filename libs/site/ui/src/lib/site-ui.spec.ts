@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { PRODUCTS } from '@jost/site/content';
+import { PRODUCTS, topicsOf } from '@jost/site/content';
 import { page } from 'vitest/browser';
 import { ProductCardComponent } from './product-card/product-card.component';
 import { ScreenshotsComponent } from './screenshots/screenshots.component';
@@ -10,17 +10,25 @@ describe('site ui', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
-  it('makes the whole product card lead to its page, with one link to read out', async () => {
+  it('makes the whole product card lead to its page, but its topics to theirs', async () => {
     const fixture = TestBed.createComponent(ProductCardComponent);
     fixture.componentRef.setInput('product', PRODUCTS[0]);
     document.body.appendChild(fixture.nativeElement);
     await fixture.whenStable();
 
-    expect(page.getByRole('link').elements()).toHaveLength(1);
-    const link = page.getByRole('link', { name: PRODUCTS[0].name }).element();
+    const link = page.getByRole('link', { name: PRODUCTS[0].name, exact: true }).element();
     const card = page.getByRole('article').element().getBoundingClientRect();
     // A click in the picture, far from the link's text
     expect(document.elementFromPoint(card.x + 20, card.y + 20)).toBe(link);
+
+    // The card's link lies over everything but these
+    for (const topic of topicsOf(PRODUCTS[0])) {
+      const own = page.getByRole('link', { name: topic.short, exact: true }).element();
+      expect(own.getAttribute('href')).toBe(`/architecture/${topic.id}`);
+      own.scrollIntoView();
+      const { x, y, width, height } = own.getBoundingClientRect();
+      expect(document.elementFromPoint(x + width / 2, y + height / 2)).toBe(own);
+    }
   });
 
   it('puts phone screenshots side by side and wide ones below each other', async () => {

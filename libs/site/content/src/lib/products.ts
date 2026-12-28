@@ -1,3 +1,5 @@
+import type { TopicId } from './architecture';
+
 /** A picture of a product, in apps/site/public. */
 export interface Screenshot {
   src: string;
@@ -35,6 +37,8 @@ export interface Product {
   screenshots: readonly Screenshot[];
   decisions: readonly Decision[];
   tech: readonly string[];
+  /** The parts of the architecture it uses; its card and its page link to them. */
+  topics: readonly TopicId[];
   /** What building it taught. */
   learned: string;
   liveLinks: readonly LiveLink[];
@@ -67,11 +71,11 @@ export const PRODUCTS: readonly Product[] = [
         title: 'Offline on purpose, not by accident',
         problem: 'A cache that keeps what was looked at last leaves gaps on a plane, and nobody notices before take-off.',
         choice:
-          'The learner saves a whole language and sees that it is there: cards in IndexedDB, voices in Cache Storage. An HTTP interceptor answers from that copy when the network does not, so no store knows about offline. The price is a second copy that has to be cleared at logout.',
+          'The learner saves a whole language and sees that it is there: cards in IndexedDB, voices in Cache Storage. An HTTP interceptor answers from that copy when the network does not, so the stores that load the cards need no code for being offline. The price is a second copy that has to be cleared at logout.',
       },
       {
         title: 'Every interaction is an event',
-        problem: 'Rating a card matters to the queue, to the statistics and later to ratings made offline. One method would have to know them all.',
+        problem: 'Rating a card matters to the queue, to the list of cards and later to ratings made offline. One method would have to know them all.',
         choice:
           'Components dispatch what happened, reducers change state, handlers talk to the API (NgRx SignalStore Events). It is more code per feature, and in return a new consequence does not touch the existing ones.',
       },
@@ -83,6 +87,7 @@ export const PRODUCTS: readonly Product[] = [
       },
     ],
     tech: ['Angular 22', 'NgRx SignalStore', 'PWA', 'IndexedDB', 'Fastify', 'PostgreSQL', 'ffmpeg', 'FSRS'],
+    topics: ['permissions', 'live-access', 'micro-frontends', 'offline', 'events', 'decisions'],
     learned: 'Offline is a product decision before it is a technical one: what matters is that people know what they have with them.',
     liveLinks: [],
   },
@@ -118,48 +123,11 @@ export const PRODUCTS: readonly Product[] = [
       },
     ],
     tech: ['Angular 22', 'NgRx SignalStore', 'Leaflet', 'Fastify', 'sharp', 'PostgreSQL', 'Playwright'],
+    topics: ['permissions', 'live-access', 'micro-frontends'],
     learned: 'Most of the quality of a gallery is decided at the upload, long before anyone opens it.',
     liveLinks: [
       { label: 'Visa-free countries', href: '/travel/visa-free' },
       { label: 'Countries with an e-visa', href: '/travel/e-visa' },
     ],
-  },
-  {
-    id: 'platform',
-    name: 'The platform',
-    tagline: 'Independent apps, one login and one set of rules, on a single server',
-    status: 'Live',
-    intro:
-      'Everything on this domain comes from one monorepo: several Angular apps, an API and a database, each in its own container behind one reverse proxy. It is where I try out architecture before I recommend it at work, and lasting decisions are written down with their alternatives.',
-    screenshots: [
-      desktop(
-        'platform.webp',
-        'Diagram: the browser reaches nginx, which passes requests on to the public site, the apps, the shared header and the API with its database',
-        'One entrance, independent parts',
-      ),
-    ],
-    decisions: [
-      {
-        title: 'Micro-frontends by address',
-        problem: 'The apps should be built and deployed one by one, but feel like one site.',
-        choice:
-          'Each app owns a path and a container, and the reverse proxy joins them. At runtime they share only the header, a web component. The price is a page load when changing the app.',
-      },
-      {
-        title: 'Permissions as relations',
-        problem: '"Admin or not" stops working as soon as one person may learn this language and not that one.',
-        choice:
-          'Access follows from relations between people and things, as in Google Zanzibar, asked through the OpenID AuthZEN interface. Every route has to declare what it needs, otherwise the API does not start.',
-      },
-      {
-        title: 'Rendering follows the audience',
-        problem: 'Public pages must be readable for search engines and link previews; the apps behind the login never are.',
-        choice:
-          'These pages are turned into HTML when they are built, the apps render in the browser. No server renders pages, so there is nothing extra to run. The price is a deployment for every changed sentence.',
-      },
-    ],
-    tech: ['Nx', 'Angular 22', 'TypeScript', 'Fastify', 'PostgreSQL', 'Docker Compose', 'nginx', 'GitHub Actions'],
-    learned: 'Writing down the rejected alternatives is what makes a decision useful a year later.',
-    liveLinks: [],
   },
 ];

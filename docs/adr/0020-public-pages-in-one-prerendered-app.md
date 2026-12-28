@@ -88,6 +88,11 @@ content without a rendering process on the server.
 ## Consequences
 
 - Good: a new product is an entry in the list, its text and its screenshots.
+- Since later the same day the platform is no case study of its own: its
+  parts have pages at `/architecture/:id`, a second typed list, and
+  `/products` shows them above the products. `/products/platform` redirects
+  (`apps/site/public/serve.json`). Diagrams are data drawn as SVG in the
+  page, so they are in the HTML and need no picture files.
 - Good: the number of containers stays the same once `about-me` is gone.
 - Bad: browser-only code must wait for the browser (`afterNextRender`), and
   a mistake there breaks the build or the hydration.

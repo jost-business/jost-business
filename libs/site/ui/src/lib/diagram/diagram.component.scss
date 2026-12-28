@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  // Wider, the text in it would be larger than the page's headings
+  max-width: 460px;
+  margin-inline: auto;
+}
+
+svg {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  padding: var(--jost-space-4);
+  border-radius: var(--jost-radius-lg);
+  background: linear-gradient(160deg, var(--jost-color-surface-dark-raised), var(--jost-color-surface-dark) 60%);
+}
+
+rect {
+  fill: var(--jost-color-surface-dark);
+  stroke: var(--jost-color-border-on-dark);
+  stroke-width: 1.2;
+}
+
+polyline {
+  fill: none;
+  stroke: var(--jost-color-accent-on-dark);
+  stroke-width: 1.4;
+
+  &.dashed {
+    stroke-dasharray: 4 4;
+  }
+}
+
+.head {
+  fill: var(--jost-color-accent-on-dark);
+}
+
+// The units are the drawing's own: it is 320 wide
+text {
+  fill: var(--jost-color-text-on-dark-soft);
+  font-size: 13px;
+  text-anchor: middle;
+
+  &.start {
+    text-anchor: start;
+  }
+
+  &.end {
+    text-anchor: end;
+  }
+}
+
+.title {
+  fill: var(--jost-color-text-on-dark);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.label {
+  fill: var(--jost-color-accent-on-dark);
+}
+
+.strong rect {
+  stroke: var(--jost-color-accent-on-dark);
+  stroke-width: 2;
+}
+
+.faded rect {
+  stroke-dasharray: 4 4;
+}
+
+.faded .title {
+  fill: var(--jost-color-text-on-dark-soft);
+  font-weight: 500;
+}
+
+figcaption {
+  margin-top: var(--jost-space-3);
+  color: var(--jost-color-text-soft);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  text-align: center;
+}
