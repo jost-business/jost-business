@@ -9,9 +9,10 @@ export type AccessListener = (event: AccessEvent) => void;
  * changed, so the browser drops the decisions it cached and asks again
  * (ADR 0012); the API itself decides afresh on every request anyway.
  * `wishes-changed`: a word wish of a set it learns or speaks was made,
- * withdrawn or recorded (ADR 0014), so its lists load again.
+ * withdrawn or recorded (ADR 0014), so its lists load again. `meals-changed`:
+ * one of its meals was added, estimated, confirmed or deleted (ADR 0021).
  */
-export type AccessEvent = 'access-changed' | 'wishes-changed';
+export type AccessEvent = 'access-changed' | 'wishes-changed' | 'meals-changed';
 
 export interface AccessEvents {
   /** Listens for one account's events; call the returned function to stop. */

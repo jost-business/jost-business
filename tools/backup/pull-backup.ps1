@@ -9,7 +9,8 @@
 
   On the server it writes, readable by root only:
     db.dump       pg_dump of the database (custom format, for pg_restore)
-    files.tar.gz  the photos and the learning app's audio (/data/photos, /data/learn)
+    files.tar.gz  the photos, the learning app's audio and the photos of meals
+                  (/data/photos, /data/learn, /data/meals)
   copies both into a dated folder here, deletes them on the server, checks
   that they are what they claim to be, and keeps the newest $Keep backups.
 
@@ -49,14 +50,14 @@ $remote = @(
   'mkdir /tmp/jost-backup',
   "cd $RepoOnServer",
   "docker compose exec -T postgres sh -c 'pg_dump -U `$POSTGRES_USER -Fc `$POSTGRES_DB' > /tmp/jost-backup/db.dump",
-  'docker compose exec -T api tar czf - -C /data photos learn > /tmp/jost-backup/files.tar.gz'
+  'docker compose exec -T api tar czf - -C /data . > /tmp/jost-backup/files.tar.gz'
 ) -join ' && '
 
 Write-Host "Backing up on $Server ..."
-ssh $Server $remote
-if ($LASTEXITCODE -ne 0) { throw "The backup on the server failed (exit code $LASTEXITCODE)." }
-
 try {
+  ssh $Server $remote
+  if ($LASTEXITCODE -ne 0) { throw "The backup on the server failed (exit code $LASTEXITCODE)." }
+
   Write-Host "Copying to $folder ..."
   scp "${Server}:/tmp/jost-backup/db.dump" "${Server}:/tmp/jost-backup/files.tar.gz" $folder
   if ($LASTEXITCODE -ne 0) { throw "Copying failed (exit code $LASTEXITCODE)." }

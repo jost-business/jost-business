@@ -1,0 +1,46 @@
+@use 'sheet';
+@use 'touch-controls' as touch;
+
+dl {
+  margin: 0;
+}
+
+dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--jost-space-4);
+  padding-block: var(--jost-space-2);
+  border-bottom: 1px solid var(--jost-color-border);
+}
+
+dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--jost-color-link);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include touch.focus-ring;
+  }
+}
+
+h3 {
+  @include sheet.label-text;
+
+  margin: var(--jost-space-4) 0 var(--jost-space-1);
+}
+
+p {
+  margin: var(--jost-space-3) 0 0;
+  color: var(--jost-color-text-soft);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}

@@ -1,0 +1,46 @@
+<div class="what">
+  <span class="name">{{ name() }}</span>
+  @if (food()) {
+    <span class="soft">{{ kcal() }} · {{ sugar() }} sugar</span>
+  } @else {
+    <span class="open">Not clear which food this is</span>
+  }
+</div>
+
+@if (readOnly()) {
+  <span class="grams">{{ grams() }} g</span>
+} @else {
+  <div class="controls">
+    <div class="weight" role="group" [attr.aria-label]="'Weight of ' + name()">
+      <button type="button" aria-label="10 g less" [disabled]="grams() <= 10" (click)="step(-1)">−</button>
+      <label>
+        <span class="visually-hidden">Grams</span>
+        <!-- Empty for 0, so a cleared field stays empty while the user types -->
+        <input
+          #field
+          type="number"
+          inputmode="numeric"
+          min="1"
+          step="1"
+          [max]="maxGrams"
+          [value]="grams() || ''"
+          [attr.aria-invalid]="!valid()"
+          (input)="typed(field)"
+        />
+        <span aria-hidden="true">g</span>
+      </label>
+      <button type="button" aria-label="10 g more" [disabled]="grams() >= maxGrams" (click)="step(1)">+</button>
+    </div>
+    <button
+      type="button"
+      [class.quiet]="food()"
+      [class.primary]="!food()"
+      [attr.aria-label]="(food() ? 'Change ' : 'Choose food for ') + name()"
+      (click)="choosing.emit()"
+    >
+      {{ food() ? 'Change' : 'Choose' }}
+    </button>
+    <!-- Only a cross, so a food takes one line of controls on a phone: correcting has to be quick -->
+    <button type="button" class="remove quiet-danger" title="Remove" [attr.aria-label]="'Remove ' + name()" (click)="removed.emit()">✕</button>
+  </div>
+}

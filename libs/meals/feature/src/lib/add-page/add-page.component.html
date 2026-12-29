@@ -1,0 +1,50 @@
+<header>
+  <a routerLink="/" [queryParams]="back()">Back to the day</a>
+  <h1>Add a meal</h1>
+</header>
+
+<form (submit)="submit($event)">
+  <section aria-labelledby="photo-title">
+    <h2 id="photo-title">Photo</h2>
+    @if (preview(); as url) {
+      <img [src]="url" alt="The photo chosen" />
+    }
+    <!-- Two fields: with capture a phone opens the camera at once, without it Android
+         shows only the gallery -->
+    <div class="ways">
+      <label class="way" [class.main]="!store.photo()">
+        <input #camera class="visually-hidden" type="file" accept="image/*" capture="environment" [disabled]="store.sending()" (change)="choose(camera)" />
+        {{ store.photo() ? 'Take another photo' : 'Take a photo' }}
+      </label>
+      <label class="way">
+        <input #gallery class="visually-hidden" type="file" accept="image/*,.heic,.heif" [disabled]="store.sending()" (change)="choose(gallery)" />
+        {{ store.photo() ? 'Choose another photo' : 'Choose a photo' }}
+      </label>
+    </div>
+    <p class="soft">The whole plate from above at an angle, with a fork beside it for the size.</p>
+  </section>
+
+  <section aria-labelledby="note-title">
+    <h2 id="note-title">Details</h2>
+    <label class="field">
+      <span>What the photo does not show (optional)</span>
+      <textarea
+        #note
+        rows="2"
+        [maxLength]="maxHint"
+        placeholder="Cooked in butter, 200 g rice, ate half of it"
+        [value]="hint()"
+        (input)="hint.set(note.value)"
+      ></textarea>
+    </label>
+    <label class="field">
+      <span>Eaten at</span>
+      <input #time type="datetime-local" required [value]="eatenAt()" (input)="eatenAt.set(time.value)" />
+    </label>
+  </section>
+
+  @if (store.error(); as error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+  <button type="submit" class="primary" [disabled]="store.sending()">{{ store.sending() ? 'Sending…' : 'Suggest foods' }}</button>
+</form>

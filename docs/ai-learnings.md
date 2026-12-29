@@ -404,3 +404,8 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   _worin_ ein Modell schwach ist. Danach richtet sich der Schnitt: Das Modell
   schlägt vor, Fakten kommen aus einer Datenquelle, ein Mensch bestätigt.
   Zehn Beispiele zeigen eine Richtung, keine Rangliste. (2026-12-29)
+- **Vom Menschen bestätigte Vorschläge sind kein neutraler Massstab.** Wer
+  einen KI-Vorschlag korrigiert, bleibt nahe bei ihm; das Modell, dessen
+  Vorschlag angezeigt wird, schneidet im Vergleich darum zu gut ab. Zwei
+  Modelle nur an Fällen vergleichen, deren Antwort unabhängig feststeht, und
+  solche Fälle in der Anwendung von Anfang an kennzeichnen. (2026-12-29)

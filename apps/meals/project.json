@@ -1,0 +1,81 @@
+{
+  "name": "meals",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "apps/meals/src",
+  "tags": ["type:app", "scope:meals"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/meals",
+        "index": "apps/meals/src/index.html",
+        "browser": "apps/meals/src/main.ts",
+        "tsConfig": "apps/meals/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "assets": [{ "glob": "**/*", "input": "apps/meals/public" }],
+        "stylePreprocessorOptions": {
+          "includePaths": ["libs/shared/src/styles"]
+        },
+        "styles": ["libs/shared/src/styles/index.scss", "apps/meals/src/styles.scss"]
+      },
+      "configurations": {
+        "production": {
+          "baseHref": "/meals/",
+          "serviceWorker": "apps/meals/ngsw-config.json",
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "420kb",
+              "maximumError": "500kb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "options": {
+        "host": "127.0.0.1",
+        "proxyConfig": "proxy.conf.json",
+        "port": 4315
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "meals:build:production"
+        },
+        "development": {
+          "buildTarget": "meals:build:development"
+        }
+      }
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "browsers": ["ChromiumHeadless"]
+      }
+    },
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p apps/meals/tsconfig.app.json --noEmit", "tsc -p apps/meals/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

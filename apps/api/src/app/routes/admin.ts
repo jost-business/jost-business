@@ -52,6 +52,7 @@ export default async function (fastify: FastifyInstance) {
         ARRAY(SELECT m.language FROM learn_set_members m WHERE m.user_id = u.id) AS sets,
         ARRAY(SELECT m.language FROM learn_set_members m WHERE m.user_id = u.id AND m.srs) AS srs,
         ARRAY(SELECT s.language FROM learn_set_speakers s WHERE s.user_id = u.id) AS speaks,
+        EXISTS (SELECT 1 FROM meal_users mu WHERE mu.user_id = u.id) AS meals,
         u.created_at AS "createdAt", u.last_login_at AS "lastLoginAt", u.disabled_at AS "disabledAt"
       FROM users u
       WHERE ${where}

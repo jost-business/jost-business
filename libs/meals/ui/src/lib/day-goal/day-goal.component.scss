@@ -1,0 +1,41 @@
+@use 'sheet';
+
+p {
+  margin: 0;
+}
+
+.eaten {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--jost-space-1) var(--jost-space-2);
+
+  strong {
+    font-size: 2.25rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  span {
+    color: var(--jost-color-text-soft);
+  }
+}
+
+.bar {
+  @include sheet.gold-bar(0.6rem);
+
+  margin-block: var(--jost-space-3) var(--jost-space-2);
+  background: var(--jost-color-surface-muted);
+
+  &.over > span {
+    background: var(--jost-color-danger);
+  }
+}
+
+.left {
+  font-weight: 600;
+
+  &.over {
+    color: var(--jost-color-danger);
+  }
+}

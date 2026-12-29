@@ -13,6 +13,8 @@ export interface AdminAccountDto {
   srs: LearnLanguage[];
   /** The sets it speaks: it records their word wishes (ADR 0014). */
   speaks: LearnLanguage[];
+  /** Whether it has the Meals app (docs/meals/spec.md). */
+  meals: boolean;
   createdAt: string;
   /** Null until its first login since the field exists. */
   lastLoginAt: string | null;
@@ -30,6 +32,7 @@ export interface AdminAccountCreate {
   /** Some of `sets`. */
   srs: LearnLanguage[];
   speaks: LearnLanguage[];
+  meals: boolean;
 }
 
 /** PUT /admin/accounts/:id: everything about an account but its password. */
@@ -40,6 +43,7 @@ export interface AdminAccountChanges {
   /** Some of `sets`. */
   srs: LearnLanguage[];
   speaks: LearnLanguage[];
+  meals: boolean;
 }
 
 /** PUT /admin/accounts/:id/password. Ends the account's sessions. */

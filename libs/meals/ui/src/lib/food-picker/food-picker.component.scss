@@ -1,0 +1,50 @@
+@use 'sheet';
+@use 'touch-controls' as touch;
+
+// As wide as it may be from the start: it would jump with every answer
+dialog {
+  width: 100%;
+}
+
+h3,
+label {
+  @include sheet.label-text;
+
+  display: block;
+  margin: var(--jost-space-3) 0 var(--jost-space-1);
+}
+
+input {
+  @include touch.text-input;
+
+  width: 100%;
+}
+
+ul {
+  display: grid;
+  gap: var(--jost-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    justify-content: space-between;
+    gap: var(--jost-space-3);
+    width: 100%;
+    padding-block: var(--jost-space-2);
+    font-weight: 400;
+    text-align: left;
+  }
+
+  span {
+    flex: none;
+    color: var(--jost-color-text-soft);
+  }
+}
+
+.found {
+  min-height: 1.45em;
+  margin-block: var(--jost-space-2);
+  color: var(--jost-color-text-soft);
+  font-size: 0.875rem;
+}

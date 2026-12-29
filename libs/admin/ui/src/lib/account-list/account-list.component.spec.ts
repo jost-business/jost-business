@@ -12,6 +12,7 @@ const FATIMA: AdminAccountDto = {
   sets: ['german'],
   srs: [],
   speaks: [],
+  meals: false,
   createdAt: '2026-12-01T10:00:00.000Z',
   lastLoginAt: null,
   disabledAt: null,

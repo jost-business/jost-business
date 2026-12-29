@@ -1,0 +1,135 @@
+<header>
+  <a routerLink="/" [queryParams]="dayParams()">Back to the day</a>
+  <h1>{{ confirmed() ? 'Meal' : 'Check the meal' }}</h1>
+  @if (store.loaded(); as meal) {
+    <p class="soft">{{ meal.eatenAt | date: 'EEEE, d MMMM, HH:mm' }}</p>
+  }
+</header>
+
+@if (store.error(); as error) {
+  <div class="error" role="alert">
+    <p>{{ store.gone() ? 'This meal is not here any more.' : 'The meal could not be loaded: ' + error }}</p>
+    @if (!store.gone()) {
+      <button type="button" (click)="dispatch.retried()">Try again</button>
+    }
+  </div>
+}
+
+<!-- Always there, so screen readers announce when the suggestion comes -->
+<p class="waiting" role="status">
+  @if (waiting()) {
+    Looking at the photo… The foods appear here by themselves; you can leave the page meanwhile.
+  } @else if (!store.loaded() && !store.error()) {
+    Loading…
+  }
+</p>
+
+@if (store.loaded(); as meal) {
+  <img [src]="photoUrl()" alt="Photo of the meal" />
+  @if (meal.hint; as hint) {
+    <p class="soft">Your note: {{ hint }}</p>
+  }
+  @if (failed()) {
+    <div class="error" role="alert">
+      <p>No model could suggest anything for this photo. {{ meal.canEdit ? 'Ask again, or add the foods from the table.' : '' }}</p>
+      @if (meal.canEdit) {
+        <button type="button" [disabled]="store.busy()" (click)="dispatch.estimatesRequested()">Ask again</button>
+      }
+    </div>
+  }
+  @if (!waiting()) {
+    <section aria-labelledby="foods-title">
+      <h2 id="foods-title">On the plate</h2>
+      @if (store.unmatchedCount(); as open) {
+        <p class="choose">Choose {{ open === 1 ? '1 food' : open + ' foods' }} from the table: the photo did not settle {{ open === 1 ? 'it' : 'them' }}.</p>
+      }
+      <ul>
+        @for (row of store.rows(); track row.key) {
+          <li>
+            <jost-food-row
+              [food]="row.food"
+              [grams]="row.grams"
+              [suggestedName]="row.suggestedName"
+              [readOnly]="!meal.canEdit"
+              (gramsChanged)="dispatch.gramsChanged({ key: row.key, grams: $event })"
+              (choosing)="pickFor(row)"
+              (removed)="dispatch.rowRemoved({ key: row.key })"
+            />
+          </li>
+        } @empty {
+          <li class="soft">Nothing yet.</li>
+        }
+      </ul>
+      @if (meal.canEdit) {
+        <div class="add" role="group" aria-label="Add what is missing">
+          <button type="button" [disabled]="isFull()" (click)="pickNew()">Add a food</button>
+          @for (food of hidden; track food) {
+            <button type="button" class="quiet" [disabled]="isFull()" [attr.aria-label]="'Add ' + food" (click)="pickNew(food)">+ {{ food }}</button>
+          }
+        </div>
+      }
+    </section>
+
+    <section aria-labelledby="sum-title">
+      <h2 id="sum-title">Together</h2>
+      <p class="sum">
+        <strong>{{ store.totals().kcal.amount ?? 0 | amount: 'kcal' }}</strong>
+        <span class="soft">{{ store.totals().sugar.amount | amount: 'g' }} sugar</span>
+      </p>
+      @if (meal.canEdit) {
+        <label class="weighed">
+          <input #weighed type="checkbox" [checked]="store.weighed()" (change)="dispatch.weighedChanged({ weighed: weighed.checked })" />
+          <span>I weighed the foods<br /><small class="soft">Only weighed meals show which model estimates better.</small></span>
+        </label>
+        @if (store.changeError(); as error) {
+          <p class="error" role="alert">{{ error }}</p>
+        }
+        <div class="actions">
+          <button type="button" class="primary" [disabled]="!store.canConfirm()" (click)="dispatch.confirmed()">
+            {{ store.busy() ? 'Saving…' : confirmed() ? 'Save' : 'Confirm' }}
+          </button>
+          <button type="button" class="quiet-danger" [disabled]="store.busy()" (click)="deleting.showModal()">Delete meal</button>
+        </div>
+      }
+    </section>
+
+    @if (store.foodCount() > 0) {
+      <section aria-labelledby="values-title">
+        <h2 id="values-title">What is in it</h2>
+        <jost-nutrient-list [totals]="store.totals()" />
+      </section>
+    }
+  } @else if (meal.canEdit) {
+    <div class="actions">
+      <button type="button" class="quiet-danger" [disabled]="store.busy()" (click)="deleting.showModal()">Delete meal</button>
+    </div>
+  }
+  @if (store.estimates().length > 0 && !waiting()) {
+    <section aria-labelledby="models-title">
+      <h2 id="models-title">What the models said</h2>
+      <jost-estimate-comparison [kcal]="store.totals().kcal.amount" [sugar]="store.totals().sugar.amount" [estimates]="store.estimates()" />
+    </section>
+  }
+}
+
+<dialog #deleting aria-labelledby="delete-title">
+  <h2 id="delete-title">Delete this meal?</h2>
+  <p>Its photo and foods are gone for good, and the day counts without it.</p>
+  <div class="dialog-actions">
+    <button type="button" class="danger" (click)="deleting.close(); dispatch.deleted()">Delete</button>
+    <button type="button" (click)="deleting.close()">Cancel</button>
+  </div>
+</dialog>
+
+@if (picking(); as pick) {
+  <jost-food-picker
+    [heading]="pick.heading"
+    [alternatives]="pick.row?.alternatives ?? []"
+    [text]="search.text()"
+    [foods]="search.foods()"
+    [error]="search.error()"
+    (typed)="typed($event)"
+    (chosen)="chosen($event)"
+    (closed)="picking.set(null)"
+  />
+}

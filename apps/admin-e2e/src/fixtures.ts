@@ -25,6 +25,7 @@ export class FakeAdminApi {
       sets: ['darija'],
       srs: [],
       speaks: [],
+      meals: false,
       createdAt: '2026-01-01T10:00:00.000Z',
       lastLoginAt: '2026-12-18T07:00:00.000Z',
       disabledAt: null,

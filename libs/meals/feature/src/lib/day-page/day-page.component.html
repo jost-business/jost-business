@@ -1,0 +1,54 @@
+<header>
+  <h1>{{ isToday() ? 'Today' : (day() | date: 'EEEE, d MMMM') }}</h1>
+  <nav aria-label="Days">
+    <a routerLink="/" [queryParams]="before()">Day before</a>
+    @if (!isToday()) {
+      <a routerLink="/" [queryParams]="after()">Day after</a>
+      <a routerLink="/">Today</a>
+    }
+    <a class="settings" routerLink="/settings">Goal</a>
+  </nav>
+</header>
+
+<a class="add" routerLink="/add" [queryParams]="addParams()">Add a meal</a>
+
+@if (store.changeError(); as error) {
+  <p class="error" role="alert">Your last change to a meal was not saved: {{ error }}</p>
+}
+@if (store.error(); as error) {
+  <div class="error" role="alert">
+    <p>The day could not be loaded: {{ error }}</p>
+    <button type="button" (click)="dispatch.retried()">Try again</button>
+  </div>
+}
+@if (store.day(); as shown) {
+  <section aria-labelledby="eaten-title">
+    <h2 id="eaten-title">Eaten</h2>
+    <jost-day-goal [eatenKcal]="store.eatenKcal()" [goalKcal]="shown.goalKcal" />
+    @if (store.openCount(); as open) {
+      <p class="open">{{ open === 1 ? '1 meal is' : open + ' meals are' }} not checked yet and {{ open === 1 ? 'does' : 'do' }} not count.</p>
+    }
+  </section>
+
+  <section aria-labelledby="meals-title">
+    <h2 id="meals-title">Meals</h2>
+    @if (shown.meals.length > 0) {
+      <ul>
+        @for (meal of shown.meals; track meal.id) {
+          <li><jost-meal-card [meal]="meal" [photoUrl]="photoUrl(meal.id)" /></li>
+        }
+      </ul>
+    } @else {
+      <p class="soft">No meals on this day.</p>
+    }
+  </section>
+
+  @if (store.foodCount() > 0) {
+    <section aria-labelledby="values-title">
+      <h2 id="values-title">What is in it</h2>
+      <jost-nutrient-list [totals]="store.totals()" />
+    </section>
+  }
+} @else if (!store.error()) {
+  <p class="soft">Loading…</p>
+}

@@ -1,0 +1,24 @@
+<dl>
+  @for (row of main(); track row.key) {
+    <div>
+      <dt>{{ row.name }}</dt>
+      <dd>{{ row.value }}</dd>
+    </div>
+  }
+</dl>
+<details>
+  <summary>All values</summary>
+  @for (group of groups(); track group.title) {
+    <h3>{{ group.title }}</h3>
+    <dl>
+      @for (row of group.rows; track row.key) {
+        <div>
+          <dt>{{ row.name }}</dt>
+          <dd>{{ row.value }}</dd>
+        </div>
+      }
+    </dl>
+  }
+  <p>“At least” means the food table has no value for some of the foods; a dash means it has none for any.</p>
+</details>
+<p>About right, not exact: the weights are estimates. Values from the Swiss Food Composition Database (naehrwertdaten.ch).</p>

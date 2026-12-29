@@ -1,0 +1,54 @@
+@use 'touch-controls' as touch;
+
+form {
+  display: grid;
+  gap: var(--jost-space-4);
+}
+
+img {
+  display: block;
+  width: 100%;
+  max-height: 20rem;
+  margin-bottom: var(--jost-space-3);
+  border-radius: var(--jost-radius-md);
+  object-fit: contain;
+  background: var(--jost-color-surface-muted);
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--jost-space-2);
+  margin-bottom: var(--jost-space-3);
+}
+
+// A label looks like the button it works as; its field is there for the keyboard
+.way {
+  @include touch.button(secondary, large);
+
+  position: relative;
+
+  &.main {
+    @include touch.button-kind(primary);
+  }
+
+  &:focus-within {
+    @include touch.focus-ring;
+  }
+}
+
+.field {
+  display: grid;
+  gap: var(--jost-space-1);
+
+  + .field {
+    margin-top: var(--jost-space-4);
+  }
+}
+
+textarea,
+input[type='datetime-local'] {
+  @include touch.text-input;
+
+  width: 100%;
+}

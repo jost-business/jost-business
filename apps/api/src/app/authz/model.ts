@@ -46,7 +46,7 @@ export interface TypeModel {
 export type AuthzModel = Record<ResourceType, TypeModel>;
 
 /** The apps a menu entry and a route guard can ask about. */
-export const APPS = ['playground', 'admin'] as const;
+export const APPS = ['playground', 'admin', 'meals'] as const;
 
 /**
  * The site's authorization model (ADR 0012). In OpenFGA's DSL:
@@ -61,7 +61,8 @@ export const APPS = ['playground', 'admin'] as const;
  *   type app
  *     relations
  *       define parent: [site]
- *       define can_view: admin from parent
+ *       define member: [user]
+ *       define can_view: member or admin from parent
  *   type trip
  *     relations
  *       define parent: [site]
@@ -105,11 +106,18 @@ export const APPS = ['playground', 'admin'] as const;
  *       define parent: [site]
  *       define can_view_progress: admin from parent
  *       define can_manage: admin from parent
+ *   type meal
+ *     relations
+ *       define parent: [site]
+ *       define owner: [user]
+ *       define can_view: owner or admin from parent
+ *       define can_edit: owner
  *
  * A set is a language (ADR 0013): its learners are learn_set_members, those
  * of them with Learn SRS the members marked srs (ADR 0017), its speakers
  * learn_set_speakers (ADR 0014), and a card's, a recording's or a wish's set
- * is its language column.
+ * is its language column. An app's members are the accounts an admin gave it
+ * to; so far only Meals has any (meal_users).
  */
 export function createModel(sql: Sql): AuthzModel {
   const site = { type: 'site', id: () => sql`${SITE.id}::text` } as const;
@@ -143,7 +151,10 @@ export function createModel(sql: Sql): AuthzModel {
     },
     app: {
       exists: object => sql`${object}::text = ANY(${APPS as unknown as string[]}::text[])`,
-      relations: { can_view: adminOfSite },
+      relations: { member: { direct: true }, can_view: { anyOf: [{ computed: 'member' }, adminOfSite] } },
+      sources: {
+        member: (object, subject) => sql`(${object}::text = 'meals' AND EXISTS (SELECT 1 FROM meal_users WHERE user_id = ${subject}::uuid))`,
+      },
       parents: { parent: site },
     },
     trip: {
@@ -219,6 +230,19 @@ export function createModel(sql: Sql): AuthzModel {
       exists: object => sql`EXISTS (SELECT 1 FROM users WHERE id = ${uuid(object)})`,
       // Every account is of the one site; its admins look after them all
       relations: { can_view_progress: adminOfSite, can_manage: adminOfSite },
+      parents: { parent: site },
+    },
+    meal: {
+      exists: object => sql`EXISTS (SELECT 1 FROM meals WHERE id = ${uuid(object)})`,
+      relations: {
+        owner: { direct: true },
+        can_view: { anyOf: [{ computed: 'owner' }, adminOfSite] },
+        // An admin sees what others ate but does not correct it
+        can_edit: { computed: 'owner' },
+      },
+      sources: {
+        owner: (object, subject) => sql`EXISTS (SELECT 1 FROM meals WHERE id = ${uuid(object)} AND owner_id = ${subject}::uuid)`,
+      },
       parents: { parent: site },
     },
   };

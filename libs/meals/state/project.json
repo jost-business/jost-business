@@ -1,0 +1,15 @@
+{
+  "name": "meals-state",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/meals/state/src",
+  "projectType": "library",
+  "tags": ["type:core", "scope:meals"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p libs/meals/state/tsconfig.lib.json --noEmit", "tsc -p libs/meals/state/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

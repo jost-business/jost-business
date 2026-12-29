@@ -1,0 +1,26 @@
+@use 'sheet';
+@use 'touch-controls' as touch;
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--jost-space-4);
+}
+
+.settings {
+  margin-inline-start: auto;
+}
+
+// What the app is opened for: as wide as a thumb's reach on the phone
+.add {
+  @include touch.button(primary, large);
+}
+
+.open {
+  margin: var(--jost-space-3) 0 0;
+  color: var(--jost-color-text-soft);
+}
+
+ul {
+  @include sheet.rows;
+}

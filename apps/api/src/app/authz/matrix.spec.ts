@@ -22,6 +22,7 @@ describe('permission matrix (ADR 0012)', () => {
       ['learner', { sets: ['darija'], srs: [] }],
       ['srsLearner', { sets: ['darija'] }],
       ['speaker', { speaks: ['darija'] }],
+      ['eater', { meals: true }],
       ['admin', { admin: true }],
     ] as const) {
       const account = await test.login(options);
@@ -43,7 +44,7 @@ describe('permission matrix (ADR 0012)', () => {
     // Joining a set (ADR 0019) changes what a caller may do: back to how they started
     await test.app.sql`
       DELETE FROM learn_set_members
-      WHERE language = 'darija' AND user_id = ANY(${[subjects.user, subjects.speaker, subjects.admin] as string[]}::uuid[])
+      WHERE language = 'darija' AND user_id = ANY(${[subjects.user, subjects.speaker, subjects.eater, subjects.admin] as string[]}::uuid[])
     `;
     await test.app.sql`
       INSERT INTO users (id, email, name, password_hash) VALUES (${FIXTURES.user}, 'matrix@test', 'Matrix', 'x')
@@ -60,6 +61,10 @@ describe('permission matrix (ADR 0012)', () => {
     await test.app.sql`
       INSERT INTO learn_word_wishes (id, language, meaning, wished_by)
       VALUES (${FIXTURES.wish}, 'darija', 'matrix', ${subjects.learner as string}) ON CONFLICT DO NOTHING
+    `;
+    await test.app.sql`
+      INSERT INTO meals (id, owner_id, eaten_at, eaten_on, photo_file)
+      VALUES (${FIXTURES.meal}, ${subjects.eater as string}, now(), current_date, 'matrix-meal.webp') ON CONFLICT DO NOTHING
     `;
   }
 
@@ -207,6 +212,7 @@ function resourceId(route: AuthorizedRoute): string {
   if (type === 'source') return FIXTURES.source;
   if (type === 'user') return FIXTURES.user;
   if (type === 'wish') return FIXTURES.wish;
+  if (type === 'meal') return FIXTURES.meal;
   if (type === 'set') return 'darija';
   return randomUUID();
 }

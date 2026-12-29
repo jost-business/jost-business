@@ -4,12 +4,12 @@
 - **Date:** 2026-12-29
 - **Deciders:** Jost
 - **Scope:** new `ollama` service in `docker-compose.yml`, `apps/api` (meal
-  estimates), the planned Meals app (`docs/meals/spec.md`)
+  estimates), the Meals app (`docs/meals/spec.md`)
 
 ## Context
 
 Meals, a calorie counter, should turn a photo of a plate into foods, grams and
-nutrients. It is meant for losing weight, so the total calories matter most;
+nutrients. The total calories matter most;
 sugar per meal comes second, as information. Running a language model on our
 own server is a learning goal in itself. After that, moving to a hosted model
 is likely if it proves more accurate.
@@ -125,8 +125,8 @@ bought no better calories. The hosted model is a Claude model at first.
 - **Weighed meals decide.** Whoever corrects a suggestion stays close to it, so
   confirmed meals favour the model that was shown. A meal can therefore be
   marked as weighed, and only those count for the choice.
-- **No question before a photo goes out.** The app is for two people of one
-  household who know that photos go to a provider. Should others join, this
+- **No question before a photo goes out.** The app is for a few invited
+  accounts who know that photos go to a provider. Should others join, this
   has to be decided again.
 - **The model names foods and grams, nothing else.** Energy, protein, fat,
   carbohydrates, sugar and fibre are looked up in the Swiss Food Composition
@@ -160,7 +160,7 @@ bought no better calories. The hosted model is a Claude model at first.
 - Bad: a hosted model needs an API key on the server, a spending limit and a
   look at how long the provider keeps the photos.
 - Bad: the local model needs about 2.5 minutes per photo, and photos queue.
-  The app must be usable without waiting, by hand if need be.
+  The app must be usable without waiting.
 - Bad: the user corrects grams often. Correcting has to be the fastest
   screen of the app.
 - Bad: confirmed values are still estimates, and the app says so.

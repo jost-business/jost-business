@@ -25,13 +25,16 @@ current Angular/Nx idiom, and say why when you replace an old one.
 ## Layout
 
 - `apps/` – site (the public pages at `/`), shell, travel, finance,
-  playground, pwa-countdown, learn, admin, header-element (web component),
-  api, and the e2e projects site-e2e, travel-e2e, learn-e2e, admin-e2e;
+  playground, pwa-countdown, learn, meals, admin, header-element (web component),
+  api, and the e2e projects site-e2e, travel-e2e, learn-e2e, meals-e2e,
+  admin-e2e;
   about-me is no longer deployed (replaced by site)
 - `libs/models` – shared types (`@jost/models`)
 - `libs/shared` – stores, auth, styles and theme tokens (`@jost/shared`)
 - `libs/travel/*` – travel features (dashboard, gallery, trip-editor,
   visa-free, e-visa) and their presentational components (`travel/ui`)
+- `libs/meals/*` – the calorie counter: event-driven stores (`state`), pages
+  (`feature`) and their presentational components (`ui`)
 - `libs/admin/*` – the admin app: accounts store (`state`), pages
   (`feature`) and their presentational components (`ui`)
 - `libs/site/*` – the public pages: texts and data (`content`), pages
@@ -50,7 +53,8 @@ current Angular/Nx idiom, and say why when you replace an old one.
   before changing what they cover, write one with the `adr` skill
 - `docs/learn/spec.md` – the planned language learning app: decisions made
   with the user, draft spec, current status. Read it before working on it.
-- `docs/meals/spec.md` – the same for the planned calorie counter (Meals).
+- `docs/meals/spec.md` – the same for the calorie counter (Meals): slice 1 is
+  built, the later ones are planned.
 
 Import through workspace aliases (`@jost/...`), never relative paths across
 projects.
@@ -103,13 +107,14 @@ they are.
   `provideZoneChangeDetection` or a `changeDetection` setting.
 - Built-in control flow only (`@if`, `@for` with `track`, `@switch`, `@let`,
   `@defer`); never `*ngIf` / `*ngFor` / `NgClass` / `NgStyle`.
-- **Learn app (`libs/learn/*`, `apps/learn`): events only** (ADR 0006). Every
+- **Learn and Meals (`libs/learn/*`, `libs/meals/*` and their apps): events
+  only** (ADR 0006). Every
   user interaction is dispatched as an event (`injectDispatch`, event groups
   named `[Source] Past Tense`); state changes in `withReducer`, HTTP and other
   side effects in `withEventHandlers`, which dispatch the outcome as events.
   Loading too: no `httpResource` and no public store methods there.
 - **Observables, not Promises.** No `async`/`await` in Angular code. Outside
-  the learn app, store methods return cold Observables the caller subscribes
+  Learn and Meals, store methods return cold Observables the caller subscribes
   to; guards return Observables. Convert to a Promise only where an API demands one
   (`firstValueFrom(...)`), and only at that boundary. Backend and tests keep
   async/await.

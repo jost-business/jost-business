@@ -1,7 +1,8 @@
 # Meals app: decisions and draft specification
 
 A calorie counter as a PWA at `/meals/`: take a photo of a plate, check what
-the app recognised, see the day's nutrients. Status: **draft, nothing built**.
+the app recognised, see the day's nutrients. Status: **slice 1 is built**
+(2026-12-29), not deployed yet; the later slices are a draft.
 The model behind it is [ADR-0021](../adr/0021-estimate-meals-with-a-local-and-a-hosted-model.md)
 (Accepted).
 
@@ -9,9 +10,8 @@ The model behind it is [ADR-0021](../adr/0021-estimate-meals-with-a-local-and-a-
 
 - Name "Meals", at `/meals/`. A PWA, because it has to run on iPhone and
   Android.
-- Two people of one household use it, each with an account and meals of their
-  own. The admin may see everything.
-- The purpose is losing weight: **total calories come first**. Sugar per meal
+- For a few invited accounts, each with meals of its own. The admin may see everything.
+- **Total calories come first**. Sugar per meal
   comes second, as information. As many other nutrient values as possible.
 - The daily goal is one number each user types in: the calories not to go over.
   Protein, sugar and all other values are shown without a goal.
@@ -23,10 +23,13 @@ The model behind it is [ADR-0021](../adr/0021-estimate-meals-with-a-local-and-a-
 - Weighing about 30 meals to measure the app comes later, not at the start.
 - An admin turns the app on per account, like Learn SRS (ADR 0017).
 - Photos are kept until their meal is deleted.
+- **A meal always starts with a photo.** There is no separate way to enter one
+  by hand; what the model suggests can be corrected.
 - English only: the UI, the food names and the search.
 - State through SignalStore events, as in Learn (ADR 0006).
 
-Everything below is a proposal until the user accepts it.
+Slice 1 follows the sections below. What belongs to later slices stays a
+proposal until the user accepts it.
 
 ## Principles
 
@@ -35,7 +38,7 @@ Everything below is a proposal until the user accepts it.
 2. **Correcting is the main screen.** In the first test both models were
    about 35 g off per food. If fixing that takes long, nobody uses the app.
 3. **Nothing waits for the model.** The local one takes minutes, the hosted one
-   probably seconds. The meal is saved at once, and foods can be entered by hand at any time.
+   probably seconds. The meal is saved at once, and the app can be closed.
 4. **Honest numbers.** Values are shown as "about". A value the food table
    does not have is shown as missing, never as 0.
 5. **Information, not advice.** The app counts and shows; it gives no health
@@ -45,7 +48,7 @@ Everything below is a proposal until the user accepts it.
 ## Main flow
 
 1. **Add:** take or choose a photo, with an optional hint ("cauliflower,
-   400 g, fried in oil"). "Without a photo" goes straight to step 3.
+   400 g, fried in oil").
 2. **Wait or leave:** the meal appears in the day as "Estimating". The result
    arrives over the event stream; the app may be closed meanwhile.
 3. **Check:** one row per food with its name, grams, calories and sugar, and
@@ -62,8 +65,8 @@ Everything below is a proposal until the user accepts it.
    calories. The slower estimate is added when it arrives and never changes
    what was entered.
 
-If every estimate fails, the meal stays with its photo and offers "Try again" and
-"Enter by hand".
+If every estimate fails, the meal stays with its photo and offers "Try again".
+Foods can still be added on its check page.
 
 ## Pages
 
@@ -99,11 +102,11 @@ candidate; whether it lists sugar still has to be checked.
 
 ## Data
 
-A sketch; names are settled when the migration is written.
+Migration `021_meals.sql`. `meal_users` says for which accounts the app is on.
 
 | Table            | Holds                                                                                    |
 | ---------------- | ---------------------------------------------------------------------------------------- |
-| `foods`          | The imported food table: English name, values per 100 g, source, version                 |
+| `foods`          | The imported food table: English name, values per 100 g, source, current or not          |
 | `meals`          | Owner, time and local date eaten, hint, photo, status, when confirmed, weighed or not    |
 | `meal_estimates` | One run of a model: model, prompt version, raw answer, duration, cost, error, job status |
 | `meal_items`     | What the user confirmed: food, grams, values at that moment, the suggestion it was from  |
@@ -117,8 +120,8 @@ we measure the model.
 1. The app remembers them: "when it said rice, you chose cauliflower rice" puts
    that food first next time. No model is changed.
 2. Good examples go into the prompt.
-3. Fine-tuning (LoRA) on a rented GPU, only with several hundred weighed meals
-   of the two users.
+3. Fine-tuning (LoRA) on a rented GPU, only with several hundred weighed
+   meals.
 
 ## Access and privacy
 
@@ -135,16 +138,17 @@ we measure the model.
 - Deleting a meal deletes its photo and estimates; deleting an account deletes
   all its meals.
 - Before the app is used every day: a nightly backup off the server, encrypted,
-  and one tested restore. If accounts outside the household join, access by
+  and one tested restore. If more accounts join, access by
   the admin and photos sent to a provider have to be decided again.
 
 ## Building blocks
 
 - `apps/meals` (PWA, own container, following ADR 0002),
   `libs/meals/state`, `libs/meals/feature`, `libs/meals/ui`,
-  `apps/meals-e2e`. Next free ports: 3014 in Compose, 4315 for `nx serve`.
-- State through SignalStore events, like Learn (ADR 0006). The rule in
-  `CLAUDE.md` names only Learn; it is extended when the app is scaffolded.
+  `apps/meals-e2e`. Ports: 3014 in Compose, 4315 for `nx serve`.
+- State through SignalStore events, like Learn (ADR 0006).
+- The notice about a new version of the app is shared with Learn
+  (`withAppUpdate` in `libs/shared`).
 - API: routes under `/meals`, migrations from `021`, the interface
   `MealEstimator` with implementations for Ollama and a hosted model, listed in
   a setting, and a fake for tests (ADR 0021).
@@ -155,16 +159,16 @@ we measure the model.
 
 ## Slices
 
-1. **Core without AI:** food table, meals by hand, day, goal. Useful on its
-   own, and it is the fallback for everything after.
-2. **Photo and estimates:** upload, `MealEstimator` with the hosted model and
-   Ollama, background jobs, check page, both estimates on the meal.
-3. **Measuring:** an overview of both models over the weighed meals (error in
+1. **Photo to calories:** food table, photo upload, `MealEstimator` with the
+   hosted model and Ollama, background jobs, check page, day and goal, both
+   estimates on the meal. **Built.** An admin can open any meal by its address;
+   an overview of the meals of others is still missing.
+2. **Measuring:** an overview of both models over the weighed meals (error in
    calories per meal, then sugar, time, cost), smaller images. Then choose.
-4. **Every day:** "eat again", remembered corrections, week and month.
-5. **Later:** barcodes (Open Food Facts; its licence, ODbL, has to be checked
+3. **Every day:** "eat again", remembered corrections, week and month.
+4. **Later:** barcodes (Open Food Facts; its licence, ODbL, has to be checked
    first; Safari has no `BarcodeDetector`), photos taken offline.
 
-Done for slice 2 means: a photo from an iPhone and an Android phone becomes a
+Done for slice 1 means: a photo from an iPhone and an Android phone becomes a
 confirmed meal, the site stays responsive meanwhile, and stopping the model
 container breaks nothing but the estimate.

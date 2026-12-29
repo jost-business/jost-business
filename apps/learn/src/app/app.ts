@@ -4,8 +4,9 @@ import { DatePipe } from '@angular/common';
 import { type ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { injectDispatch } from '@ngrx/signals/events';
-import { AppUpdateStore, LanguageStore, languageSwitchEvents, OfflineStore, updateNoticeEvents } from '@jost/learn/state';
-import { LanguageSwitchComponent, UpdateNoticeComponent } from '@jost/learn/ui';
+import { AppUpdateStore, LanguageStore, languageSwitchEvents, OfflineStore } from '@jost/learn/state';
+import { LanguageSwitchComponent } from '@jost/learn/ui';
+import { UpdateNoticeComponent, updateNoticeEvents } from '@jost/shared';
 
 @Component({
   selector: 'app-root',

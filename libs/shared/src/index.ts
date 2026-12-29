@@ -12,3 +12,5 @@ export * from './state/access.store';
 export * from './state/access.guard';
 export * from './state/access-events';
 export * from './state/device-memory';
+export * from './state/app-update';
+export * from './components/update-notice/update-notice.component';

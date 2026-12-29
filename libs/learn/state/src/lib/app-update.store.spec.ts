@@ -4,8 +4,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Dispatcher } from '@ngrx/signals/events';
 import { Subject } from 'rxjs';
-import { AppUpdateStore, RELOAD_APP } from './app-update.store';
-import { capturePageEvents, sourceRecorderEvents, updateNoticeEvents } from './learn-events';
+import { RELOAD_APP, updateNoticeEvents } from '@jost/shared';
+import { AppUpdateStore } from './app-update.store';
+import { capturePageEvents, sourceRecorderEvents } from './learn-events';
 
 /** The parts of the service worker's API the store uses. */
 function fakeServiceWorker() {

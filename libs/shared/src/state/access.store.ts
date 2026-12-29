@@ -177,7 +177,7 @@ export const AccessStore = signalStore(
       const follow = rxMethod<AccountEvent>(
         pipe(
           // Wishes are the learn app's business (ADR 0014)
-          filter(event => event !== 'wishes-changed'),
+          filter(event => event !== 'wishes-changed' && event !== 'meals-changed'),
           // Events coming while the session is being checked are covered by that check
           exhaustMap(() => store._auth.recheck()),
           tap(() => {

@@ -1,0 +1,13 @@
+@use 'touch-controls' as touch;
+
+form {
+  display: grid;
+  justify-items: start;
+  gap: var(--jost-space-2);
+}
+
+input {
+  @include touch.text-input;
+
+  width: 8rem;
+}

@@ -1,0 +1,53 @@
+// What every page of the app has: a head, sheets under each other, a way back
+
+@use 'sheet';
+@use 'touch-controls' as touch;
+
+:host {
+  display: grid;
+  gap: var(--jost-space-4);
+  line-height: 1.4;
+}
+
+h1 {
+  @include sheet.page-title;
+}
+
+section {
+  @include sheet.sheet;
+
+  min-width: 0;
+}
+
+h2 {
+  @include sheet.sheet-title;
+}
+
+// The links of the head: a thumb's height without looking like buttons
+header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--jost-color-link);
+
+  &:hover {
+    color: var(--jost-color-link-hover);
+  }
+
+  &:focus-visible {
+    @include touch.focus-ring;
+  }
+}
+
+.error {
+  @include sheet.error-box;
+
+  p {
+    margin: 0 0 var(--jost-space-2);
+  }
+}
+
+.soft {
+  margin: 0;
+  color: var(--jost-color-text-soft);
+}

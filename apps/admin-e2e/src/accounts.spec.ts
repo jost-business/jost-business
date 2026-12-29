@@ -73,5 +73,10 @@ test('opens an account from a deep link and changes its sets, Learn SRS and the 
   await page.getByRole('button', { name: 'Save' }).click();
 
   await expect(page.getByRole('status')).toHaveText('Saved.');
-  expect(adminApi.accounts.find(account => account.id === 'f1')).toMatchObject({ sets: ['darija', 'german'], srs: ['darija'], speaks: ['darija'] });
+  expect(adminApi.accounts.find(account => account.id === 'f1')).toMatchObject({
+    sets: ['darija', 'german'],
+    srs: ['darija'],
+    speaks: ['darija'],
+    meals: false,
+  });
 });

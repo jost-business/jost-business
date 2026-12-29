@@ -19,6 +19,7 @@ interface AccountModel {
   sets: Record<LearnLanguage, boolean>;
   srs: Record<LearnLanguage, boolean>;
   speaks: Record<LearnLanguage, boolean>;
+  meals: boolean;
 }
 
 const ticked = (chosen: readonly LearnLanguage[] | undefined) =>
@@ -27,7 +28,7 @@ const ticked = (chosen: readonly LearnLanguage[] | undefined) =>
 /**
  * An account's name, admin role, the sets it learns, those of them it learns
  * with Learn SRS (ADR 0017) and those it speaks (records word wishes for,
- * ADR 0014); for a new account also its e-mail
+ * ADR 0014), and whether it has the Meals app; for a new account also its e-mail
  * and first password. The rules are the API's (account-schema.ts), the
  * password rule the very same function.
  */
@@ -60,6 +61,7 @@ export class AccountFormComponent {
       sets: ticked(account?.sets),
       srs: ticked(account?.srs),
       speaks: ticked(account?.speaks),
+      meals: account?.meals ?? false,
     };
   });
 
@@ -89,11 +91,11 @@ export class AccountFormComponent {
       return;
     }
     const model = this.model();
-    const { email, name, password, admin } = model;
+    const { email, name, password, admin, meals } = model;
     const chosen = (field: 'sets' | 'speaks') => LEARN_LANGUAGE_CODES.filter(code => model[field][code]);
     const sets = chosen('sets');
     // A box left ticked under a set taken away goes with the set
-    const roles = { admin, sets, srs: sets.filter(code => model.srs[code]), speaks: chosen('speaks') };
+    const roles = { admin, sets, srs: sets.filter(code => model.srs[code]), speaks: chosen('speaks'), meals };
     if (this.account()) this.changed.emit({ name: name.trim(), ...roles });
     else this.created.emit({ email: email.trim(), name: name.trim(), password, ...roles });
   }

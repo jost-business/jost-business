@@ -1,0 +1,41 @@
+<dialog #dialog aria-labelledby="picker-title" (close)="closed.emit()">
+  <h2 id="picker-title">{{ heading() }}</h2>
+
+  @if (alternatives().length > 0) {
+    <h3 id="maybe-title">It may be (per 100 g)</h3>
+    <ul aria-labelledby="maybe-title">
+      @for (food of alternatives(); track food.id) {
+        <li>
+          <button type="button" (click)="chosen.emit(food)">
+            {{ food.name }} <span>{{ food.values.kcal ?? null | amount: 'kcal' }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <label for="food-search">Search the food table</label>
+  <input #search id="food-search" type="search" autocomplete="off" maxlength="100" [value]="text()" (input)="typed.emit(search.value)" />
+  <!-- Always there, so screen readers announce what was found -->
+  <p class="found" role="status">
+    @if (foods(); as found) {
+      {{ found.length === 0 ? 'Nothing found. Try another word, in English.' : 'Per 100 g:' }}
+    }
+  </p>
+  @if (error(); as error) {
+    <p role="alert">The search did not work: {{ error }}</p>
+  }
+  <ul aria-label="Foods found">
+    @for (food of foods(); track food.id) {
+      <li>
+        <button type="button" (click)="chosen.emit(food)">
+          {{ food.name }} <span>{{ food.values.kcal ?? null | amount: 'kcal' }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+
+  <div class="dialog-actions">
+    <button type="button" (click)="dialog.close()">Cancel</button>
+  </div>
+</dialog>

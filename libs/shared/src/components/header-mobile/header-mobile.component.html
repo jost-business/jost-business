@@ -43,6 +43,9 @@
         </div>
       }
     }
+    @if (canOpenMeals()) {
+      <a href="/meals/" class="nav-link" (click)="closeMenu()">Meals</a>
+    }
     @if (canOpenAdmin()) {
       <a href="/admin/" class="nav-link" (click)="closeMenu()">Admin</a>
     }

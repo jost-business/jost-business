@@ -1,0 +1,18 @@
+@use 'sheet';
+
+ul {
+  @include sheet.rows;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.1rem var(--jost-space-3);
+}
+
+small {
+  flex-basis: 100%;
+  color: var(--jost-color-text-soft);
+  overflow-wrap: anywhere;
+}

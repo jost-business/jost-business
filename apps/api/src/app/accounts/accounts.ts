@@ -1,5 +1,6 @@
 import type postgres from 'postgres';
 import type { LearnLanguage } from '@jost/models';
+import { deleteMealPhotosOf } from '../meals/meal-photos';
 
 /** The site would have no admin left who can log in. */
 export class LastAdminError extends Error {
@@ -81,6 +82,8 @@ export interface NewAccount {
   srs: readonly LearnLanguage[];
   /** The sets it speaks: records their word wishes (ADR 0014). */
   speaks: readonly LearnLanguage[];
+  /** Whether it has the Meals app. */
+  meals: boolean;
 }
 
 /** Creates an account with its role, sets and the sets it speaks in one go; answers its id. */
@@ -96,6 +99,7 @@ export async function createAccount(sql: postgres.Sql, account: NewAccount, by: 
       await assignSets(tx, id, account.sets, by);
       await grantSrs(tx, id, account.srs);
       await assignSpeaks(tx, id, account.speaks, by);
+      await grantMeals(tx, id, account.meals, by);
       return id;
     });
   } catch (error) {
@@ -110,13 +114,14 @@ export interface AccountChanges {
   sets: readonly LearnLanguage[];
   srs: readonly LearnLanguage[];
   speaks: readonly LearnLanguage[];
+  meals: boolean;
 }
 
 /**
  * Gives an account this name, admin role, sets (with or without Learn SRS)
- * and sets it speaks. Sets it keeps keep when
- * and by whom they were assigned; its progress in a set taken away stays,
- * for when it gets the set back. Never takes the role from the last active
+ * and sets it speaks, and the Meals app or not. Sets it keeps keep when
+ * and by whom they were assigned; its progress in a set taken away and its
+ * meals stay, for when it gets them back. Never takes the role from the last active
  * admin. Answers false when there is no such account.
  */
 export async function changeAccount(sql: postgres.Sql, userId: string, changes: AccountChanges, by: string): Promise<boolean> {
@@ -135,6 +140,7 @@ export async function changeAccount(sql: postgres.Sql, userId: string, changes: 
     await grantSrs(tx, userId, changes.srs);
     await tx`DELETE FROM learn_set_speakers WHERE user_id = ${userId} AND NOT (language = ANY(${tx.array([...changes.speaks])}::text[]))`;
     await assignSpeaks(tx, userId, changes.speaks, by);
+    await grantMeals(tx, userId, changes.meals, by);
     return true;
   });
 }
@@ -174,18 +180,25 @@ async function assignSpeaks(tx: postgres.TransactionSql, userId: string, speaks:
   `;
 }
 
+async function grantMeals(tx: postgres.TransactionSql, userId: string, meals: boolean, by: string): Promise<void> {
+  if (meals) await tx`INSERT INTO meal_users (user_id, granted_by) VALUES (${userId}, ${by}) ON CONFLICT DO NOTHING`;
+  else await tx`DELETE FROM meal_users WHERE user_id = ${userId}`;
+}
+
 /**
- * Deletes an account for good, with its sessions, role, sets, progress and
- * review log; cards and recordings stay with their set. Never the last active
+ * Deletes an account for good, with its sessions, role, sets, progress,
+ * review log and meals; cards and recordings stay with their set. Never the last active
  * admin. Only the delete-user CLI calls it: the admin page deactivates.
  * Answers false when there is no account with this e-mail.
  */
 export async function deleteAccount(sql: postgres.Sql, email: string): Promise<boolean> {
-  return sql.begin(async tx => {
+  const id = await sql.begin(async tx => {
     await lockAdmins(tx);
-    const deleted = await tx`DELETE FROM users WHERE email = ${normalizeEmail(email)} RETURNING id`;
-    if (deleted.length === 0) return false;
-    await assertAnActiveAdminRemains(tx);
-    return true;
+    const [deleted] = await tx<{ id: string }[]>`DELETE FROM users WHERE email = ${normalizeEmail(email)} RETURNING id`;
+    if (deleted) await assertAnActiveAdminRemains(tx);
+    return deleted?.id;
   });
+  // Its meals went with it; their photos are files, deleted once that is certain
+  if (id) await deleteMealPhotosOf(id);
+  return id !== undefined;
 }

@@ -80,6 +80,7 @@
     "@angular/router": "~22.2.0",
     "@angular/service-worker": "~22.2.0",
     "@angular/ssr": "~22.2.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@fastify/autoload": "^6.6.0",
     "@fastify/cookie": "^11.1.5",
     "@fastify/multipart": "^10.1.9",

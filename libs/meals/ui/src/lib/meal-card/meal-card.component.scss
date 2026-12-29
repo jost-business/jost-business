@@ -1,0 +1,44 @@
+@use 'touch-controls' as touch;
+
+a {
+  display: flex;
+  align-items: center;
+  gap: var(--jost-space-4);
+  border-radius: var(--jost-radius-md);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover strong {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include touch.focus-ring;
+  }
+}
+
+img {
+  flex: none;
+  border-radius: var(--jost-radius-md);
+  background: var(--jost-color-surface-muted);
+  object-fit: cover;
+}
+
+.text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.time,
+.soft {
+  color: var(--jost-color-text-soft);
+  font-size: 0.875rem;
+}
+
+// Many foods: the names are a reminder, the meal's page has them all
+.soft {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

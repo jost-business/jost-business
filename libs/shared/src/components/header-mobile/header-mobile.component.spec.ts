@@ -46,7 +46,7 @@ describe('HeaderMobileComponent', () => {
     await expect.element(page.getByRole('link', { name: /Learn$/ })).toHaveAttribute('href', '/learn/');
     await expect.element(page.getByRole('link', { name: /Admin$/ })).toHaveAttribute('href', '/admin/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
-    expect(items.slice(-10).map(item => item.textContent?.trim())).toEqual([
+    expect(items.slice(-11).map(item => item.textContent?.trim())).toEqual([
       'Learn',
       'Cards',
       'Learn SRS',
@@ -54,6 +54,7 @@ describe('HeaderMobileComponent', () => {
       'Words',
       'Wishes',
       'Record',
+      'Meals',
       'Admin',
       'Settings',
       'Logout Me',
@@ -73,6 +74,7 @@ describe('HeaderMobileComponent', () => {
     // Nor Learn SRS, which the admin grants per set (ADR 0017)
     expect(items.slice(-6).map(item => item.textContent?.trim())).toEqual(['Learn', 'Cards', 'Words', 'Wishes', 'Settings', 'Logout Me']);
     expect(page.getByRole('link', { name: /Playground$/ }).elements()).toHaveLength(0);
+    expect(page.getByRole('link', { name: /Meals$/ }).elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: /Admin$/ }).elements()).toHaveLength(0);
   });
 
@@ -81,6 +83,13 @@ describe('HeaderMobileComponent', () => {
 
     await expect.element(page.getByRole('button', { name: /Logout/ })).toBeVisible();
     expect(page.getByRole('link', { name: /Learn$/ }).elements()).toHaveLength(0);
+  });
+
+  it('lists Meals for an account that has the app, and only then (ADR 0021)', async () => {
+    await openMenu(LOGGED_IN, ['can_view app:meals']);
+
+    await expect.element(page.getByRole('link', { name: /Meals$/ })).toHaveAttribute('href', '/meals/');
+    expect(page.getByRole('link', { name: /Admin$/ }).elements()).toHaveLength(0);
   });
 
   it('shows visitors the public pages and the login, nothing they could not open (ADR 0020)', async () => {

@@ -42,11 +42,11 @@ describe('HeaderDesktopComponent', () => {
     await expect.element(page.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin/');
     const items = page.getByRole('navigation').getByRole('link').or(page.getByRole('navigation').getByRole('button')).elements();
     const names = items.map(item => item.textContent?.trim());
-    expect(names.slice(-4)).toEqual(['06Learn', '07Admin', 'Settings', 'Logout']);
+    expect(names.slice(-4)).toEqual(['07Meals', '08Admin', 'Settings', 'Logout']);
     await expect.element(page.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/learn/settings');
   });
 
-  for (const width of [900, 1024, 1200]) {
+  for (const width of [900, 1024, 1200, 1280]) {
     it(`fits an admin's whole menu into ${width} px`, async () => {
       await page.viewport(width, 800);
       await render(LOGGED_IN);
@@ -131,6 +131,13 @@ describe('HeaderDesktopComponent', () => {
     await expect.element(page.getByRole('button', { name: /Logout/ })).toBeVisible();
     expect(page.getByRole('link', { name: /Learn$/ }).elements()).toHaveLength(0);
     await expect.element(page.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/learn/settings');
+  });
+
+  it('lists Meals for an account that has the app (ADR 0021)', async () => {
+    await render(LOGGED_IN, ['can_view app:meals']);
+
+    await expect.element(page.getByRole('link', { name: 'Meals' })).toHaveAttribute('href', '/meals/');
+    expect(page.getByRole('link', { name: 'Admin' }).elements()).toHaveLength(0);
   });
 
   it('shows visitors the public pages and the login, nothing they could not open (ADR 0020)', async () => {

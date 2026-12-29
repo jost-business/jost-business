@@ -9,12 +9,14 @@ import { AuthStore } from './auth.store';
  * - `access-changed`: its roles, sets or login changed (ADR 0012);
  * - `wishes-changed`: a word wish of a set it learns or speaks was made,
  *   withdrawn or recorded (ADR 0014);
+ * - `meals-changed`: one of its meals was added, estimated, confirmed or
+ *   deleted (ADR 0021);
  * - `reconnected`: the stream was away and is back. Whatever happened
  *   meanwhile was never sent, so anything may have changed.
  */
-export type AccountEvent = 'access-changed' | 'wishes-changed' | 'reconnected';
+export type AccountEvent = 'access-changed' | 'wishes-changed' | 'meals-changed' | 'reconnected';
 
-const NAMED_EVENTS = ['access-changed', 'wishes-changed'] as const satisfies AccountEvent[];
+const NAMED_EVENTS = ['access-changed', 'wishes-changed', 'meals-changed'] as const satisfies AccountEvent[];
 
 /**
  * Opens the logged-in account's event stream (Server-Sent Events) when

@@ -1,0 +1,67 @@
+@use 'touch-controls' as touch;
+
+// Buttons look the same everywhere: the app's global controls draw them
+
+:host {
+  display: grid;
+  gap: var(--jost-space-2);
+}
+
+.what {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.soft {
+  color: var(--jost-color-text-soft);
+  font-size: 0.875rem;
+}
+
+.open {
+  color: var(--jost-color-danger);
+  font-size: 0.875rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jost-space-1);
+}
+
+.weight {
+  display: flex;
+  align-items: center;
+  gap: var(--jost-space-1);
+  margin-inline-end: auto;
+}
+
+.weight button,
+.remove {
+  min-width: 2.75rem;
+  padding-inline: var(--jost-space-2);
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: var(--jost-space-1);
+}
+
+input {
+  @include touch.text-input;
+
+  width: 4.5rem;
+  text-align: right;
+  // The steps are the buttons beside it; the browser's own are too small to hit
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button {
+    appearance: none;
+  }
+}

@@ -113,6 +113,15 @@
       }
       <p class="hint" id="account-speaks-hint">Records the words learners wish for.</p>
     </fieldset>
+
+    <fieldset aria-describedby="account-apps-hint">
+      <legend>Apps</legend>
+      <label class="check">
+        <input type="checkbox" [formField]="fields.meals" />
+        Meals
+      </label>
+      <p class="hint" id="account-apps-hint">Counts calories from photos. Admins can see every meal.</p>
+    </fieldset>
   </div>
 
   @if (error(); as error) {

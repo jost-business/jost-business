@@ -41,6 +41,12 @@
         </div>
       }
     }
+    @if (canOpenMeals()) {
+      <a href="/meals/" class="nav-link"
+        ><span aria-hidden="true">{{ mealsNumber() }}</span
+        >Meals</a
+      >
+    }
     @if (canOpenAdmin()) {
       <a href="/admin/" class="nav-link"
         ><span aria-hidden="true">{{ adminNumber() }}</span

@@ -5,6 +5,7 @@ import type { EvaluationsRequest, EvaluationsResponse } from '@jost/models';
 export const ADMIN_ACCESS = [
   'can_view app:playground',
   'can_view app:admin',
+  'can_view app:meals',
   'can_view set:darija',
   'can_capture set:darija',
   'can_wish set:darija',

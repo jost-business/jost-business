@@ -15,6 +15,7 @@ const FATIMA: AdminAccountDto = {
   sets: [],
   srs: [],
   speaks: [],
+  meals: false,
   createdAt: '2026-12-01T10:00:00.000Z',
   lastLoginAt: null,
   disabledAt: null,
@@ -55,7 +56,7 @@ describe('admin pages', () => {
     await userEvent.click(page.getByRole('group', { name: 'Learns' }).getByRole('checkbox', { name: 'German' }));
     await userEvent.click(page.getByRole('button', { name: 'Create account' }));
 
-    const request = http.expectOne({ method: 'POST', url: '/api/admin/accounts' });
+    const request = await vi.waitFor(() => http.expectOne({ method: 'POST', url: '/api/admin/accounts' }));
     expect(request.request.body).toEqual({
       email: 'fatima@example.com',
       name: 'Fatima',
@@ -64,6 +65,7 @@ describe('admin pages', () => {
       sets: ['german'],
       srs: [],
       speaks: [],
+      meals: false,
     });
     request.flush({ ...FATIMA, sets: ['german'] });
 

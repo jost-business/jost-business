@@ -153,6 +153,7 @@ docker-compose logs -f
 - **Finance app:** `http://jost.business/finance/`
 - **Playground app:** `http://jost.business/playground/` (admins only)
 - **Learn app:** `https://jost.business/learn/` (login needed; installable as an app)
+- **Meals app:** `https://jost.business/meals/` (accounts an admin turned it on for; installable as an app)
 - **Admin app:** `https://jost.business/admin/` (admins only: accounts, sets, progress)
 
 ## Accounts and admins
@@ -184,6 +185,56 @@ with their set) is for the command line only, after typing the e-mail again:
 ```bash
 docker compose exec -it api node apps/api/src/cli/delete-user.js someone@example.com
 ```
+
+## Meals
+
+The calorie counter (ADR 0021) needs four things once. Until then it deploys
+and runs, but suggests nothing.
+
+1. **Food table.** Downloads the Swiss Food Composition Database and fills the
+   table; run it again for a new version. Confirmed meals keep their values.
+
+   ```bash
+   docker compose exec api node apps/api/src/cli/import-foods.js
+   ```
+
+2. **Hosted model.** Create an API key at <https://platform.claude.com> (prepaid
+   credits, auto-reload off, a monthly spend limit) and add it to `.env` on the
+   server only. Every photo then goes to Anthropic, without name or account:
+
+   ```bash
+   MEAL_ESTIMATORS=hosted
+   ANTHROPIC_API_KEY=...
+   ```
+
+3. **Local model** (needs 7 GB of free memory; optional). In `.env`:
+
+   ```bash
+   MEAL_ESTIMATORS=hosted,ollama
+   COMPOSE_PROFILES=local-model
+   ```
+
+   The running container has no way to the internet, so a temporary one on the
+   same volume downloads the model (3.3 GB):
+
+   ```bash
+   docker compose create ollama     # makes the volume
+   docker run -d --rm --name meals-pull -v jost-business_ollama_data:/root/.ollama ollama/ollama:0.40.26
+   docker exec meals-pull ollama pull qwen3-vl:4b-instruct
+   docker stop meals-pull
+   ```
+
+4. **Accounts.** On `/admin/`, open the account and tick _Meals_.
+
+`docker compose up -d` applies a change of `.env`. The first model in
+`MEAL_ESTIMATORS` fills the page, the others are compared with it; an empty
+value turns them all off. A model that is named but not set up is left out,
+and the API's log says so at the start.
+
+A photo keeps the local model busy for minutes on four of the six cores. Before
+building images on a server short of memory: `docker compose stop ollama`, and
+`docker compose start ollama` afterwards. Photos sent meanwhile get no estimate
+from it.
 
 ## Deploying a new version
 
@@ -238,9 +289,12 @@ What lives outside the images and has to be backed up:
 | `postgres_data` | the database                                                               |
 | `photos_data`   | trip photos, served by nginx                                               |
 | `learn_data`    | audio of the learning app (sources and card clips), served only by the API |
+| `meals_data`    | photos of meals, served only by the API                                    |
+| `ollama_data`   | the local model; no backup needed, it can be downloaded again              |
 
 The learning app's rows and its audio belong together: back up `learn_data`
-together with the database, or cards point to clips that are missing.
+together with the database, or cards point to clips that are missing. The same
+goes for `meals_data` and the meals.
 
 ## Backup to your own computer
 
@@ -265,7 +319,7 @@ Windows computer by hand; then a copy lives outside the data centre.
    computer (e.g. `Documents\jost-backup\`), or open it on GitHub and save it.
    If Windows marks the downloaded file, run `Unblock-File .\pull-backup.ps1`.
 5. BitLocker on the disk it writes to: the backups hold the users' password
-   hashes, the photos and the reels' audio.
+   hashes, the photos (of meals too) and the reels' audio.
 
 ### Each time
 
@@ -276,7 +330,7 @@ cd $HOME\Documents\jost-backup
 
 It ends with `Done: C:\Users\<you>\Backups\jost-business\2026-12-13_2130 (12.3 MB)`.
 Each backup is one folder with `db.dump` (the database) and `files.tar.gz`
-(photos and learning audio). The newest 10 are kept; `-Keep 20` keeps more,
+(photos, learning audio and photos of meals). The newest 10 are kept; `-Keep 20` keeps more,
 `-Target D:\Backups\jost` writes elsewhere. The server's site keeps running
 meanwhile; nothing is stopped.
 
@@ -412,9 +466,9 @@ nslookup jost.business
 
 ### A service worker hangs
 
-learn is a PWA: an Angular service worker answers every request in
-`/learn/`. A browser that crashed or was killed during an update can leave it
-stuck: the tab loads forever, only learn is affected (the other apps have no
+learn and meals are PWAs: an Angular service worker answers every request in
+`/learn/` (or `/meals/`; what follows works for it the same way). A browser that crashed or was killed during an update can leave it
+stuck: the tab loads forever, only that app is affected (the others have no
 worker).
 
 **Stuck "activating"** (DevTools → Application → Service workers shows it

@@ -16,6 +16,7 @@ export const AUTHZ_ACTIONS = {
   card: ['can_view', 'can_learn', 'can_edit'],
   wish: ['can_view', 'can_withdraw', 'can_record'],
   user: ['can_view_progress', 'can_manage'],
+  meal: ['can_view', 'can_edit'],
 } as const;
 
 export type ResourceType = keyof typeof AUTHZ_ACTIONS;

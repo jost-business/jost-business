@@ -58,6 +58,7 @@ export default [
             { sourceTag: 'scope:playground', onlyDependOnLibsWithTags: ['scope:playground', 'scope:shared'] },
             { sourceTag: 'scope:pwa', onlyDependOnLibsWithTags: ['scope:pwa', 'scope:shared'] },
             { sourceTag: 'scope:learn', onlyDependOnLibsWithTags: ['scope:learn', 'scope:shared'] },
+            { sourceTag: 'scope:meals', onlyDependOnLibsWithTags: ['scope:meals', 'scope:shared'] },
             { sourceTag: 'scope:shell', onlyDependOnLibsWithTags: ['scope:shell', 'scope:shared'] },
             { sourceTag: 'scope:admin', onlyDependOnLibsWithTags: ['scope:admin', 'scope:shared'] },
             { sourceTag: 'scope:site', onlyDependOnLibsWithTags: ['scope:site', 'scope:shared'] },

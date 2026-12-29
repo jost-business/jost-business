@@ -160,9 +160,9 @@
   background: color-mix(in srgb, var(--header-gold) 10%, transparent);
 }
 
-// An admin's menu is about 1150 px wide in full: closer together below that,
+// An admin's menu is about 1240 px wide in full: closer together below that,
 // without the numbers, it fits down to where the mobile menu takes over
-@media (max-width: 1199.98px) {
+@media (max-width: 1279.98px) {
   .nav-link {
     padding-inline: 8px;
     letter-spacing: 0.06em;

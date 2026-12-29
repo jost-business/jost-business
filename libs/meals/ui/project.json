@@ -1,0 +1,16 @@
+{
+  "name": "meals-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/meals/ui/src",
+  "projectType": "library",
+  "implicitDependencies": ["shared"],
+  "tags": ["type:ui", "scope:meals"],
+  "targets": {
+    "typecheck": {
+      "options": {
+        "commands": ["ngc -p libs/meals/ui/tsconfig.lib.json --noEmit", "tsc -p libs/meals/ui/tsconfig.spec.json --noEmit"],
+        "parallel": false
+      }
+    }
+  }
+}

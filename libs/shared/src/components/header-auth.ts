@@ -21,6 +21,8 @@ export abstract class HeaderAuth {
   // Menu entries an account may not use are not listed at all (ADR 0012)
   protected readonly canOpenPlayground = this.access.can('can_view', { type: 'app', id: 'playground' });
   protected readonly canOpenAdmin = this.access.can('can_view', { type: 'app', id: 'admin' });
+  /** Whether an admin gave the account the Meals app (ADR 0021). */
+  protected readonly canOpenMeals = this.access.can('can_view', { type: 'app', id: 'meals' });
   private readonly anySetView = this.anySet('can_view');
   /** Whether the account learns or edits any language set (ADR 0013). */
   protected readonly canLearn = computed(() => this.anySetView() === true);
@@ -50,8 +52,10 @@ export abstract class HeaderAuth {
     ];
   });
 
-  /** Admin's number in the desktop menu: after the public pages, Travel, and Playground and Learn when they are listed. */
-  protected readonly adminNumber = computed(() => String(5 + Number(this.canOpenPlayground()) + Number(this.learnLinks().length > 0)).padStart(2, '0'));
+  /** Meals' number in the desktop menu: after the public pages, Travel, and Playground and Learn when they are listed. */
+  protected readonly mealsNumber = computed(() => this.number(4 + Number(this.canOpenPlayground()) + Number(this.learnLinks().length > 0)));
+  /** Admin comes last: after Meals too, when it is listed. */
+  protected readonly adminNumber = computed(() => this.number(Number(this.mealsNumber()) - 1 + Number(this.canOpenMeals())));
 
   /** Two digits, as the desktop menu numbers its entries. */
   protected number(index: number): string {
