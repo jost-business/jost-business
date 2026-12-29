@@ -397,3 +397,10 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   Vorschaubild) und sonst abbricht. Von der KI verlangen, das Artefakt
   anzusehen, das ausgeliefert wird, nicht nur die Meldung des Werkzeugs.
   (2026-12-28)
+- **Ein Modell vor der Entscheidung an bekannten Antworten messen, auf der
+  eigenen Hardware.** Zehn Beispiele mit bekannter Lösung reichten, um zu
+  sehen, dass das grössere von zwei lokalen Modellen im Test kaum besser war,
+  aber deutlich langsamer und zu gross für den Server. Der Test zeigt auch,
+  _worin_ ein Modell schwach ist. Danach richtet sich der Schnitt: Das Modell
+  schlägt vor, Fakten kommen aus einer Datenquelle, ein Mensch bestätigt.
+  Zehn Beispiele zeigen eine Richtung, keine Rangliste. (2026-12-29)
