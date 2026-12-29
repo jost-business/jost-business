@@ -9,11 +9,19 @@ import sharp from 'sharp';
  */
 export const mealsDir = () => process.env['MEALS_DIR'] ?? join(process.cwd(), 'tmp', 'meals');
 
+/** The longer edge the models were tested with (640 x 480, ADR 0021). */
+const DEFAULT_EDGE = 640;
+
 /**
- * The size the models were tested with (640 x 480, ADR 0021). A larger photo
- * takes the local model longer; whether it helps is still to be measured.
+ * How large the models get a photo: MEAL_PHOTO_EDGE, the same for all of them,
+ * or comparing them says nothing. Smaller is quicker for the local model;
+ * what it costs in accuracy shows on the app's Models page.
  */
-const MODEL_EDGE = 640;
+export function modelPhotoEdge(setting = process.env['MEAL_PHOTO_EDGE']): number {
+  const edge = Number(setting || DEFAULT_EDGE);
+  // Below, food is a blur; above, the hosted model scales it down anyway
+  return Number.isInteger(edge) && edge >= 200 && edge <= 1568 ? edge : DEFAULT_EDGE;
+}
 
 /** The photo's path below mealsDir(), as reply.sendFile wants it. */
 export const mealPhotoFile = (ownerId: string, name: string) => `${ownerId}/${name}`;
@@ -33,9 +41,9 @@ export async function deleteMealPhotosOf(ownerId: string): Promise<void> {
 }
 
 /** The stored photo as the models get it: small, and JPEG, which both read. */
-export async function toModelPhoto(ownerId: string, name: string): Promise<Buffer> {
+export async function toModelPhoto(ownerId: string, name: string, edge: number): Promise<Buffer> {
   return sharp(await readFile(join(mealsDir(), ownerId, name)))
-    .resize({ width: MODEL_EDGE, height: MODEL_EDGE, fit: 'inside', withoutEnlargement: true })
+    .resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality: 85 })
     .toBuffer();
 }

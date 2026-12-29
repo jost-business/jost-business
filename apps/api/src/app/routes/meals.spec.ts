@@ -2,12 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { access, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import type { EstimatorName, FoodDto, MealDayDto, MealDto } from '@jost/models';
+import type { EstimatorName, FoodDto, MealDayDto, MealDto, MeasuredMealDto } from '@jost/models';
 import { createTestApp, multipart, type TestApp } from '../../test/test-app';
 import { deleteAccount } from '../accounts/accounts';
 import { EstimateWorker, recoverEstimates } from '../meals/estimate-worker';
 import { type EstimateAnswer, type EstimateRequest, type MealEstimator, UnusableAnswerError } from '../meals/estimator';
 import { type FoodRow, storeFoods } from '../meals/food-table';
+import { modelPhotoEdge } from '../meals/meal-photos';
 
 /** Longer than Vitest's one second: the other test files keep the machine busy. */
 const WAIT = { timeout: 10_000 };
@@ -257,6 +258,78 @@ describe('meals', () => {
       expect((await call('GET', url, undefined, stranger.cookie)).statusCode).toBe(404);
       expect((await test.app.inject({ url })).statusCode).toBe(401);
     }
+  });
+
+  it('measures the models on weighed meals only, on complete sums only', async () => {
+    const weighed = await add();
+    (await hosted.next()).answer([{ name: 'rice, cooked', grams: 200 }]);
+    // A cheese it cannot tell: the sum would be too low, not the model wrong
+    (await local.next()).answer([
+      { name: 'rice, cooked', grams: 100 },
+      { name: 'cheese', grams: 30 },
+    ]);
+    await whenStatus(weighed.id, ['done', 'done']);
+    const confirm = (id: string, isWeighed: boolean) => call('PUT', `/meals/${id}`, { items: [{ foodId: 1, grams: 100 }], weighed: isWeighed, version: 0 });
+    expect((await confirm(weighed.id, true)).statusCode).toBe(200);
+    // Not weighed, or its note told the models the weight
+    for (const [hint, isWeighed] of [
+      ['', false],
+      ['rice 180g', true],
+      ['0.2 KG rice, no oil', true],
+    ] as const) {
+      const { id } = await add(hint ? { hint } : {});
+      expect((await confirm(id, isWeighed)).statusCode).toBe(200);
+    }
+
+    const measured = [
+      {
+        id: weighed.id,
+        eatenOn: DAY,
+        kcal: 117,
+        sugar: 0.1,
+        estimates: [
+          { estimator: 'hosted', model: 'fake-hosted', promptVersion: '1', photoEdge: 640, status: 'done', kcal: 234, sugar: 0.2, costUsd: 0.02 },
+          { estimator: 'ollama', status: 'done', kcal: null, sugar: null },
+        ],
+      },
+    ];
+    const read = async (cookie: string) => (await call('GET', '/meals/measurements', undefined, cookie)).json<MeasuredMealDto[]>();
+    expect(await read(me.cookie)).toMatchObject(measured);
+    expect(await read((await test.login({ admin: true })).cookie)).toMatchObject(measured);
+    expect(await read((await test.login({ meals: true })).cookie)).toEqual([]);
+    expect((await call('GET', '/meals/measurements', undefined, (await test.login()).cookie)).statusCode).toBe(404);
+  });
+
+  it('does not hold a photo against a model that was turned off before it got it', async () => {
+    const { sql } = test.app;
+    const { id } = await add({ hint: '2 glasses of milk' });
+    (await hosted.next()).answer([{ name: 'rice, cooked', grams: 200 }]);
+    (await local.next()).answer([{ name: 'rice, cooked', grams: 200 }]);
+    await whenStatus(id, ['done', 'done']);
+    await call('PUT', `/meals/${id}`, { items: [{ foodId: 1, grams: 100 }], weighed: true, version: 0 });
+    await sql`DELETE FROM meal_estimates WHERE meal_id = ${id} AND estimator = 'ollama'`;
+    await sql`INSERT INTO meal_estimates (meal_id, estimator, position, model) VALUES (${id}, 'ollama', 1, 'fake-ollama')`;
+    await recoverEstimates(sql, [hosted]);
+    expect((await read(id)).estimates[1].status).toBe('failed');
+
+    const [measured] = (await call('GET', '/meals/measurements')).json<MeasuredMealDto[]>();
+    expect(measured.estimates.map(({ estimator }) => estimator)).toEqual(['hosted']);
+  });
+
+  it('sends the models the photo in the size of the setting, and stores the size', async () => {
+    vi.stubEnv('MEAL_PHOTO_EDGE', '320');
+    try {
+      const { id } = await add();
+      const asked = await hosted.next();
+      expect(await sharp(asked.request.photo).metadata()).toMatchObject({ width: 320 });
+      asked.answer([{ name: 'rice, cooked', grams: 200 }]);
+      await whenStatus(id, ['done', 'running']);
+      expect(await test.app.sql`SELECT photo_edge FROM meal_estimates WHERE meal_id = ${id} AND estimator = 'hosted'`).toMatchObject([{ photo_edge: 320 }]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    // Not a size: better the tested one than no estimates
+    expect(['', 'large', '20', '9000', '512'].map(setting => modelPhotoEdge(setting))).toEqual([640, 640, 640, 640, 512]);
   });
 
   it('is closed to an account without Meals', async () => {

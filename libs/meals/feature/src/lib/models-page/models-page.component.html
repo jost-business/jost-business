@@ -1,0 +1,42 @@
+<header>
+  <a routerLink="/settings">Back to settings</a>
+  <h1>Models</h1>
+  <p class="soft">
+    How far each model was off, compared with the scales. Only weighed meals count here, and none whose note names a weight: the models would read it instead of
+    estimating.
+  </p>
+</header>
+
+@if (store.error(); as error) {
+  <div class="error" role="alert">
+    <p>The meals could not be loaded: {{ error }}</p>
+    <button type="button" (click)="dispatch.opened()">Try again</button>
+  </div>
+} @else if (!store.meals()) {
+  <p class="soft">Loading…</p>
+} @else if (meals().length === 0) {
+  <p class="soft">No weighed meals yet. Weigh the foods of a meal, correct the grams and tick “I weighed the foods”.</p>
+} @else {
+  <section aria-labelledby="results-title">
+    <h2 id="results-title">Over all meals</h2>
+    <ul>
+      @for (result of store.results(); track result.key) {
+        <li><jost-model-result [result]="result" /></li>
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="meals-title">
+    <h2 id="meals-title">Meal by meal</h2>
+    <ul>
+      @for (meal of meals(); track meal.id) {
+        <li>
+          <a [routerLink]="['/', meal.id]">{{ meal.eatenOn | date: 'd MMMM' }}, {{ meal.kcal | amount: 'kcal' }}</a>
+          @for (model of meal.models; track $index) {
+            <span>{{ model.name }}: {{ model.failed ? 'no answer' : model.off === null ? 'not comparable' : (model.off | difference: 'kcal') }}</span>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

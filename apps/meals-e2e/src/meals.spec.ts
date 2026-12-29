@@ -108,8 +108,8 @@ test('when no model answers, the user asks again or deletes the meal', async ({ 
 
 test('the goal is one number, and none is fine too', async ({ page, mealsApi }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Goal' }).click();
-  const goal = page.getByRole('spinbutton', { name: 'Not more than (kcal)' });
+  await page.getByRole('link', { name: 'Settings' }).click();
+  const goal = page.getByRole('spinbutton', { name: 'Calories a day, not more than (kcal)' });
   await expect(goal).toHaveValue('2000');
 
   await goal.fill('');
@@ -135,4 +135,44 @@ test('fits a small phone, with the dialog open too', async ({ page, mealsApi }) 
   await expect(page.getByRole('dialog').getByRole('button', { name: /Trout/ })).toBeVisible();
   const box = await page.getByRole('dialog').boundingBox();
   expect(box && box.x >= 0 && box.x + box.width <= 360).toBe(true);
+});
+
+test('the models are compared over the weighed meals, on a way there from the day', async ({ page, mealsApi }, testInfo) => {
+  const how = { promptVersion: '1', photoEdge: 640, status: 'done', durationMs: 6000 } as const;
+  mealsApi.measurements = [
+    {
+      id: '00000000-0000-4000-8000-000000000001',
+      eatenOn: '2026-12-28',
+      kcal: 520,
+      sugar: 6,
+      estimates: [
+        { ...how, estimator: 'hosted', model: 'hosted-model', kcal: 555, sugar: 7, costUsd: 0.013 },
+        { ...how, estimator: 'ollama', model: 'local-model', kcal: 400, sugar: 3, costUsd: null, durationMs: 190_000 },
+      ],
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000002',
+      eatenOn: '2026-12-27',
+      kcal: 700,
+      sugar: 12,
+      estimates: [
+        { ...how, estimator: 'hosted', model: 'hosted-model', kcal: 655, sugar: 10, costUsd: 0.011 },
+        { ...how, estimator: 'ollama', model: 'local-model', kcal: null, sugar: null, costUsd: null, status: 'failed' },
+      ],
+    },
+  ];
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Compare the models' }).click();
+
+  const results = page.getByRole('region', { name: 'Over all meals' }).getByRole('listitem');
+  await expect(results.first()).toContainText('Hosted model');
+  await expect(results.first()).toContainText('40 kcal off per meal');
+  await expect(results.nth(1)).toContainText('120 kcal off per meal');
+  await expect(results.nth(1)).toContainText('1 without an answer');
+  await expect(page.getByRole('region', { name: 'Meal by meal' })).toContainText('Local model: −120 kcal');
+  // Nothing to scroll sideways on a phone
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await testInfo.attach('models', { body: await page.screenshot({ fullPage: true, path: testInfo.outputPath('models.png') }), contentType: 'image/png' });
 });

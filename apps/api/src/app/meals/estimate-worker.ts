@@ -2,7 +2,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import type postgres from 'postgres';
 import { type EstimatedFood, type MealEstimator, PROMPT_VERSION, UnusableAnswerError } from './estimator';
 import { FoodMatcher, type MatchableFood } from './food-match';
-import { toModelPhoto } from './meal-photos';
+import { modelPhotoEdge, toModelPhoto } from './meal-photos';
 
 /** A photo that takes the API down with it must not do so for ever. */
 const MAX_ATTEMPTS = 3;
@@ -21,6 +21,7 @@ interface Job {
   ownerId: string;
   photo: string;
   hint: string | null;
+  photoEdge: number;
 }
 
 export interface WorkerOptions {
@@ -112,17 +113,21 @@ export class EstimateWorker {
     this.#unsaved = undefined;
   }
 
-  /** Takes the oldest waiting photo. SKIP LOCKED: a second API process would take the next one, not the same. */
+  /**
+   * Takes the oldest waiting photo and notes how the model is asked: an
+   * estimate without that note never got to a model. SKIP LOCKED: a second API
+   * process would take the next one, not the same.
+   */
   async #claim(): Promise<Job | undefined> {
     const { sql, estimator, changed } = this.#options;
     const [job] = await sql<Job[]>`
-      UPDATE meal_estimates e SET status = 'running', attempts = attempts + 1
+      UPDATE meal_estimates e SET status = 'running', attempts = attempts + 1, prompt_version = ${PROMPT_VERSION}, photo_edge = ${modelPhotoEdge()}
       FROM meals m
       WHERE m.id = e.meal_id AND e.id = (
         SELECT id FROM meal_estimates WHERE estimator = ${estimator.name} AND status = 'queued'
         ORDER BY queued_at LIMIT 1 FOR UPDATE SKIP LOCKED
       )
-      RETURNING e.id, m.id AS "mealId", m.owner_id AS "ownerId", m.photo_file AS photo, m.hint
+      RETURNING e.id, m.id AS "mealId", m.owner_id AS "ownerId", m.photo_file AS photo, m.hint, e.photo_edge AS "photoEdge"
     `;
     if (job) changed(job.ownerId);
     return job;
@@ -134,14 +139,14 @@ export class EstimateWorker {
     const took = () => Math.round(performance.now() - started);
     let write: () => Promise<void>;
     try {
-      const photo = await toModelPhoto(job.ownerId, job.photo);
+      const photo = await toModelPhoto(job.ownerId, job.photo, job.photoEdge);
       const answer = await estimator.estimate({ photo, hint: job.hint, signal: this.#stop.signal });
       const durationMs = took();
       write = async () => {
         const foods = await matchFoods(sql, answer.foods);
         try {
           await sql`
-            UPDATE meal_estimates SET status = 'done', model = ${answer.model}, prompt_version = ${PROMPT_VERSION}, duration_ms = ${durationMs},
+            UPDATE meal_estimates SET status = 'done', model = ${answer.model}, duration_ms = ${durationMs},
               cost_usd = ${answer.costUsd}, raw_answer = ${answer.raw}, foods = ${sql.json(foods as never)}, error = NULL
             WHERE id = ${job.id}
           `;
@@ -170,7 +175,7 @@ export class EstimateWorker {
   async #fail(job: Job, durationMs: number, error: unknown): Promise<void> {
     const unusable = error instanceof UnusableAnswerError ? error : null;
     await this.#options.sql`
-      UPDATE meal_estimates SET status = 'failed', prompt_version = ${PROMPT_VERSION}, duration_ms = ${durationMs},
+      UPDATE meal_estimates SET status = 'failed', duration_ms = ${durationMs},
         cost_usd = ${unusable?.costUsd ?? null}, raw_answer = ${unusable?.raw ?? null}, foods = '[]',
         error = ${(error instanceof Error ? error.message : String(error)).slice(0, 500)}
       WHERE id = ${job.id}

@@ -81,6 +81,37 @@ export const mealDaySchema = {
   properties: { date: { type: 'string' }, goalKcal: integerOrNull, meals: { type: 'array', items: mealSchema } },
 } as const;
 
+const numberOrNull = { type: ['number', 'null'] } as const;
+
+export const measuredMealSchema = {
+  type: 'object',
+  required: ['id', 'eatenOn', 'kcal', 'sugar', 'estimates'],
+  properties: {
+    id: { type: 'string' },
+    eatenOn: { type: 'string' },
+    kcal: numberOrNull,
+    sugar: numberOrNull,
+    estimates: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['estimator', 'model', 'promptVersion', 'photoEdge', 'status', 'kcal', 'sugar', 'durationMs', 'costUsd'],
+        properties: {
+          estimator: { type: 'string' },
+          model: { type: 'string' },
+          promptVersion: textOrNull,
+          photoEdge: integerOrNull,
+          status: { type: 'string' },
+          kcal: numberOrNull,
+          sugar: numberOrNull,
+          durationMs: integerOrNull,
+          costUsd: numberOrNull,
+        },
+      },
+    },
+  },
+} as const;
+
 /** The text fields sent before the photo; multipart skips the body schema, so the route checks them with this. */
 export const mealFieldsSchema = {
   type: 'object',

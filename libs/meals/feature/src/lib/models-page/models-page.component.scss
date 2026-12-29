@@ -1,0 +1,21 @@
+@use 'sheet';
+@use 'touch-controls' as touch;
+
+ul {
+  @include sheet.rows;
+}
+
+li a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--jost-color-link);
+
+  &:focus-visible {
+    @include touch.focus-ring;
+  }
+}
+
+li span {
+  display: block;
+}

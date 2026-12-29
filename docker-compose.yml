@@ -94,6 +94,7 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OLLAMA_URL=http://ollama:11434
       - OLLAMA_MODEL=qwen3-vl:4b-instruct
+      - MEAL_PHOTO_EDGE=${MEAL_PHOTO_EDGE:-640}
     volumes:
       # Trip photos: uploaded through the site, kept across rebuilds
       - photos_data:/data/photos

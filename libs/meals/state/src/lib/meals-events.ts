@@ -1,6 +1,6 @@
 import { type } from '@ngrx/signals';
 import { eventGroup } from '@ngrx/signals/events';
-import type { FoodDto, MealDayDto, MealDto } from '@jost/models';
+import type { FoodDto, MealDayDto, MealDto, MeasuredMealDto } from '@jost/models';
 
 // Everything that happens in the Meals app, as in Learn (ADR 0006): pages
 // say what the user did, the API group what came of it. Nothing else
@@ -65,6 +65,15 @@ export const settingsPageEvents = eventGroup({
   },
 });
 
+/** How far each model was off, over the weighed meals. */
+export const modelsPageEvents = eventGroup({
+  source: 'Models Page',
+  events: {
+    /** Also to try again. */
+    opened: type<void>(),
+  },
+});
+
 /** What the API answered. */
 export const mealsApiEvents = eventGroup({
   source: 'Meals API',
@@ -88,6 +97,8 @@ export const mealsApiEvents = eventGroup({
     goalLoadFailed: type<{ message: string }>(),
     goalSaved: type<{ kcal: number | null }>(),
     goalSaveFailed: type<{ message: string }>(),
+    measurementsLoaded: type<{ meals: MeasuredMealDto[] }>(),
+    measurementsLoadFailed: type<{ message: string }>(),
   },
 });
 

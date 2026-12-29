@@ -87,6 +87,41 @@ describe('Meals pages', () => {
     await expect.element(page.getByRole('alert')).toHaveTextContent('Your last change to a meal was not saved: No connection to the server');
   });
 
+  it('compares the models over the weighed meals, and each meal', async () => {
+    await open('/models');
+    const estimate = { model: 'big', promptVersion: '1', photoEdge: 640, status: 'done', sugar: null, durationMs: 4000 } as const;
+    http.expectOne('/api/meals/measurements').flush([
+      {
+        id: ID,
+        eatenOn: '2026-12-24',
+        kcal: 500,
+        sugar: null,
+        estimates: [
+          { ...estimate, estimator: 'hosted', kcal: 535, costUsd: 0.02 },
+          { ...estimate, estimator: 'ollama', kcal: 380, costUsd: null },
+        ],
+      },
+    ]);
+
+    await expect.element(page.getByText(/A first impression only/).first()).toBeVisible();
+    const hosted = page.getByRole('region', { name: 'Over all meals' }).getByRole('listitem').first();
+    await expect.element(hosted.getByRole('heading', { name: 'Hosted model' })).toBeVisible();
+    await expect.element(hosted.getByText('35 kcal off per meal')).toBeVisible();
+    await expect.element(hosted.getByText('2.0 US cents')).toBeVisible();
+    await expect.element(page.getByText('Local model: −120 kcal')).toBeVisible();
+    await expect.element(page.getByRole('link', { name: '24 December, 500 kcal' })).toHaveAttribute('href', `/${ID}`);
+  });
+
+  it('offers to load the comparison again', async () => {
+    await open('/models');
+    http.expectOne('/api/meals/measurements').error(new ProgressEvent('error'));
+    await expect.element(page.getByRole('alert')).toMatchTextContent(/No connection to the server/);
+
+    await userEvent.click(page.getByRole('button', { name: 'Try again' }));
+    await vi.waitFor(() => http.expectOne('/api/meals/measurements').flush([]));
+    await expect.element(page.getByText(/No weighed meals yet/)).toBeVisible();
+  });
+
   it('says when a meal is gone, without offering to try again', async () => {
     await open(`/${ID}`);
     await vi.waitFor(() => http.expectOne(`/api/meals/${ID}`).flush({ message: 'gone' }, { status: 404, statusText: 'Not Found' }));

@@ -14,7 +14,7 @@ export interface ComparedEstimate {
   costUsd: number | null;
 }
 
-const NAMES: Record<EstimatorName, string> = { hosted: 'Hosted model', ollama: 'Local model' };
+export const ESTIMATOR_LABELS: Record<EstimatorName, string> = { hosted: 'Hosted model', ollama: 'Local model' };
 
 /** The models side by side, next to what was on the plate (ADR 0021). */
 @Component({
@@ -65,7 +65,7 @@ export class EstimateComparisonComponent {
   readonly sugar = input.required<number | null>();
   readonly estimates = input.required<readonly ComparedEstimate[]>();
 
-  protected readonly names = NAMES;
+  protected readonly names = ESTIMATOR_LABELS;
 
   protected seconds(ms: number): number {
     return Math.max(1, Math.round(ms / 1000));

@@ -10,6 +10,7 @@ import type {
   MealDto,
   MealEstimateDto,
   MealGoalChange,
+  MeasuredMealDto,
   SessionDto,
   SuggestedFoodDto,
 } from '@jost/models';
@@ -43,6 +44,8 @@ export class FakeMealsApi {
   /** Bodies of the uploads, as text: field names and values are readable in it. */
   readonly uploads: string[] = [];
   readonly confirmed: MealConfirm[] = [];
+  /** The weighed meals as the API sums them up. */
+  measurements: MeasuredMealDto[] = [];
 
   async attach(page: Page): Promise<void> {
     await page.route(/\/api\/meals(\/|\?|$)/, route => this.answer(route));
@@ -86,6 +89,7 @@ export class FakeMealsApi {
       this.meals.push(meal);
       return route.fulfill({ status: 201, json: meal });
     }
+    if (path === '/measurements') return route.fulfill({ json: this.measurements });
     if (path === '/foods') {
       const q = (url.searchParams.get('q') ?? '').toLowerCase();
       return route.fulfill({ json: FOODS.filter(({ name }) => name.toLowerCase().includes(q)) });

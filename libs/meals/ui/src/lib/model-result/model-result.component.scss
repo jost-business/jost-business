@@ -1,0 +1,37 @@
+h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.how {
+  margin: 0;
+  color: var(--jost-color-text-soft);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.off {
+  margin: var(--jost-space-2) 0;
+
+  strong {
+    font-size: 1.6rem;
+  }
+}
+
+dl {
+  display: grid;
+  gap: var(--jost-space-1);
+  margin: 0 0 var(--jost-space-2);
+}
+
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--jost-space-3);
+}
+
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}

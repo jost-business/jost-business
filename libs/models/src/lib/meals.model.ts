@@ -161,6 +161,32 @@ export interface MealDto {
   canEdit: boolean;
 }
 
+/** What one model said about a weighed meal, and how it was asked. */
+export interface MeasuredEstimateDto {
+  estimator: EstimatorName;
+  model: string;
+  /** Another prompt or photo size is another measurement, also with the same model. */
+  promptVersion: string | null;
+  /** The longer edge of the photo it got, in pixels. */
+  photoEdge: number | null;
+  status: 'done' | 'failed';
+  /** Null when a food has no clear match or no value: a sum without it would compare something else. */
+  kcal: number | null;
+  sugar: number | null;
+  durationMs: number | null;
+  costUsd: number | null;
+}
+
+/** GET /meals/measurements: the weighed meals the caller may see, the newest first. */
+export interface MeasuredMealDto {
+  id: string;
+  eatenOn: string;
+  /** What was on the scales. */
+  kcal: number | null;
+  sugar: number | null;
+  estimates: MeasuredEstimateDto[];
+}
+
 /** GET /meals?date=YYYY-MM-DD: one day of the caller. */
 export interface MealDayDto {
   date: string;

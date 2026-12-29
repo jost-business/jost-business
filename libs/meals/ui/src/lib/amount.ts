@@ -16,6 +16,22 @@ export function formatTotal({ amount, missing }: NutrientTotals[keyof NutrientTo
   return amount !== null && missing > 0 ? `at least ${formatAmount(amount, unit)}` : formatAmount(amount, unit);
 }
 
+/** A difference with its direction: `+35 kcal`, `−20 kcal`. */
+export function formatDifference(amount: number | null, unit: string): string {
+  if (amount === null) return '–';
+  const size = formatAmount(Math.abs(amount), unit);
+  // Rounded to nothing, it has no direction
+  if (size === formatAmount(0, unit)) return size;
+  return (amount > 0 ? '+' : '−') + size;
+}
+
+@Pipe({ name: 'difference' })
+export class DifferencePipe implements PipeTransform {
+  transform(amount: number | null, unit: string): string {
+    return formatDifference(amount, unit);
+  }
+}
+
 @Pipe({ name: 'amount' })
 export class AmountPipe implements PipeTransform {
   transform(amount: number | null, unit: string): string {

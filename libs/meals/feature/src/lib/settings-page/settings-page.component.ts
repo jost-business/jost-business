@@ -4,18 +4,18 @@ import { injectDispatch } from '@ngrx/signals/events';
 import { MAX_GOAL_KCAL, MIN_GOAL_KCAL } from '@jost/models';
 import { GoalStore, settingsPageEvents } from '@jost/meals/state';
 
-/** The one number the user sets: calories a day not to go over. */
+/** The one number the user sets, calories a day not to go over, and the way to the comparison of the models. */
 @Component({
   selector: 'jost-meals-settings-page',
   imports: [RouterLink],
   template: `
     <header>
       <a routerLink="/">Back to the day</a>
-      <h1>Daily goal</h1>
+      <h1>Settings</h1>
     </header>
 
     <section aria-labelledby="goal-title">
-      <h2 id="goal-title">Calories a day</h2>
+      <h2 id="goal-title">Daily goal</h2>
       @switch (store.status()) {
         @case ('loading') {
           <p class="soft">Loading…</p>
@@ -26,7 +26,7 @@ import { GoalStore, settingsPageEvents } from '@jost/meals/state';
         }
         @case ('ready') {
           <form (submit)="save($event)">
-            <label for="goal">Not more than (kcal)</label>
+            <label for="goal">Calories a day, not more than (kcal)</label>
             <input
               #field
               id="goal"
@@ -48,6 +48,12 @@ import { GoalStore, settingsPageEvents } from '@jost/meals/state';
           </form>
         }
       }
+    </section>
+
+    <section aria-labelledby="models-title">
+      <h2 id="models-title">Models</h2>
+      <p class="soft">The meals you weighed show how close the models come.</p>
+      <a class="more" routerLink="/models">Compare the models</a>
     </section>
   `,
   styleUrls: ['../page.scss', './settings-page.component.scss'],

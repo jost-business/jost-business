@@ -18,8 +18,13 @@ export const MEALS_ROUTES: Route[] = [
   },
   {
     path: 'settings',
-    title: 'Daily goal · Meals',
+    title: 'Settings · Meals',
     loadComponent: () => import('./settings-page/settings-page.component').then(m => m.SettingsPageComponent),
+  },
+  {
+    path: 'models',
+    title: 'Models · Meals',
+    loadComponent: () => import('./models-page/models-page.component').then(m => m.ModelsPageComponent),
   },
   {
     path: ':id',

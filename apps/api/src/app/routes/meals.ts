@@ -14,7 +14,9 @@ import {
   mealFieldsSchema,
   mealIdParams,
   mealSchema,
+  measuredMealSchema,
 } from '../meals/meal-schema';
+import { loadMeasurements } from '../meals/measurements';
 import { loadFoods, loadMeals } from '../meals/meals';
 import { newPhotoName, toGalleryPhoto } from '../photos/photos';
 import { authorize } from '../plugins/authz';
@@ -67,6 +69,13 @@ export default async function (fastify: FastifyInstance) {
       const [goalKcal, ofDay] = await Promise.all([goalOn(id, date), meals(request, sql`m.owner_id = ${id} AND m.eaten_on = ${date}::date`)]);
       return { date, goalKcal, meals: ofDay };
     },
+  );
+
+  // How far each model was off. An admin's list has everybody's weighed meals: the more there are, the more it says
+  fastify.get(
+    '/meals/measurements',
+    { config: { authorize: useMeals }, schema: { response: { 200: { type: 'array', items: measuredMealSchema } } } },
+    async request => loadMeasurements(sql, pdp.filter(subject(request), 'can_view', 'meal', sql`m.id`)),
   );
 
   // multipart/form-data: id, eatenAt, eatenOn, hint, then the photo

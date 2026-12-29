@@ -1,8 +1,8 @@
 # Meals app: decisions and draft specification
 
 A calorie counter as a PWA at `/meals/`: take a photo of a plate, check what
-the app recognised, see the day's nutrients. Status: **slice 1 is built**
-(2026-12-29), not deployed yet; the later slices are a draft.
+the app recognised, see the day's nutrients. Status: **slices 1 and 2 are
+built** (2026-12-29), not deployed yet; the later ones are a draft.
 The model behind it is [ADR-0021](../adr/0021-estimate-meals-with-a-local-and-a-hosted-model.md)
 (Accepted).
 
@@ -75,7 +75,8 @@ Foods can still be added on its check page.
 | Day         | `/meals/`         | Calories against the goal, the day's total of every nutrient, each meal with calories and sugar |
 | Add         | `/meals/add`      | Photo, hint, time                                                                               |
 | Check, edit | `/meals/:id`      | Photo, foods, grams, nutrients, both estimates                                                  |
-| Settings    | `/meals/settings` | Daily goal                                                                                      |
+| Settings    | `/meals/settings` | Daily goal, the way to the models                                                               |
+| Models      | `/meals/models`   | How far each model was off on the weighed meals, over all and per meal                          |
 
 ## Nutrients
 
@@ -164,7 +165,15 @@ we measure the model.
    estimates on the meal. **Built.** An admin can open any meal by its address;
    an overview of the meals of others is still missing.
 2. **Measuring:** an overview of both models over the weighed meals (error in
-   calories per meal, then sugar, time, cost), smaller images. Then choose.
+   calories per meal, then sugar, time, cost), smaller images. **Built.** Then
+   weigh about 30 meals and choose.
+   - Only complete sums are compared. A failed answer, or one with a food the
+     table cannot settle, is counted next to the numbers, not mixed in.
+   - A meal whose note names a weight does not count: the models trust the note.
+     Write what the photo hides ("fried in oil"), not the grams, when weighing.
+   - The size of the photo is a setting (`MEAL_PHOTO_EDGE`), stored with each
+     estimate. Another size, prompt or model is measured by itself.
+   - The admin's overview covers the weighed meals of all accounts.
 3. **Every day:** "eat again", remembered corrections, week and month.
 4. **Later:** barcodes (Open Food Facts; its licence, ODbL, has to be checked
    first; Safari has no `BarcodeDetector`), photos taken offline.

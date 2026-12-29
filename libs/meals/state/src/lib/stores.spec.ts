@@ -154,6 +154,7 @@ describe('Meals stores', () => {
       api.foods('rice'),
       api.goal('2026-12-29'),
       api.setGoal({ kcal: null, from: '2026-12-29' }),
+      api.measurements(),
     ];
     for (const call of calls) call.subscribe();
 

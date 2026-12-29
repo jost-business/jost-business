@@ -5,5 +5,7 @@ export * from './lib/new-meal.store';
 export * from './lib/meal.store';
 export * from './lib/food-search.store';
 export * from './lib/goal.store';
+export * from './lib/measurement.store';
+export { off, type ModelResult } from './lib/compare-models';
 export * from './lib/app-update.store';
 export { MealApi } from './lib/meal-api';

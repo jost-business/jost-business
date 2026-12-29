@@ -11,3 +11,14 @@ input {
 
   width: 8rem;
 }
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--jost-color-link);
+
+  &:focus-visible {
+    @include touch.focus-ring;
+  }
+}
