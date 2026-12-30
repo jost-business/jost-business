@@ -147,6 +147,13 @@ export const mealFieldsSchema = {
   },
 } as const;
 
+export const mealCopySchema = {
+  type: 'object',
+  required: ['id', 'eatenAt', 'eatenOn'],
+  additionalProperties: false,
+  properties: { id: { type: 'string', format: 'uuid' }, eatenAt: { type: 'string', format: 'date-time' }, eatenOn: daySchema },
+} as const;
+
 const grams = { type: 'integer', minimum: 1, maximum: MAX_ITEM_GRAMS } as const;
 
 export const mealConfirmSchema = {

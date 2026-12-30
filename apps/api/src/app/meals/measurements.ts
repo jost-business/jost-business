@@ -27,6 +27,8 @@ export async function loadMeasurements(sql: postgres.Sql, visible: Fragment): Pr
   const meals = await sql<{ id: string; eatenOn: string }[]>`
     SELECT m.id, to_char(m.eaten_on, 'YYYY-MM-DD') AS "eatenOn" FROM meals m
     WHERE m.weighed AND m.confirmed_at IS NOT NULL AND coalesce(m.hint, '') !~* ${NOTED_WEIGHT} AND ${visible}
+      -- One eaten again was never shown to a model
+      AND EXISTS (SELECT 1 FROM meal_estimates e WHERE e.meal_id = m.id)
     ORDER BY m.eaten_at DESC LIMIT ${MAX_MEALS}
   `;
   if (meals.length === 0) return [];

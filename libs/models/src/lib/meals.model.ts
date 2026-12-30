@@ -221,6 +221,14 @@ export interface MealCreate {
   hint?: string;
 }
 
+/** POST /meals/:id/copies: the same meal eaten again. */
+export interface MealCopy {
+  /** Made by the app: sent again after a lost answer, it is still one meal. */
+  id: string;
+  eatenAt: string;
+  eatenOn: string;
+}
+
 export interface MealItemInput {
   foodId: number;
   grams: number;

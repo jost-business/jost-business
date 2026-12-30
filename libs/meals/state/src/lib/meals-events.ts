@@ -43,6 +43,8 @@ export const mealPageEvents = eventGroup({
     weighedChanged: type<{ weighed: boolean }>(),
     confirmed: type<void>(),
     deleted: type<void>(),
+    /** The same meal again; `copyId`: of the new one, so sending it twice makes one meal. */
+    eatenAgain: type<{ copyId: string; eatenAt: string; eatenOn: string }>(),
     /** Ask the models that failed once more. */
     estimatesRequested: type<void>(),
   },
@@ -97,9 +99,11 @@ export const mealsApiEvents = eventGroup({
     mealLoadFailed: type<{ message: string; gone: boolean }>(),
     mealConfirmed: type<{ meal: MealDto }>(),
     mealDeleted: type<{ id: string; eatenOn: string }>(),
+    /** `from`: the meal that was eaten again. */
+    mealCopied: type<{ from: string; meal: MealDto }>(),
     /** The failed models are asked once more. */
     estimatesQueued: type<{ meal: MealDto }>(),
-    /** Confirming, deleting or asking the models again failed. `id`: the user may be at another meal by now. */
+    /** Confirming, deleting, repeating or asking the models again failed. `id`: the user may be at another meal by now. */
     mealChangeFailed: type<{ id: string; message: string }>(),
     foodsFound: type<{ foods: FoodDto[] }>(),
     foodSearchFailed: type<{ message: string }>(),

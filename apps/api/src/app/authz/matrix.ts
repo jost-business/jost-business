@@ -253,7 +253,7 @@ export const MATRIX: readonly MatrixRow[] = [
     derivedFrom: '`owner or admin from parent`',
   },
   {
-    useCase: 'Confirm, change or delete a meal, estimate it again (the eater ate it)',
+    useCase: 'Confirm, change, repeat or delete a meal, estimate it again (the eater ate it)',
     action: 'can_edit',
     resource: { type: 'meal', id: FIXTURES.meal },
     allowed: ['eater'],

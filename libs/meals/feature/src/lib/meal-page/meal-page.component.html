@@ -1,6 +1,6 @@
 <header>
   <a routerLink="/" [queryParams]="dayParams()">Back to the day</a>
-  <h1>{{ confirmed() ? 'Meal' : 'Check the meal' }}</h1>
+  <h1 #heading tabindex="-1">{{ confirmed() ? 'Meal' : 'Check the meal' }}</h1>
   @if (store.loaded(); as meal) {
     <p class="soft">{{ meal.eatenAt | date: 'EEEE, d MMMM, HH:mm' }}</p>
   }
@@ -21,6 +21,8 @@
     Looking at the photo… The foods appear here by themselves; you can leave the page meanwhile.
   } @else if (!store.loaded() && !store.error()) {
     Loading…
+  } @else if (store.justCopied()) {
+    Added again for now, and counted. Change the weights if they differ this time.
   }
 </p>
 
@@ -38,7 +40,8 @@
     </div>
   }
   @if (!waiting()) {
-    <section aria-labelledby="foods-title">
+    <!-- A change made while saving would be lost -->
+    <section aria-labelledby="foods-title" [attr.inert]="store.busy() ? '' : null">
       <h2 id="foods-title">On the plate</h2>
       @if (store.unmatchedCount(); as open) {
         <p class="choose">Choose {{ open === 1 ? '1 food' : open + ' foods' }} from the table: the photo did not settle {{ open === 1 ? 'it' : 'them' }}.</p>
@@ -78,10 +81,19 @@
         <span class="soft">{{ store.totals().sugar.amount | amount: 'g' }} sugar</span>
       </p>
       @if (meal.canEdit) {
-        <label class="weighed">
-          <input #weighed type="checkbox" [checked]="store.weighed()" (change)="dispatch.weighedChanged({ weighed: weighed.checked })" />
-          <span>I weighed the foods<br /><small class="soft">Only weighed meals show which model estimates better.</small></span>
-        </label>
+        <!-- Eaten again, no model has seen it: nothing to compare the scales with -->
+        @if (store.estimates().length > 0) {
+          <label class="weighed">
+            <input
+              #weighed
+              type="checkbox"
+              [disabled]="store.busy()"
+              [checked]="store.weighed()"
+              (change)="dispatch.weighedChanged({ weighed: weighed.checked })"
+            />
+            <span>I weighed the foods<br /><small class="soft">Only weighed meals show which model estimates better.</small></span>
+          </label>
+        }
         @if (store.changeError(); as error) {
           <p class="error" role="alert">{{ error }}</p>
         }
@@ -89,6 +101,10 @@
           <button type="button" class="primary" [disabled]="!store.canConfirm()" (click)="dispatch.confirmed()">
             {{ store.busy() ? 'Saving…' : confirmed() ? 'Save' : 'Confirm' }}
           </button>
+          @if (confirmed() && !store.justCopied()) {
+            <!-- It repeats what is saved: changes come first -->
+            <button type="button" [disabled]="store.busy() || store.edited()" (click)="eatAgain()">Eat again now</button>
+          }
           <button type="button" class="quiet-danger" [disabled]="store.busy()" (click)="deleting.showModal()">Delete meal</button>
         </div>
       }

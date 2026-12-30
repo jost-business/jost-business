@@ -152,6 +152,7 @@ describe('Meals stores', () => {
       api.confirm('m1', { items: [], weighed: false, version: 0 }),
       api.delete('m1'),
       api.estimateAgain('m1'),
+      api.eatAgain('m1', { ...EATEN, id: 'new' }),
       api.foods('rice'),
       api.goal('2026-12-29'),
       api.setGoal({ kcal: null, from: '2026-12-29' }),

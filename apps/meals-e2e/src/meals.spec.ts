@@ -203,3 +203,30 @@ test('a month at a glance leads to each of its days', async ({ page, mealsApi },
   await days.nth(11).getByRole('link').click();
   await expect(page.getByRole('heading', { name: 'Thursday, 12 March' })).toBeVisible();
 });
+
+test('a meal of another day is eaten again today', async ({ page, mealsApi }) => {
+  mealsApi.meals = [
+    {
+      id: '00000000-0000-4000-8000-000000000001',
+      eatenAt: '2026-03-10T11:00:00.000Z',
+      eatenOn: '2026-03-10',
+      hint: null,
+      status: 'confirmed',
+      weighed: false,
+      items: [{ foodId: RICE.id, name: RICE.name, grams: 200, values: RICE.values, suggestedName: null, suggestedGrams: null }],
+      estimates: [SUGGESTION],
+      version: 1,
+      canEdit: true,
+    },
+  ];
+  await page.goto('/?date=2026-03-10');
+  await page.getByRole('link', { name: /260 kcal/ }).click();
+  await page.getByRole('button', { name: 'Eat again now' }).click();
+  await expect(page).not.toHaveURL(/000000000001$/);
+
+  await page.getByRole('group', { name: 'Weight of Rice, cooked' }).getByRole('button', { name: '10 g less' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Eaten' })).toContainText('247 kcal');
+});

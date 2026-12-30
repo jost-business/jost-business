@@ -75,6 +75,41 @@ describe('Meals pages', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/?date=2026-12-24'));
   });
 
+  it('adds the meal again for now, once however often it is tried, and opens the new one', async () => {
+    await open(`/${ID}`);
+    await answerMeal(CONFIRMED);
+    const button = page.getByRole('button', { name: 'Eat again now' });
+    await userEvent.click(button);
+    const first = http.expectOne(`/api/meals/${ID}/copies`);
+    first.error(new ProgressEvent('error'));
+    await expect.element(page.getByRole('alert')).toHaveTextContent('No connection to the server');
+
+    await userEvent.click(button);
+    const second = await vi.waitFor(() => http.expectOne(`/api/meals/${ID}/copies`));
+    expect(second.request.body.id).toBe(first.request.body.id);
+    const copy = '00000000-0000-4000-8000-000000000002';
+    second.flush({ ...CONFIRMED, id: copy, estimates: [] });
+
+    await vi.waitFor(() => http.expectOne(`/api/meals/${copy}`).flush({ ...CONFIRMED, id: copy, estimates: [] }));
+    expect(TestBed.inject(Router).url).toBe(`/${copy}`);
+    await expect.element(page.getByText('Rice, cooked', { exact: true })).toBeVisible();
+    expect(page.getByRole('checkbox').elements()).toHaveLength(0);
+    // Said where the button was, so nobody adds it twice to be sure
+    await expect.element(page.getByRole('status')).toMatchTextContent(/Added again for now/);
+    await expect.element(page.getByRole('heading', { level: 1 })).toHaveFocus();
+    await expect.element(button).not.toBeInTheDocument();
+  });
+
+  it('repeats a meal only as it is saved', async () => {
+    await open(`/${ID}`);
+    await answerMeal(CONFIRMED);
+    const button = page.getByRole('button', { name: 'Eat again now' });
+    await expect.element(button).toBeEnabled();
+    // Changed, but not saved: it would repeat something else than what is shown
+    await userEvent.click(page.getByRole('button', { name: '10 g less' }));
+    await expect.element(button).toBeDisabled();
+  });
+
   it('says on the day that a change failed after its page was left', async () => {
     await open(`/${ID}`);
     await answerMeal(CONFIRMED);

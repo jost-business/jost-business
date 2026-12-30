@@ -289,6 +289,32 @@ describe('MealStore', () => {
     expect(store.rows()[1]).toMatchObject({ food: RICE, remembered: false });
   });
 
+  it('says that a meal was just added again, and leaves another open one alone', () => {
+    const now = { eatenAt: '2026-12-30T11:00:00.000Z', eatenOn: '2026-12-30' };
+    const copies = `/api/meals/${ID}/copies`;
+    open(meal({ status: 'confirmed' }));
+    dispatcher.dispatch(mealPageEvents.eatenAgain({ copyId: 'c1', ...now }));
+    const late = http.expectOne(copies);
+
+    dispatcher.dispatch(mealPageEvents.opened({ id: 'm2' }));
+    http.expectOne('/api/meals/m2').flush(meal({ id: 'm2', status: 'confirmed' }));
+    dispatcher.dispatch(mealPageEvents.deleted());
+    late.flush(meal({ id: 'c1', status: 'confirmed' }));
+    expect(store.busy()).toBe(true);
+    http.expectOne({ method: 'DELETE', url: '/api/meals/m2' }).flush(null);
+    dispatcher.dispatch(mealPageEvents.opened({ id: 'c1' }));
+    http.expectOne('/api/meals/c1').flush(meal({ id: 'c1', status: 'confirmed' }));
+    expect(store.justCopied()).toBe(false);
+
+    open(meal({ status: 'confirmed' }));
+    dispatcher.dispatch(mealPageEvents.eatenAgain({ copyId: 'c2', ...now }));
+    http.expectOne(copies).flush(meal({ id: 'c2', status: 'confirmed' }));
+    expect(store.justCopied()).toBe(false);
+    dispatcher.dispatch(mealPageEvents.opened({ id: 'c2' }));
+    http.expectOne('/api/meals/c2').flush(meal({ id: 'c2', status: 'confirmed' }));
+    expect(store.justCopied()).toBe(true);
+  });
+
   it('forgets the meal and stops listening when the page closes', () => {
     open(meal({ estimates: [suggestion] }));
 

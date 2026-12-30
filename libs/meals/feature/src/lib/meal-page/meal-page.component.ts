@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, type ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -36,6 +36,9 @@ export class MealPageComponent {
   protected readonly photoUrl = computed(() => this.api.photoUrl(this.id()));
   protected readonly dayParams = computed(() => dayParams(this.store.loaded()?.eatenOn));
   protected readonly confirmed = computed(() => this.store.loaded()?.status === 'confirmed');
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  /** One per meal opened: tapped again after a lost answer, it is still one new meal. */
+  private readonly copyId = computed(() => (this.id(), crypto.randomUUID()));
   protected readonly isFull = computed(() => this.store.rows().length >= MAX_MEAL_ITEMS);
   /** Nothing to edit yet, and a model is still at it. */
   protected readonly waiting = computed(() => this.store.loaded()?.status === 'estimating' && this.store.rows().length === 0);
@@ -45,6 +48,10 @@ export class MealPageComponent {
     effect(() => {
       const id = this.id();
       untracked(() => this.dispatch.opened({ id }));
+    });
+    // The button tapped is gone on the page of the new meal: start at its top
+    effect(() => {
+      if (this.store.justCopied()) this.heading().nativeElement.focus();
     });
     const router = inject(Router);
     inject(Events)
@@ -56,7 +63,19 @@ export class MealPageComponent {
         const day = 'meal' in payload ? payload.meal.eatenOn : payload.eatenOn;
         void router.navigate(['/'], { queryParams: dayParams(day) });
       });
+    inject(Events)
+      .on(mealsApiEvents.mealCopied)
+      .pipe(takeUntilDestroyed())
+      // To the new one: the weights may be others this time
+      .subscribe(({ payload }) => {
+        if (payload.from === this.id()) void router.navigate(['/', payload.meal.id]);
+      });
     inject(DestroyRef).onDestroy(() => this.dispatch.closed());
+  }
+
+  protected eatAgain(): void {
+    const now = new Date();
+    this.dispatch.eatenAgain({ copyId: this.copyId(), eatenAt: now.toISOString(), eatenOn: dayOf(now) });
   }
 
   protected pickFor(row: MealRow): void {

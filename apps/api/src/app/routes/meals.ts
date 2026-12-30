@@ -5,6 +5,7 @@ import {
   MAX_DAYS,
   MAX_HINT_LENGTH,
   type MealConfirm,
+  type MealCopy,
   type MealCreate,
   type MealDayDto,
   type MealDto,
@@ -13,7 +14,7 @@ import {
 } from '@jost/models';
 import { loadDaySummaries } from '../meals/day-summaries';
 import { foodMatcher } from '../meals/estimate-worker';
-import { deleteMealPhoto, mealPhotoFile, mealsDir, saveMealPhoto } from '../meals/meal-photos';
+import { copyMealPhoto, deleteMealPhoto, mealPhotoFile, mealsDir, saveMealPhoto } from '../meals/meal-photos';
 import {
   daySchema,
   daySummarySchema,
@@ -21,6 +22,7 @@ import {
   goalChangeSchema,
   goalSchema,
   mealConfirmSchema,
+  mealCopySchema,
   mealDaySchema,
   mealFieldsSchema,
   mealIdParams,
@@ -41,6 +43,7 @@ const MAX_FOODS_FOUND = 20;
 const PHOTO_LIMIT = { max: 60, timeWindow: '1 hour' };
 const ASK_AGAIN_LIMIT = { max: 30, timeWindow: '1 hour' };
 const GONE_MESSAGE = 'This meal was deleted meanwhile';
+const OFF_MESSAGE = 'Meals is turned off for this account';
 
 /**
  * The Meals app (docs/meals/spec.md, ADR 0021). A meal starts with a photo
@@ -56,6 +59,11 @@ export default async function (fastify: FastifyInstance) {
   const editMeal = authorize('meal', 'can_edit', { param: 'id' });
 
   const meals = (request: FastifyRequest, where: Fragment) => loadMeals(sql, where, pdp.filter(subject(request), 'can_edit', 'meal', sql`m.id`));
+
+  async function hasMeals(request: FastifyRequest): Promise<boolean> {
+    const [app] = await pdp.evaluations([{ subject: subject(request), action: { name: 'can_view' }, resource: { type: 'app', id: 'meals' } }]);
+    return app?.decision ?? false;
+  }
 
   /** Answers the meal as it is now, after telling the owner's tabs. */
   async function changed(request: FastifyRequest<{ Params: IdParams }>, reply: FastifyReply): Promise<MealDto> {
@@ -231,6 +239,58 @@ export default async function (fastify: FastifyInstance) {
     },
   );
 
+  // The same meal again, confirmed at once with the foods, weights and values it had. No model is asked
+  fastify.post<{ Params: IdParams; Body: MealCopy }>(
+    '/meals/:id/copies',
+    { config: { authorize: editMeal }, schema: { params: mealIdParams, body: mealCopySchema, response: { 201: mealSchema } } },
+    async (request, reply) => {
+      const { id, eatenAt, eatenOn } = request.body;
+      const ownerId = subject(request).id;
+      // It adds a meal, so it needs the app itself, not only a meal from when the account still had it
+      if (!(await hasMeals(request))) return reply.forbidden(OFF_MESSAGE);
+      const [source] = await sql<{ photo: string; confirmed: boolean }[]>`
+        SELECT photo_file AS photo, confirmed_at IS NOT NULL AS confirmed FROM meals WHERE id = ${request.params.id}
+      `;
+      if (!source) return reply.notFound(GONE_MESSAGE);
+      if (!source.confirmed) return reply.conflict('Confirm this meal first');
+
+      const photo = newPhotoName();
+      let isNew = false;
+      try {
+        await copyMealPhoto(ownerId, source.photo, photo);
+        isNew = await sql.begin(async tx => {
+          // Held until the end: deleted halfway through, it would leave a copy without foods that counts as 0 kcal
+          const [there] = await tx`SELECT 1 FROM meals WHERE id = ${request.params.id} FOR SHARE`;
+          if (!there) return false;
+          const [added] = await tx`
+            INSERT INTO meals (id, owner_id, eaten_at, eaten_on, hint, photo_file, confirmed_at, saved_at)
+            SELECT ${id}, owner_id, ${eatenAt}, ${eatenOn}, hint, ${photo}, now(), now() FROM meals WHERE id = ${request.params.id}
+            ON CONFLICT (id) DO NOTHING RETURNING id
+          `;
+          if (!added) return false;
+          // Without what a model had said: these foods are the user's choice, not a suggestion
+          await tx`
+            INSERT INTO meal_items (meal_id, position, food_id, name, grams, nutrients)
+            SELECT ${id}, position, food_id, name, grams, nutrients FROM meal_items WHERE meal_id = ${request.params.id}
+          `;
+          return true;
+        });
+      } catch (error) {
+        // Deleted on another device meanwhile, with its photo
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return reply.notFound(GONE_MESSAGE);
+        throw error;
+      } finally {
+        // Nothing points to the copy when the meal was not saved, or was there already
+        if (!isNew) await deleteMealPhoto(ownerId, photo);
+      }
+      if (isNew) accessEvents.notify([ownerId], 'meals-changed');
+      const [meal] = await meals(request, sql`m.id = ${id} AND m.owner_id = ${ownerId}`);
+      if (meal) return reply.code(201).send(meal);
+      const [taken] = await sql`SELECT 1 FROM meals WHERE id = ${id}`;
+      return taken ? reply.conflict('This id belongs to another meal') : reply.notFound(GONE_MESSAGE);
+    },
+  );
+
   fastify.delete<{ Params: IdParams }>('/meals/:id', { config: { authorize: editMeal }, schema: { params: mealIdParams } }, async (request, reply) => {
     const [gone] = await sql<{ ownerId: string; photo: string }[]>`
         DELETE FROM meals WHERE id = ${request.params.id} RETURNING owner_id AS "ownerId", photo_file AS photo
@@ -248,8 +308,7 @@ export default async function (fastify: FastifyInstance) {
     async (request, reply) => {
       const { id } = request.params;
       // It costs money, so it needs the app itself, not only a meal from when the account still had it
-      const [app] = await pdp.evaluations([{ subject: subject(request), action: { name: 'can_view' }, resource: { type: 'app', id: 'meals' } }]);
-      if (!app?.decision) return reply.forbidden('Meals is turned off for this account');
+      if (!(await hasMeals(request))) return reply.forbidden(OFF_MESSAGE);
       const estimates = mealEstimates.estimators.map(({ name: estimator, model }, position) => ({ meal_id: id, estimator, position, model }));
       if (estimates.length === 0) return reply.conflict('No model is turned on: add the foods yourself');
       await sql.begin(async tx => {

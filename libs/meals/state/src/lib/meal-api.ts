@@ -1,7 +1,18 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import type { Observable } from 'rxjs';
-import type { DaySummaryDto, FoodDto, MealConfirm, MealCreate, MealDayDto, MealDto, MealGoalChange, MealGoalDto, MeasuredMealDto } from '@jost/models';
+import type {
+  DaySummaryDto,
+  FoodDto,
+  MealConfirm,
+  MealCopy,
+  MealCreate,
+  MealDayDto,
+  MealDto,
+  MealGoalChange,
+  MealGoalDto,
+  MeasuredMealDto,
+} from '@jost/models';
 import { API_BASE_URL, BYPASS_SERVICE_WORKER } from '@jost/shared';
 
 /** Past the service worker, whose own 504 would hide that there is no connection. */
@@ -42,6 +53,10 @@ export class MealApi {
 
   estimateAgain(id: string): Observable<MealDto> {
     return this.http.post<MealDto>(`${this.of(id)}/estimates`, null, { headers });
+  }
+
+  eatAgain(id: string, copy: MealCopy): Observable<MealDto> {
+    return this.http.post<MealDto>(`${this.of(id)}/copies`, copy, { headers });
   }
 
   /** For an <img>: the session cookie goes along by itself. */

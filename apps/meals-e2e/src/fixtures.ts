@@ -7,6 +7,7 @@ import type {
   EvaluationsResponse,
   FoodDto,
   MealConfirm,
+  MealCopy,
   MealDayDto,
   MealDto,
   MealEstimateDto,
@@ -113,6 +114,11 @@ export class FakeMealsApi {
     const meal = this.meals.find(known => known.id === id);
     if (!meal) return route.fulfill({ status: 404, json: { message: 'This meal was deleted meanwhile' } });
     if (part === 'photo') return route.fulfill({ contentType: 'image/png', body: PIXEL });
+    if (part === 'copies') {
+      const copy: MealDto = { ...meal, ...(request.postDataJSON() as MealCopy), weighed: false, estimates: [], version: 0 };
+      this.meals.push(copy);
+      return route.fulfill({ status: 201, json: copy });
+    }
     if (method === 'DELETE') {
       this.meals = this.meals.filter(known => known !== meal);
       return route.fulfill({ status: 204 });

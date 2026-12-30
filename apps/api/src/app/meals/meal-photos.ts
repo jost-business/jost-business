@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
@@ -29,6 +29,11 @@ export const mealPhotoFile = (ownerId: string, name: string) => `${ownerId}/${na
 export async function saveMealPhoto(ownerId: string, name: string, photo: Buffer): Promise<void> {
   await mkdir(join(mealsDir(), ownerId), { recursive: true });
   await writeFile(join(mealsDir(), ownerId, name), photo);
+}
+
+/** A photo of its own for each meal: deleting one leaves the other alone. */
+export async function copyMealPhoto(ownerId: string, name: string, copy: string): Promise<void> {
+  await copyFile(join(mealsDir(), ownerId, name), join(mealsDir(), ownerId, copy));
 }
 
 export async function deleteMealPhoto(ownerId: string, name: string): Promise<void> {

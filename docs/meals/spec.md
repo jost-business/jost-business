@@ -1,8 +1,8 @@
 # Meals app: decisions and draft specification
 
 A calorie counter as a PWA at `/meals/`: take a photo of a plate, check what
-the app recognised, see the day's nutrients. Status: **slices 1 and 2 and
-most of 3 are built** (2026-12-30), not deployed yet; the rest is a draft.
+the app recognised, see the day's nutrients. Status: **slices 1 to 3 are
+built** (2026-12-30), not deployed yet; the rest is a draft.
 The model behind it is [ADR-0021](../adr/0021-estimate-meals-with-a-local-and-a-hosted-model.md)
 (Accepted).
 
@@ -23,8 +23,9 @@ The model behind it is [ADR-0021](../adr/0021-estimate-meals-with-a-local-and-a-
 - Weighing about 30 meals to measure the app comes later, not at the start.
 - An admin turns the app on per account, like Learn SRS (ADR 0017).
 - Photos are kept until their meal is deleted.
-- **A meal always starts with a photo.** There is no separate way to enter one
-  by hand; what the model suggests can be corrected.
+- **A new meal always starts with a photo.** There is no separate way to enter
+  one by hand; what the model suggests can be corrected. The one exception is
+  eating a saved meal again (2026-12-30): it takes the old photo along.
 - English only: the UI, the food names and the search.
 - State through SignalStore events, as in Learn (ADR 0006).
 
@@ -181,8 +182,9 @@ we measure the model.
      clear it only comes first among the choices. From their own meals only;
      comparing the models ignores it.
    - An average day counts only days that are over with all meals checked.
-   - **Open:** "eat again" would add a meal without a new photo, against the
-     rule that a meal always starts with one. The user decides.
+   - Eat again: a confirmed meal is added once more for now, with its photo,
+     foods and weights, and opens for changes. No model is asked, so it does
+     not count in the comparison.
 4. **Later:** barcodes (Open Food Facts; its licence, ODbL, has to be checked
    first; Safari has no `BarcodeDetector`), photos taken offline.
 

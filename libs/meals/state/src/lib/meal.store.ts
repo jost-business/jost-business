@@ -60,11 +60,13 @@ interface MealState {
   filledFrom: EstimatorName | null;
   /** The user changed something that is not saved. */
   edited: boolean;
-  /** Confirming, deleting or asking again is on its way. */
+  /** Confirming, deleting, repeating or asking again is on its way. */
   busy: boolean;
   changeError: string | null;
   /** Of the meal the rows came from: the API refuses to overwrite a newer one. */
   version: number;
+  /** The meal just made by eating another again: its page says so. */
+  copied: string | null;
   /** Something newer than `loaded` is known to be there and has not been read. */
   stale: boolean;
 }
@@ -82,6 +84,7 @@ const CLOSED: MealState = {
   busy: false,
   changeError: null,
   version: 0,
+  copied: null,
   stale: false,
 };
 
@@ -98,7 +101,8 @@ export const MealStore = signalStore(
 
   withState<MealState>(CLOSED),
 
-  withComputed(({ loaded, rows, busy }) => ({
+  withComputed(({ id, loaded, rows, busy, copied }) => ({
+    justCopied: computed(() => copied() !== null && copied() === id()),
     /** What the rows hold together, following every change. */
     totals: computed(() => sumNutrients(rows().flatMap(({ food, grams }) => (food ? [{ grams, values: food.values }] : [])))),
     foodCount: computed(() => rows().filter(({ food }) => food).length),
@@ -109,7 +113,7 @@ export const MealStore = signalStore(
   })),
 
   withReducer(
-    on(mealPageEvents.opened, ({ payload }) => ({ ...CLOSED, id: payload.id, stale: true })),
+    on(mealPageEvents.opened, ({ payload: { id } }, { copied }) => ({ ...CLOSED, id, stale: true, copied: copied === id ? id : null })),
     on(mealPageEvents.closed, () => CLOSED),
     on(mealPageEvents.retried, () => ({ error: null })),
 
@@ -131,12 +135,16 @@ export const MealStore = signalStore(
     on(mealPageEvents.rowRemoved, ({ payload }, { rows }) => ({ rows: rows.filter(({ key }) => key !== payload.key), edited: true })),
     on(mealPageEvents.weighedChanged, ({ payload }) => ({ weighed: payload.weighed, edited: true })),
 
-    on(mealPageEvents.confirmed, mealPageEvents.deleted, mealPageEvents.estimatesRequested, () => ({ busy: true, changeError: null })),
+    on(mealPageEvents.confirmed, mealPageEvents.deleted, mealPageEvents.eatenAgain, mealPageEvents.estimatesRequested, () => ({
+      busy: true,
+      changeError: null,
+    })),
     // An answer may come when the user is at another meal already: it must not touch that one
     on(mealsApiEvents.mealConfirmed, ({ payload: { meal } }, state) =>
       meal.id === state.id ? { busy: false, edited: false, ...shown(meal, { ...state, edited: false }) } : {},
     ),
     on(mealsApiEvents.mealDeleted, ({ payload }, { id }) => (payload.id === id ? { busy: false, edited: false } : {})),
+    on(mealsApiEvents.mealCopied, ({ payload }, { id }) => (payload.from === id ? { busy: false, copied: payload.meal.id } : {})),
     on(mealsApiEvents.estimatesQueued, ({ payload: { meal } }, state) => (meal.id === state.id ? { busy: false, ...shown(meal, state) } : {})),
     on(mealsApiEvents.mealChangeFailed, ({ payload }, { id }) => (payload.id === id ? { busy: false, changeError: payload.message } : {})),
     on(mealStreamEvents.mealsChanged, () => ({ stale: true })),
@@ -197,6 +205,18 @@ export const MealStore = signalStore(
           catchError((error: unknown) => of(isGone(error) ? gone : mealsApiEvents.mealChangeFailed({ id, message: apiErrorMessage(error) }))),
         );
       }),
+    ),
+
+    copy$: events.on(mealPageEvents.eatenAgain).pipe(
+      map(({ payload: { copyId, eatenAt, eatenOn } }) => ({ id: store.id() as string, copy: { id: copyId, eatenAt, eatenOn } })),
+      oncePerMeal(({ id, copy }) =>
+        api.eatAgain(id, copy).pipe(
+          mapResponse({
+            next: meal => mealsApiEvents.mealCopied({ from: id, meal }),
+            error: error => mealsApiEvents.mealChangeFailed({ id, message: apiErrorMessage(error) }),
+          }),
+        ),
+      ),
     ),
 
     again$: events.on(mealPageEvents.estimatesRequested).pipe(

@@ -8,7 +8,7 @@ import { deleteAccount } from '../accounts/accounts';
 import { EstimateWorker, recoverEstimates } from '../meals/estimate-worker';
 import { type EstimateAnswer, type EstimateRequest, type MealEstimator, UnusableAnswerError } from '../meals/estimator';
 import { type FoodRow, storeFoods } from '../meals/food-table';
-import { modelPhotoEdge } from '../meals/meal-photos';
+import { deleteMealPhoto, modelPhotoEdge } from '../meals/meal-photos';
 
 /** Longer than Vitest's one second: the other test files keep the machine busy. */
 const WAIT = { timeout: 10_000 };
@@ -363,6 +363,80 @@ describe('meals', () => {
     // Only the user's own
     me = await test.login({ meals: true });
     expect(await suggest('rice, cooked')).toMatchObject({ food: 1, remembered: undefined });
+  });
+
+  it('adds a meal eaten again with its own photo and the values it had, without asking a model', async () => {
+    const first = await add({ hint: 'half of it' });
+    const again = (id: string, from = first.id, cookie = me.cookie) =>
+      call('POST', `/meals/${from}/copies`, { id, eatenAt: '2026-12-31T18:00:00.000Z', eatenOn: '2026-12-31' }, cookie);
+    const id = randomUUID();
+    expect((await again(id)).statusCode).toBe(409);
+
+    await call('PUT', `/meals/${first.id}`, { items: [{ foodId: 1, grams: 150, suggestedName: 'rice' }], weighed: true, version: 0 });
+    const copy = await again(id);
+    expect(copy.statusCode).toBe(201);
+    expect(copy.json()).toMatchObject({
+      id,
+      eatenOn: '2026-12-31',
+      hint: 'half of it',
+      status: 'confirmed',
+      weighed: false,
+      estimates: [],
+      items: [{ foodId: 1, grams: 150, values: { kcal: 117 }, suggestedName: null }],
+    });
+    // Sent again after a lost answer
+    expect((await again(id)).json()).toMatchObject({ id });
+    expect(await readdir(join(process.env['MEALS_DIR'] as string, me.userId))).toHaveLength(2);
+
+    // Weighed or not, it says nothing about the models
+    await call('PUT', `/meals/${id}`, { items: [{ foodId: 1, grams: 150 }], weighed: true, version: 0 });
+    expect((await call('GET', '/meals/measurements')).json<MeasuredMealDto[]>().map(meal => meal.id)).not.toContain(id);
+
+    await call('DELETE', `/meals/${first.id}`);
+    expect((await call('GET', `/meals/${id}/photo`)).statusCode).toBe(200);
+
+    expect((await again(randomUUID(), id, (await test.login({ admin: true })).cookie)).statusCode).toBe(403);
+    expect((await again(randomUUID(), id, (await test.login({ meals: true })).cookie)).statusCode).toBe(404);
+    await test.app.sql`DELETE FROM meal_users WHERE user_id = ${me.userId}`;
+    expect((await again(randomUUID(), id)).statusCode).toBe(403);
+  });
+
+  it('adds nothing when the meal to repeat is deleted meanwhile, its photo is gone or the id is taken', async () => {
+    const { sql } = test.app;
+    const photos = (userId: string) => readdir(join(process.env['MEALS_DIR'] as string, userId));
+    const confirmed = async () => {
+      const { id } = await add();
+      await call('PUT', `/meals/${id}`, { items: [{ foodId: 1, grams: 150 }], weighed: false, version: 0 });
+      return id;
+    };
+    const again = (from: string, id: string = randomUUID()) =>
+      call('POST', `/meals/${from}/copies`, { id, eatenAt: '2026-12-31T18:00:00.000Z', eatenOn: '2026-12-31' });
+
+    // Another device is deleting it: the copy has to wait for the outcome
+    const source = await confirmed();
+    let copying: ReturnType<typeof again> | undefined;
+    await sql.begin(async tx => {
+      await tx`DELETE FROM meals WHERE id = ${source}`;
+      copying = again(source);
+      copying.catch(() => undefined);
+      await vi.waitFor(async () => {
+        expect(await sql`SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`).toHaveLength(1);
+      }, WAIT);
+    });
+    expect((await copying)?.statusCode).toBe(404);
+    expect(await sql`SELECT 1 FROM meals WHERE owner_id = ${me.userId}`).toHaveLength(0);
+    // Only the source's own, which this test left behind
+    expect(await photos(me.userId)).toHaveLength(1);
+
+    const taken = await confirmed();
+    me = await test.login({ meals: true });
+    const mine = await confirmed();
+    expect((await again(mine, taken)).statusCode).toBe(409);
+    expect(await photos(me.userId)).toHaveLength(1);
+
+    await deleteMealPhoto(me.userId, (await photos(me.userId))[0]);
+    expect((await again(mine)).statusCode).toBe(404);
+    expect(await sql`SELECT 1 FROM meals WHERE owner_id = ${me.userId}`).toHaveLength(1);
   });
 
   it('sums up every day of a week, with the goal it had', async () => {
