@@ -11,6 +11,18 @@ export function addDays(day: string, days: number): string {
   return dayOf(date);
 }
 
+/** The week a day is in, Monday to Sunday. */
+export function weekOf(day: string): { from: string; to: string } {
+  const from = addDays(day, -((new Date(`${day}T12:00:00`).getDay() + 6) % 7));
+  return { from, to: addDays(from, 6) };
+}
+
+/** The month a day is in. */
+export function monthOf(day: string): { from: string; to: string } {
+  const [year, month] = day.split('-').map(Number);
+  return { from: `${day.slice(0, 8)}01`, to: dayOf(new Date(year, month, 0, 12)) };
+}
+
 /** Whether this is a day of the calendar, for what comes from the address bar. */
 export function isDay(text: string | undefined): text is string {
   return text !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && addDays(text, 0) === text;

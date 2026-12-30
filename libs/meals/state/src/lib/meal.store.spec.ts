@@ -267,6 +267,28 @@ describe('MealStore', () => {
     expect(store.estimates()[1].status).toBe('done');
   });
 
+  it('takes what the user chose last time for a clear food, and only offers it for an unclear one', () => {
+    open(
+      meal({
+        estimates: [
+          estimate('hosted', [
+            { name: 'rice', grams: 100, food: RICE, remembered: SALMON, alternatives: [BUTTER] },
+            { name: 'cheese', grams: 50, food: null, remembered: BUTTER, alternatives: [SALMON, BUTTER] },
+          ]),
+        ],
+      }),
+    );
+
+    const [cheese, rice] = store.rows();
+    expect(cheese).toMatchObject({ food: null, alternatives: [BUTTER, SALMON], remembered: false });
+    expect(rice).toMatchObject({ food: SALMON, alternatives: [RICE, BUTTER], remembered: true });
+    // The model said rice: 130 kcal, not the 200 of the salmon
+    expect(store.estimates()[0]).toMatchObject({ kcal: 130, unmatched: 1 });
+
+    dispatcher.dispatch(mealPageEvents.foodChosen({ key: rice.key, food: RICE }));
+    expect(store.rows()[1]).toMatchObject({ food: RICE, remembered: false });
+  });
+
   it('forgets the meal and stops listening when the page closes', () => {
     open(meal({ estimates: [suggestion] }));
 

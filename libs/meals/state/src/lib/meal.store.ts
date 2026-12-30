@@ -13,6 +13,7 @@ import {
   type MealDto,
   type MealEstimateDto,
   sumNutrients,
+  type SuggestedFoodDto,
 } from '@jost/models';
 import { ACCOUNT_EVENTS } from '@jost/shared';
 import { apiErrorMessage, MealApi } from './meal-api';
@@ -26,6 +27,8 @@ export interface MealRow {
   food: FoodDto | null;
   grams: number;
   alternatives: FoodDto[];
+  /** The food is what the user chose for these words last time, not what they mean. */
+  remembered: boolean;
   /** What the model had said, for a row that came from it. */
   suggestedName: string | null;
   suggestedGrams: number | null;
@@ -118,10 +121,10 @@ export const MealStore = signalStore(
       const row = state.rows.find(known => known.key === key);
       // The food it was stays within reach, first among the others
       const others = [...(row?.food ? [row.food] : []), ...(row?.alternatives ?? [])].filter(({ id }) => id !== food.id);
-      return changeRow(state, key, { food, alternatives: others });
+      return changeRow(state, key, { food, alternatives: others, remembered: false });
     }),
     on(mealPageEvents.foodAdded, ({ payload: { food } }, { rows, nextKey }) => ({
-      rows: [...rows, { key: nextKey, food, grams: NEW_ROW_GRAMS, alternatives: [], suggestedName: null, suggestedGrams: null }],
+      rows: [...rows, { key: nextKey, food, grams: NEW_ROW_GRAMS, alternatives: [], remembered: false, suggestedName: null, suggestedGrams: null }],
       nextKey: nextKey + 1,
       edited: true,
     })),
@@ -246,6 +249,7 @@ function fill(meal: MealDto, state: MealState): Partial<MealState> {
       ...item,
       food: foodId === null ? null : { id: foodId, name, values },
       alternatives: [],
+      remembered: false,
       suggestedName: item.suggestedName ?? (foodId === null ? name : null),
     }));
   } else {
@@ -254,7 +258,7 @@ function fill(meal: MealDto, state: MealState): Partial<MealState> {
     if (!estimate) return {};
     filledFrom = estimate.estimator;
     rows = estimate.foods
-      .map(({ name, grams, food, alternatives }) => ({ food, grams, alternatives, suggestedName: name, suggestedGrams: grams }))
+      .map(suggested => ({ ...choose(suggested), grams: suggested.grams, suggestedName: suggested.name, suggestedGrams: suggested.grams }))
       // What has to be chosen first, then where a wrong weight costs most
       .sort((a, b) => weightOf(b) - weightOf(a));
   }
@@ -265,6 +269,19 @@ function fill(meal: MealDto, state: MealState): Partial<MealState> {
     weighed: state.edited ? state.weighed : meal.weighed,
     filledFrom,
   };
+}
+
+/**
+ * What the user chose for these words last time takes the place of a clear
+ * match. Where nothing is clear, such as "cheese", it only comes first among
+ * the choices: it may well be another one today.
+ */
+function choose({ food, remembered, alternatives }: SuggestedFoodDto): Pick<MealRow, 'food' | 'alternatives' | 'remembered'> {
+  if (!remembered) return { food, alternatives, remembered: false };
+  const others = alternatives.filter(({ id }) => id !== remembered.id);
+  return food
+    ? { food: remembered, alternatives: [food, ...others], remembered: true }
+    : { food: null, alternatives: [remembered, ...others], remembered: false };
 }
 
 const weightOf = ({ food, grams }: { food: FoodDto | null; grams: number }) => (food ? (food.values.kcal ?? 0) * grams : Infinity);

@@ -17,6 +17,8 @@ export class FoodRowComponent {
   readonly grams = input.required<number>();
   /** What the model called it. */
   readonly suggestedName = input<string | null>(null);
+  /** The food is the user's choice of last time for these words. */
+  readonly remembered = input(false);
   readonly readOnly = input(false);
 
   readonly gramsChanged = output<number>();

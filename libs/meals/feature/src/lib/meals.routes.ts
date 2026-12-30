@@ -22,6 +22,12 @@ export const MEALS_ROUTES: Route[] = [
     loadComponent: () => import('./settings-page/settings-page.component').then(m => m.SettingsPageComponent),
   },
   {
+    // ?view=month and ?date=YYYY-MM-DD for another month or week than this one
+    path: 'history',
+    title: 'History · Meals',
+    loadComponent: () => import('./history-page/history-page.component').then(m => m.HistoryPageComponent),
+  },
+  {
     path: 'models',
     title: 'Models · Meals',
     loadComponent: () => import('./models-page/models-page.component').then(m => m.ModelsPageComponent),

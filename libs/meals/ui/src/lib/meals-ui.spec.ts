@@ -67,6 +67,14 @@ describe('NutrientListComponent', () => {
   });
 });
 
+describe('FoodRowComponent, remembered', () => {
+  it('says where the food comes from when it is not what the model said', async () => {
+    render(FoodRowComponent, { food: SALMON, grams: 100, suggestedName: 'trout', remembered: true });
+
+    await expect.element(page.getByText('As you chose last time for “trout”')).toBeVisible();
+  });
+});
+
 describe('MealCardComponent', () => {
   const MEAL: MealDto = {
     id: 'm1',

@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import type { Observable } from 'rxjs';
-import type { FoodDto, MealConfirm, MealCreate, MealDayDto, MealDto, MealGoalChange, MealGoalDto, MeasuredMealDto } from '@jost/models';
+import type { DaySummaryDto, FoodDto, MealConfirm, MealCreate, MealDayDto, MealDto, MealGoalChange, MealGoalDto, MeasuredMealDto } from '@jost/models';
 import { API_BASE_URL, BYPASS_SERVICE_WORKER } from '@jost/shared';
 
 /** Past the service worker, whose own 504 would hide that there is no connection. */
@@ -59,6 +59,10 @@ export class MealApi {
 
   setGoal(goal: MealGoalChange): Observable<MealGoalDto> {
     return this.http.put<MealGoalDto>(`${this.url}/goal`, goal, { headers });
+  }
+
+  days(from: string, to: string): Observable<DaySummaryDto[]> {
+    return this.http.get<DaySummaryDto[]>(`${this.url}/days`, { params: { from, to }, headers });
   }
 
   measurements(): Observable<MeasuredMealDto[]> {

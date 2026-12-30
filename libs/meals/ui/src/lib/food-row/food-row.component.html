@@ -2,6 +2,9 @@
   <span class="name">{{ name() }}</span>
   @if (food()) {
     <span class="soft">{{ kcal() }} · {{ sugar() }} sugar</span>
+    @if (remembered()) {
+      <span class="soft">As you chose last time for “{{ suggestedName() }}”</span>
+    }
   } @else {
     <span class="open">Not clear which food this is</span>
   }

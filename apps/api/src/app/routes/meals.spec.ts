@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { access, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import type { EstimatorName, FoodDto, MealDayDto, MealDto, MeasuredMealDto } from '@jost/models';
+import type { DaySummaryDto, EstimatorName, FoodDto, MealDayDto, MealDto, MeasuredMealDto } from '@jost/models';
 import { createTestApp, multipart, type TestApp } from '../../test/test-app';
 import { deleteAccount } from '../accounts/accounts';
 import { EstimateWorker, recoverEstimates } from '../meals/estimate-worker';
@@ -330,6 +330,67 @@ describe('meals', () => {
     }
     // Not a size: better the tested one than no estimates
     expect(['', 'large', '20', '9000', '512'].map(setting => modelPhotoEdge(setting))).toEqual([640, 640, 640, 640, 512]);
+  });
+
+  it("remembers what the user chose for a model's words, beside what the model said", async () => {
+    const suggest = async (name: string) => {
+      const { id } = await add();
+      (await hosted.next()).answer([{ name, grams: 100 }]);
+      const { estimates } = await whenStatus(id, ['done', 'running']);
+      (await local.next()).fail(new Error('not in this test'));
+      const [{ food, remembered }] = estimates[0].foods;
+      return { id, food: food?.id, remembered: remembered?.id };
+    };
+    const confirm = (id: string, foodId: number, version = 0, weighed = false) =>
+      call('PUT', `/meals/${id}`, { items: [{ foodId, grams: 100, suggestedName: 'Rice, cooked', suggestedGrams: 100 }], weighed, version });
+
+    const first = await suggest('Rice, cooked');
+    expect(first).toMatchObject({ food: 1, remembered: undefined });
+    await confirm(first.id, 3);
+
+    const second = await suggest('rice, cooked');
+    expect(second).toMatchObject({ food: 1, remembered: 3 });
+    await confirm(second.id, 3, 0, true);
+    const [measured] = (await call('GET', '/meals/measurements')).json<MeasuredMealDto[]>();
+    expect(measured).toMatchObject({ kcal: 30, estimates: [{ estimator: 'hosted', kcal: 117 }, { status: 'failed' }] });
+
+    // The newest choice counts, also one made in an old meal
+    const third = await suggest('rice, cooked');
+    await confirm(third.id, 1);
+    expect(await suggest('rice, cooked')).toMatchObject({ food: 1, remembered: undefined });
+    await confirm(first.id, 4, 1);
+    expect(await suggest('rice, cooked')).toMatchObject({ food: 1, remembered: 4 });
+    // Only the user's own
+    me = await test.login({ meals: true });
+    expect(await suggest('rice, cooked')).toMatchObject({ food: 1, remembered: undefined });
+  });
+
+  it('sums up every day of a week, with the goal it had', async () => {
+    const eat = async (eatenOn: string, grams: number) => {
+      const { id } = await add({ eatenOn });
+      await call('PUT', `/meals/${id}`, { items: [{ foodId: 1, grams }], weighed: false, version: 0 });
+    };
+    await eat('2026-12-28', 100);
+    await eat('2026-12-28', 200);
+    await eat('2026-12-30', 100);
+    await add({ eatenOn: '2026-12-30' });
+    await call('PUT', '/meals/goal', { kcal: 1800, from: '2026-12-29' });
+
+    const days = (await call('GET', '/meals/days?from=2026-12-27&to=2026-12-30')).json<DaySummaryDto[]>();
+    expect(days.map(({ date, goalKcal, checked, open }) => [date, goalKcal, checked, open])).toEqual([
+      ['2026-12-27', null, 0, 0],
+      ['2026-12-28', null, 2, 0],
+      ['2026-12-29', 1800, 0, 0],
+      ['2026-12-30', 1800, 1, 1],
+    ]);
+    expect(days.map(({ totals }) => totals.kcal.amount)).toEqual([null, 351, null, 117]);
+    expect(days[1].totals.zinc).toEqual({ amount: null, missing: 2 });
+
+    const other = await test.login({ admin: true });
+    expect((await call('GET', '/meals/days?from=2026-12-28&to=2026-12-28', undefined, other.cookie)).json()).toMatchObject([{ checked: 0, open: 0 }]);
+    for (const range of ['from=2026-12-30&to=2026-12-29', 'from=2026-01-01&to=2026-12-31', 'from=2026-12-30']) {
+      expect((await call('GET', `/meals/days?${range}`)).statusCode).toBe(400);
+    }
   });
 
   it('is closed to an account without Meals', async () => {

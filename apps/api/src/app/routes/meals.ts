@@ -1,11 +1,22 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { MultipartFile } from '@fastify/multipart';
 import type { Fragment } from 'postgres';
-import { MAX_HINT_LENGTH, type MealConfirm, type MealCreate, type MealDayDto, type MealDto, type MealGoalChange, type MealGoalDto } from '@jost/models';
+import {
+  MAX_DAYS,
+  MAX_HINT_LENGTH,
+  type MealConfirm,
+  type MealCreate,
+  type MealDayDto,
+  type MealDto,
+  type MealGoalChange,
+  type MealGoalDto,
+} from '@jost/models';
+import { loadDaySummaries } from '../meals/day-summaries';
 import { foodMatcher } from '../meals/estimate-worker';
 import { deleteMealPhoto, mealPhotoFile, mealsDir, saveMealPhoto } from '../meals/meal-photos';
 import {
   daySchema,
+  daySummarySchema,
   foodSchema,
   goalChangeSchema,
   goalSchema,
@@ -68,6 +79,24 @@ export default async function (fastify: FastifyInstance) {
       const { id } = subject(request);
       const [goalKcal, ofDay] = await Promise.all([goalOn(id, date), meals(request, sql`m.owner_id = ${id} AND m.eaten_on = ${date}::date`)]);
       return { date, goalKcal, meals: ofDay };
+    },
+  );
+
+  // A week or a month at a glance
+  fastify.get<{ Querystring: { from: string; to: string } }>(
+    '/meals/days',
+    {
+      config: { authorize: useMeals },
+      schema: {
+        querystring: { type: 'object', required: ['from', 'to'], properties: { from: daySchema, to: daySchema } },
+        response: { 200: { type: 'array', items: daySummarySchema } },
+      },
+    },
+    async (request, reply) => {
+      const { from, to } = request.query;
+      const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+      if (days < 1 || days > MAX_DAYS) return reply.badRequest(`Ask for 1 to ${MAX_DAYS} days`);
+      return loadDaySummaries(sql, subject(request).id, from, to);
     },
   );
 
@@ -190,7 +219,7 @@ export default async function (fastify: FastifyInstance) {
         // Changing it later says nothing new about which model it was started from
         await tx`
           UPDATE meals SET weighed = ${weighed}, version = version + 1, filled_from = CASE WHEN confirmed_at IS NULL THEN ${filledFrom ?? null} ELSE filled_from END,
-            confirmed_at = coalesce(confirmed_at, now())
+            confirmed_at = coalesce(confirmed_at, now()), saved_at = now()
           WHERE id = ${id}
         `;
         return 'confirmed';

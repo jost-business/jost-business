@@ -5,7 +5,7 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Dispatcher } from '@ngrx/signals/events';
 import { page, userEvent } from 'vitest/browser';
-import type { MealDto } from '@jost/models';
+import { type DaySummaryDto, type MealDto, sumNutrients } from '@jost/models';
 import { documentEvents } from '@jost/shared';
 import { MEALS_ROUTES } from './meals.routes';
 
@@ -120,6 +120,49 @@ describe('Meals pages', () => {
     await userEvent.click(page.getByRole('button', { name: 'Try again' }));
     await vi.waitFor(() => http.expectOne('/api/meals/measurements').flush([]));
     await expect.element(page.getByText(/No weighed meals yet/)).toBeVisible();
+  });
+
+  it('shows a week against the goal, and the month it is in', async () => {
+    const day = (date: string, grams: number): DaySummaryDto => ({
+      date,
+      goalKcal: 500,
+      checked: grams > 0 ? 1 : 0,
+      open: 0,
+      totals: sumNutrients(grams > 0 ? [{ grams, values: RICE.values }] : []),
+    });
+    // The past stays the past, whenever this test runs
+    await open('/history?date=2026-01-07');
+    http.expectOne('/api/meals/days?from=2026-01-05&to=2026-01-11').flush([day('2026-01-05', 200), day('2026-01-06', 400), day('2026-01-07', 0)]);
+
+    await expect.element(page.getByRole('heading', { level: 1, name: '5 Jan – 11 Jan 2026' })).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'Mon 5 260 kcal' })).toHaveAttribute('href', '/?date=2026-01-05');
+    await expect.element(page.getByRole('link', { name: 'Tue 6 520 kcal , over the goal' })).toBeVisible();
+    await expect.element(page.getByRole('region', { name: 'An average day' }).getByText('390 kcal').first()).toBeVisible();
+    await expect.element(page.getByText('over 2 days')).toBeVisible();
+
+    await userEvent.click(page.getByRole('link', { name: 'Month', exact: true }));
+    await vi.waitFor(() => http.expectOne('/api/meals/days?from=2026-01-01&to=2026-01-31').flush([]));
+    await expect.element(page.getByRole('heading', { level: 1, name: 'January 2026' })).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'Month before' })).toHaveAttribute('href', '/history?view=month&date=2025-12-31');
+  });
+
+  it('moves the history on to the new week after midnight, and tries again when loading failed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 27, 23, 50) });
+    await open('/history');
+    http.expectOne('/api/meals/days?from=2026-12-21&to=2026-12-27').flush([]);
+
+    vi.setSystemTime(new Date(2026, 11, 28, 7, 0));
+    TestBed.inject(Dispatcher).dispatch(documentEvents.becameVisible());
+    await vi.waitFor(() => http.expectOne('/api/meals/days?from=2026-12-28&to=2026-12-28').error(new ProgressEvent('error')));
+
+    await userEvent.click(page.getByRole('button', { name: 'Try again' }));
+    await vi.waitFor(() =>
+      http
+        .expectOne('/api/meals/days?from=2026-12-28&to=2026-12-28')
+        .flush([{ date: '2026-12-28', goalKcal: null, checked: 0, open: 0, totals: sumNutrients([]) } satisfies DaySummaryDto]),
+    );
+    // Today without a date, so its page moves on at midnight too
+    await expect.element(page.getByRole('link', { name: 'Mon 28 –' })).toHaveAttribute('href', '/');
   });
 
   it('says when a meal is gone, without offering to try again', async () => {

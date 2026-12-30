@@ -1,4 +1,5 @@
 export * from './lib/amount';
+export * from './lib/day-bars/day-bars.component';
 export * from './lib/day-goal/day-goal.component';
 export * from './lib/estimate-comparison/estimate-comparison.component';
 export * from './lib/food-picker/food-picker.component';

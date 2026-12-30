@@ -1,8 +1,8 @@
 # Meals app: decisions and draft specification
 
 A calorie counter as a PWA at `/meals/`: take a photo of a plate, check what
-the app recognised, see the day's nutrients. Status: **slices 1 and 2 are
-built** (2026-12-29), not deployed yet; the later ones are a draft.
+the app recognised, see the day's nutrients. Status: **slices 1 and 2 and
+most of 3 are built** (2026-12-30), not deployed yet; the rest is a draft.
 The model behind it is [ADR-0021](../adr/0021-estimate-meals-with-a-local-and-a-hosted-model.md)
 (Accepted).
 
@@ -76,6 +76,7 @@ Foods can still be added on its check page.
 | Add         | `/meals/add`      | Photo, hint, time                                                                               |
 | Check, edit | `/meals/:id`      | Photo, foods, grams, nutrients, both estimates                                                  |
 | Settings    | `/meals/settings` | Daily goal, the way to the models                                                               |
+| History     | `/meals/history`  | A week or a month: each day against its goal, every nutrient of an average day                  |
 | Models      | `/meals/models`   | How far each model was off on the weighed meals, over all and per meal                          |
 
 ## Nutrients
@@ -174,7 +175,14 @@ we measure the model.
    - The size of the photo is a setting (`MEAL_PHOTO_EDGE`), stored with each
      estimate. Another size, prompt or model is measured by itself.
    - The admin's overview covers the weighed meals of all accounts.
-3. **Every day:** "eat again", remembered corrections, week and month.
+3. **Every day:** remembered corrections, week and month. **Built.**
+   - Remembered: the food the user last chose for a model's words takes the
+     place of a clear match next time, and the row says so. Where no food is
+     clear it only comes first among the choices. From their own meals only;
+     comparing the models ignores it.
+   - An average day counts only days that are over with all meals checked.
+   - **Open:** "eat again" would add a meal without a new photo, against the
+     rule that a meal always starts with one. The user decides.
 4. **Later:** barcodes (Open Food Facts; its licence, ODbL, has to be checked
    first; Safari has no `BarcodeDetector`), photos taken offline.
 

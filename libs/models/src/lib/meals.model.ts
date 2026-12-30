@@ -108,6 +108,8 @@ export interface SuggestedFoodDto {
   grams: number;
   /** Null when no food of the table clearly matches: the user has to choose. */
   food: FoodDto | null;
+  /** What the user chose for these words last time, when it is another food. Not the model's doing, so not in its sums. */
+  remembered?: FoodDto;
   /** Other foods it may be, the likeliest first. */
   alternatives: FoodDto[];
 }
@@ -194,6 +196,21 @@ export interface MealDayDto {
   goalKcal: number | null;
   meals: MealDto[];
 }
+
+/** GET /meals/days?from=&to=: every day from the first to the last, also those without a meal. */
+export interface DaySummaryDto {
+  date: string;
+  /** The goal of that day; null for none. */
+  goalKcal: number | null;
+  /** Confirmed meals: the totals are theirs. */
+  checked: number;
+  /** Meals not confirmed yet: with any, the totals are too low. */
+  open: number;
+  totals: NutrientTotals;
+}
+
+/** The longest stretch GET /meals/days answers. */
+export const MAX_DAYS = 31;
 
 /** The fields sent before the photo (POST /meals, multipart). */
 export interface MealCreate {

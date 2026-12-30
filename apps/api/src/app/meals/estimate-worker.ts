@@ -13,6 +13,11 @@ const RETRY_MS = 30_000;
 export interface StoredEstimatedFood extends EstimatedFood {
   foodId: number | null;
   alternativeIds: number[];
+  /**
+   * What the user chose for this name before, when it is another food. Beside
+   * `foodId`, not in its place: comparing the models must not credit them with it.
+   */
+  rememberedId?: number;
 }
 
 interface Job {
@@ -143,8 +148,8 @@ export class EstimateWorker {
       const answer = await estimator.estimate({ photo, hint: job.hint, signal: this.#stop.signal });
       const durationMs = took();
       write = async () => {
-        const foods = await matchFoods(sql, answer.foods);
         try {
+          const foods = await matchFoods(sql, job.ownerId, answer.foods);
           await sql`
             UPDATE meal_estimates SET status = 'done', model = ${answer.model}, duration_ms = ${durationMs},
               cost_usd = ${answer.costUsd}, raw_answer = ${answer.raw}, foods = ${sql.json(foods as never)}, error = NULL
@@ -214,7 +219,23 @@ export async function foodMatcher(sql: postgres.Sql): Promise<FoodMatcher> {
   );
 }
 
-async function matchFoods(sql: postgres.Sql, foods: readonly EstimatedFood[]): Promise<StoredEstimatedFood[]> {
-  const matcher = await foodMatcher(sql);
-  return foods.map(food => ({ ...food, ...matcher.match(food.name) }));
+async function matchFoods(sql: postgres.Sql, ownerId: string, foods: readonly EstimatedFood[]): Promise<StoredEstimatedFood[]> {
+  const [matcher, chosen] = await Promise.all([foodMatcher(sql), chosenBefore(sql, ownerId, foods)]);
+  return foods.map(food => {
+    const match = matcher.match(food.name);
+    const rememberedId = chosen.get(food.name.toLowerCase());
+    return { ...food, ...match, ...(rememberedId !== undefined && rememberedId !== match.foodId && { rememberedId }) };
+  });
+}
+
+/** What this user last had on the plate when a model used these words. Their own meals only: others eat other things. */
+async function chosenBefore(sql: postgres.Sql, ownerId: string, foods: readonly EstimatedFood[]): Promise<Map<string, number>> {
+  const names = foods.map(({ name }) => name.toLowerCase());
+  const rows = await sql<{ name: string; foodId: number }[]>`
+    SELECT DISTINCT ON (lower(i.suggested_name)) lower(i.suggested_name) AS name, i.food_id AS "foodId"
+    FROM meal_items i JOIN meals m ON m.id = i.meal_id JOIN foods f ON f.id = i.food_id AND f.current
+    WHERE m.owner_id = ${ownerId} AND lower(i.suggested_name) = ANY(${names}::text[])
+    ORDER BY lower(i.suggested_name), m.saved_at DESC, m.id, i.position
+  `;
+  return new Map(rows.map(({ name, foodId }) => [name, foodId]));
 }

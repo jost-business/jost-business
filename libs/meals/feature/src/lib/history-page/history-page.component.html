@@ -1,0 +1,42 @@
+<header>
+  <a routerLink="/">Back to today</a>
+  <h1>{{ isMonth() ? (range().from | date: 'MMMM y') : (range().from | date: 'd MMM') + ' – ' + (range().to | date: 'd MMM y') }}</h1>
+  <nav aria-label="Week or month">
+    <a routerLink="/history" [queryParams]="asWeek()" [attr.aria-current]="isMonth() ? null : 'page'">Week</a>
+    <a routerLink="/history" [queryParams]="asMonth()" [attr.aria-current]="isMonth() ? 'page' : null">Month</a>
+  </nav>
+  <nav aria-label="Other days">
+    <a routerLink="/history" [queryParams]="before()">{{ isMonth() ? 'Month before' : 'Week before' }}</a>
+    @if (!isNow()) {
+      <a routerLink="/history" [queryParams]="after()">{{ isMonth() ? 'Month after' : 'Week after' }}</a>
+    }
+  </nav>
+</header>
+
+@if (store.error(); as error) {
+  <div class="error" role="alert">
+    <p>The days could not be loaded: {{ error }}</p>
+    <button type="button" (click)="dispatch.retried()">Try again</button>
+  </div>
+} @else if (store.days(); as days) {
+  <section aria-labelledby="days-title">
+    <h2 id="days-title">Calories</h2>
+    <jost-day-bars [days]="days" [today]="today()" />
+  </section>
+
+  <section aria-labelledby="average-title">
+    <h2 id="average-title">An average day</h2>
+    @if (store.average(); as average) {
+      <p class="average">
+        <strong>{{ average.totals.kcal.amount | amount: 'kcal' }}</strong>
+        <span class="soft">over {{ average.days === 1 ? '1 day' : average.days + ' days' }}</span>
+      </p>
+      <p class="soft">Without today, days without a meal and days with a meal still to check.</p>
+      <jost-nutrient-list [totals]="average.totals" />
+    } @else {
+      <p class="soft">There is no finished day yet with all its meals checked.</p>
+    }
+  </section>
+} @else {
+  <p class="soft">Loading…</p>
+}

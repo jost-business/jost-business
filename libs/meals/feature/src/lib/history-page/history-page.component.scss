@@ -1,0 +1,23 @@
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--jost-space-4);
+
+  [aria-current] {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+.average {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--jost-space-2);
+  margin: 0;
+
+  strong {
+    font-size: 1.6rem;
+  }
+}

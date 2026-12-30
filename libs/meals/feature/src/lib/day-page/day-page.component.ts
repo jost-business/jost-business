@@ -50,7 +50,7 @@ export class DayPageComponent {
     return this.api.photoUrl(id);
   }
 
-  private dayParams(date: string) {
+  protected dayParams(date: string) {
     return date === this.today() ? {} : { date };
   }
 }

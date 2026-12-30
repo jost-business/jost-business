@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { sumNutrients } from '@jost/models';
 import { estimate, expect, PIXEL, RICE, SALMON, test, TROUT } from './fixtures';
 
 const PHOTO = { name: 'plate.png', mimeType: 'image/png', buffer: PIXEL };
@@ -175,4 +176,30 @@ test('the models are compared over the weighed meals, on a way there from the da
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await testInfo.attach('models', { body: await page.screenshot({ fullPage: true, path: testInfo.outputPath('models.png') }), contentType: 'image/png' });
+});
+
+test('a month at a glance leads to each of its days', async ({ page, mealsApi }, testInfo) => {
+  mealsApi.day = date => {
+    const number = Number(date.slice(8));
+    const eaten = number % 7 !== 0;
+    return {
+      date,
+      goalKcal: 1900,
+      checked: eaten ? 3 : 0,
+      open: number === 12 ? 1 : 0,
+      totals: sumNutrients(eaten ? [{ grams: 900 + ((number * 137) % 700), values: RICE.values }] : []),
+    };
+  };
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/history?view=month&date=2026-03-10');
+
+  await expect(page.getByRole('heading', { name: 'March 2026' })).toBeVisible();
+  const days = page.getByRole('region', { name: 'Calories' }).getByRole('listitem');
+  await expect(days).toHaveCount(31);
+  await expect(days.nth(11)).toContainText('1 not checked');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await testInfo.attach('history', { body: await page.screenshot({ fullPage: true, path: testInfo.outputPath('history.png') }), contentType: 'image/png' });
+
+  await days.nth(11).getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'Thursday, 12 March' })).toBeVisible();
 });

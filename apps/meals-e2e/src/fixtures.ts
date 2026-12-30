@@ -1,4 +1,5 @@
 import { test as base, type Page, type Route } from '@playwright/test';
+import { sumNutrients } from '@jost/models';
 import type {
   EstimateStatus,
   EstimatorName,
@@ -11,6 +12,7 @@ import type {
   MealEstimateDto,
   MealGoalChange,
   MeasuredMealDto,
+  DaySummaryDto,
   SessionDto,
   SuggestedFoodDto,
 } from '@jost/models';
@@ -46,6 +48,8 @@ export class FakeMealsApi {
   readonly confirmed: MealConfirm[] = [];
   /** The weighed meals as the API sums them up. */
   measurements: MeasuredMealDto[] = [];
+  /** What the API says about each day asked for. */
+  day: (date: string) => DaySummaryDto = date => ({ date, goalKcal: null, checked: 0, open: 0, totals: sumNutrients([]) });
 
   async attach(page: Page): Promise<void> {
     await page.route(/\/api\/meals(\/|\?|$)/, route => this.answer(route));
@@ -88,6 +92,12 @@ export class FakeMealsApi {
       meal.status = this.status(meal);
       this.meals.push(meal);
       return route.fulfill({ status: 201, json: meal });
+    }
+    if (path === '/days') {
+      const to = Date.parse(url.searchParams.get('to') ?? '');
+      const days: DaySummaryDto[] = [];
+      for (let at = Date.parse(url.searchParams.get('from') ?? ''); at <= to; at += 86_400_000) days.push(this.day(new Date(at).toISOString().slice(0, 10)));
+      return route.fulfill({ json: days });
     }
     if (path === '/measurements') return route.fulfill({ json: this.measurements });
     if (path === '/foods') {

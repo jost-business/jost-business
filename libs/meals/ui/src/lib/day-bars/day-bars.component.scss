@@ -1,0 +1,78 @@
+@use 'sheet';
+@use 'touch-controls' as touch;
+
+ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr 5rem;
+  align-items: center;
+  gap: 0 var(--jost-space-2);
+  min-height: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover .day {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include touch.focus-ring;
+  }
+}
+
+.kcal {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.track {
+  position: relative;
+  height: 0.75rem;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--jost-color-accent);
+
+  &.over {
+    background: var(--jost-color-danger);
+  }
+}
+
+.goal {
+  position: absolute;
+  inset-block: -0.3rem;
+  width: 2px;
+  margin-inline-start: -2px;
+  background: var(--jost-color-text);
+}
+
+.open {
+  grid-column: 2 / -1;
+  margin-block-start: -0.4rem;
+  color: var(--jost-color-text-soft);
+  font-size: 0.85rem;
+}
+
+p {
+  margin: var(--jost-space-2) 0 0;
+  color: var(--jost-color-text-soft);
+  font-size: 0.9rem;
+}
+
+.key {
+  display: inline-block;
+  width: 2px;
+  height: 0.9rem;
+  margin-inline-end: var(--jost-space-1);
+  background: var(--jost-color-text);
+  vertical-align: middle;
+}

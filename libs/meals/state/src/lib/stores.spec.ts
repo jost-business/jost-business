@@ -6,12 +6,13 @@ import { Subject } from 'rxjs';
 import { sumNutrients } from '@jost/models';
 import { ACCOUNT_EVENTS, type AccountEvent, serviceWorkerEvents } from '@jost/shared';
 import { MealsUpdateStore } from './app-update.store';
-import { addDays, dayOf, isDay } from './day';
+import { addDays, dayOf, isDay, monthOf, weekOf } from './day';
 import { DayStore } from './day.store';
 import { FoodSearchStore, SEARCH_DELAY_MS } from './food-search.store';
 import { GoalStore } from './goal.store';
 import { addPageEvents, dayPageEvents, foodSearchEvents, mealPageEvents, mealsApiEvents, settingsPageEvents } from './meals-events';
 import { NewMealStore } from './new-meal.store';
+import { averageDay } from './history.store';
 import { MealApi } from './meal-api';
 import { BUTTER, estimate, meal, RICE, SALMON } from './test-data';
 
@@ -155,6 +156,7 @@ describe('Meals stores', () => {
       api.goal('2026-12-29'),
       api.setGoal({ kcal: null, from: '2026-12-29' }),
       api.measurements(),
+      api.days('2026-12-21', '2026-12-27'),
     ];
     for (const call of calls) call.subscribe();
 
@@ -230,9 +232,38 @@ describe('days', () => {
     expect(addDays('2026-10-25', 1)).toBe('2026-10-26');
   });
 
+  it('belong to a week from Monday to Sunday and to a month', () => {
+    // A Sunday, over the end of the year; a leap year
+    expect(weekOf('2027-01-03')).toEqual({ from: '2026-12-28', to: '2027-01-03' });
+    expect(weekOf('2026-12-28')).toEqual({ from: '2026-12-28', to: '2027-01-03' });
+    expect(monthOf('2028-02-10')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+    expect(monthOf('2026-12-31')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+  });
+
   it('are days of the calendar only', () => {
     expect(isDay('2026-12-29')).toBe(true);
     for (const text of [undefined, '', 'today', '2026-02-30', '2026-13-01', '29.12.2026']) expect(isDay(text), `${text}`).toBe(false);
+  });
+});
+
+describe('averageDay', () => {
+  const day = (date: string, grams: number, open = 0) => ({
+    date,
+    goalKcal: null,
+    checked: grams > 0 ? 1 : 0,
+    open,
+    totals: sumNutrients(grams > 0 ? [{ grams, values: RICE.values }] : []),
+  });
+
+  it('leaves out today, days without a meal and days with a meal still to check', () => {
+    const average = averageDay(
+      [day('2026-12-25', 100), day('2026-12-26', 300), day('2026-12-27', 0), day('2026-12-28', 100, 1), day('2026-12-29', 900)],
+      '2026-12-29',
+    );
+
+    expect(average?.days).toBe(2);
+    expect(average?.totals.kcal).toEqual({ amount: 260, missing: 0 });
+    expect(averageDay([day('2026-12-29', 900)], '2026-12-29')).toBeNull();
   });
 });
 

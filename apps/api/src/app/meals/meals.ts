@@ -38,7 +38,7 @@ export async function loadMeals(sql: postgres.Sql, where: Fragment, canEdit: Fra
   ]);
   const foods = await loadFoods(
     sql,
-    estimates.flatMap(estimate => estimate.foods.flatMap(food => [food.foodId ?? [], food.alternativeIds].flat())),
+    estimates.flatMap(estimate => estimate.foods.flatMap(food => [food.foodId ?? [], food.rememberedId ?? [], food.alternativeIds].flat())),
   );
 
   return meals.map(({ confirmed, eatenAt, ...meal }) => {
@@ -46,9 +46,10 @@ export async function loadMeals(sql: postgres.Sql, where: Fragment, canEdit: Fra
       .filter(({ mealId }) => mealId === meal.id)
       .map(({ mealId, foods: suggested, ...estimate }) => ({
         ...estimate,
-        foods: suggested.map(({ foodId, alternativeIds, ...food }) => ({
+        foods: suggested.map(({ foodId, rememberedId, alternativeIds, ...food }) => ({
           ...food,
           food: (foodId !== null && foods.get(foodId)) || null,
+          remembered: (rememberedId !== undefined && foods.get(rememberedId)) || undefined,
           alternatives: alternativeIds.map(id => foods.get(id)).filter(food => food !== undefined),
         })),
       }));

@@ -50,6 +50,7 @@
               [food]="row.food"
               [grams]="row.grams"
               [suggestedName]="row.suggestedName"
+              [remembered]="row.remembered"
               [readOnly]="!meal.canEdit"
               (gramsChanged)="dispatch.gramsChanged({ key: row.key, grams: $event })"
               (choosing)="pickFor(row)"

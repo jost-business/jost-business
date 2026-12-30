@@ -35,6 +35,7 @@ const estimateSchema = {
           name: { type: 'string' },
           grams: { type: 'integer' },
           food: { anyOf: [foodSchema, { type: 'null' }] },
+          remembered: foodSchema,
           alternatives: { type: 'array', items: foodSchema },
         },
       },
@@ -108,6 +109,27 @@ export const measuredMealSchema = {
           costUsd: numberOrNull,
         },
       },
+    },
+  },
+} as const;
+
+export const daySummarySchema = {
+  type: 'object',
+  required: ['date', 'goalKcal', 'checked', 'open', 'totals'],
+  properties: {
+    date: { type: 'string' },
+    goalKcal: integerOrNull,
+    checked: { type: 'integer' },
+    open: { type: 'integer' },
+    totals: {
+      type: 'object',
+      required: NUTRIENTS.map(({ key }) => key),
+      properties: Object.fromEntries(
+        NUTRIENTS.map(({ key }) => [
+          key,
+          { type: 'object', required: ['amount', 'missing'], properties: { amount: numberOrNull, missing: { type: 'integer' } } },
+        ]),
+      ),
     },
   },
 } as const;
