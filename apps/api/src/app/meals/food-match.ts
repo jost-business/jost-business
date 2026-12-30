@@ -27,7 +27,7 @@ const SAME_KCAL_SHARE = 0.3;
 
 /** Words that say nothing about which food it is. */
 const FILLERS = new Set(
-  'a an and average fresh from homemade in made of on or per plain piece portion prepared salted serving slice sliced style the type uniodised with without'.split(
+  'a an and average fresh from homemade in made of on or peeled per plain piece portion prepared salted serving slice sliced style the type uniodised with without'.split(
     ' ',
   ),
 );
@@ -78,6 +78,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bground (beef|meat|pork|veal|lamb)\b/g, 'minced $1'],
   [/\bcherry tomato/g, 'tomato'],
   [/\bchicken eggs?\b/g, 'egg'],
+  [/\b(icing|powdered|caster|granulated) sugar\b/g, 'white sugar'],
   [/\b(spaghetti|penne|fusilli|macaroni|tagliatelle|linguine|farfalle|rigatoni)\b/g, 'pasta'],
 ];
 

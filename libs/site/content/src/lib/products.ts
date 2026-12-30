@@ -79,7 +79,7 @@ export const PRODUCTS: readonly Product[] = [
         title: 'Two models instead of one belief',
         problem: 'Is a small model on my own server good enough, or does it take a large hosted one? Opinions are plenty, numbers for this task were not.',
         choice:
-          'Every photo goes to both, with the same picture and the same prompt. A meal can be marked as weighed, and those show how far each model is off. The price is two integrations and an estimated two to three cents a photo, until the numbers say which one stays.',
+          'Every photo goes to both, with the same picture and the same prompt. A meal can be marked as weighed, and those show how far each model is off. The price is two integrations and a small amount for each photo, until the numbers say which one stays.',
       },
       {
         title: 'The AI does not get the last word',

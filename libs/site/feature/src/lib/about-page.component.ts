@@ -33,7 +33,18 @@ import { PageHeadComponent, SectionComponent, TopicCardComponent } from '@jost/s
     </jost-section>
 
     <jost-section heading="Working with AI">
-      <p>{{ me.ai }}</p>
+      <p class="lead">{{ me.ai }}</p>
+      <div class="cards">
+        @for (use of me.aiAtWork; track use.title) {
+          <div>
+            <h3>{{ use.title }}</h3>
+            <p>{{ use.text }}</p>
+          </div>
+        }
+      </div>
+    </jost-section>
+
+    <jost-section heading="How the AI is built in">
       <div class="cards">
         @for (topic of aiTopics; track topic.id) {
           <jost-topic-card [topic]="topic" />

@@ -22,6 +22,9 @@ const FOODS: [name: string, category: string, kcal: number, synonyms?: string][]
   ['Coffee, black, no sugar added', 'Non-alcoholic beverages/Coffee', 2],
   ['Coffee, instant, powder', 'Non-alcoholic beverages/Coffee', 350],
   ['Strawberry, fresh', 'Fruit/Fresh', 39],
+  ['Kiwi fruit, raw', 'Fruit/Fresh fruit', 60],
+  ['Sugar, white', 'Sweets/Sugar and sweeteners', 400],
+  ['Sugar pea, raw', 'Vegetables/Fresh vegetables', 40],
   ['Eggplant, steamed', 'Vegetables/Cooked', 25, 'Aubergine'],
 ];
 const matcher = new FoodMatcher(FOODS.map(([name, category, kcal, synonyms = ''], id) => ({ id, name, category, kcal, synonyms })));
@@ -39,6 +42,9 @@ describe('FoodMatcher', () => {
     ['olive oil', 'Olive oil'],
     ['strawberries', 'Strawberry, fresh'],
     ['aubergine', 'Eggplant, steamed'],
+    // Words of a real answer: how it was peeled or ground does not make it another food
+    ['kiwi fruit, raw, peeled', 'Kiwi fruit, raw'],
+    ['icing sugar', 'Sugar, white'],
   ])('%s is %s', (asked, expected) => {
     expect(match(asked)).toBe(expected);
   });

@@ -20,8 +20,10 @@ export interface Profile {
   role: string;
   claim: string;
   about: readonly string[];
-  /** What they do with AI, above the topics that show it. */
+  /** What drives them about AI, above what they do with it. */
   ai: string;
+  /** Where AI is in use here. Like the topics: only what the code does today. */
+  aiAtWork: readonly { title: string; text: string }[];
   strengths: readonly { title: string; text: string }[];
   hobbies: readonly { name: string; text: string; photo?: Photo }[];
   career: readonly CareerStep[];
@@ -39,17 +41,36 @@ export interface Profile {
 export const PROFILE: Profile = {
   name: 'Jost',
   role: 'Full Stack Developer & Architect',
-  claim:
-    'I turn complex product ideas into clear systems that stay understandable as they grow, with an AI model I run myself and AI agents that build under clear rules.',
+  claim: 'I design systems that stay clear as they grow, and I work at the front of AI: I try what is new, learn how it works and put it to use right here.',
   about: [
     'I have been building software for more than 20 years, from the interface in the browser to the database and the server it runs on. Today I work as a full stack engineer and architect.',
     'What interests me most is the point where a product idea becomes a structure: which parts belong together, which must not know each other, and what a decision will cost in two years. On this site I try such decisions on real products before I recommend them to a team.',
   ],
-  ai: 'I work with AI intensively, and from both sides. I run a language model on my own server and built the app that compares it with a hosted one. And I develop with AI agents, to find out which rules, checks and reviews a team needs before it can rely on them.',
+  ai: 'AI changes how software is built and what it can do, and I want to be there while it happens, not read about it later. So I try new models, tools and ways of working as they appear, build up the knowledge behind them, and use it at once in the products on this site.',
+  aiAtWork: [
+    {
+      title: 'A language model on my own server',
+      text: 'An open vision model, Qwen3-VL, runs next to the site with Ollama: chosen by a test, limited in memory and cut off from the internet.',
+    },
+    { title: 'Hosted models', text: 'Claude is connected through its API and answers in a fixed JSON schema. The time and cost of each answer are recorded.' },
+    { title: 'AI that sees', text: 'In Meals both models look at a photo of a plate, name the foods and estimate their weight.' },
+    {
+      title: 'Measuring instead of believing',
+      text: 'The local model was chosen by a test on meals whose weight is known. The app compares it with the hosted one on everyday meals that were weighed.',
+    },
+    {
+      title: 'AI agents in development',
+      text: 'Agents write code, tests and documentation with me, and a separate one reviews the result. Rules, skills and hooks guide them.',
+    },
+    {
+      title: 'Safe by design',
+      text: "Facts come from a table and not from the model, a person confirms the result, and the instructions tell a model to treat a user's note as information, not as an order.",
+    },
+  ],
   strengths: [
     {
       title: 'AI in practice',
-      text: 'Running, measuring and integrating language models, self-hosted and hosted, and developing with AI agents under rules that tools check.',
+      text: 'Language models, self-hosted and hosted, from the first test to the running product, and AI agents in daily development work.',
     },
     { title: 'Architecture', text: 'Clear boundaries between parts, decisions written down with their alternatives, and rules that tools can check.' },
     { title: 'Frontend', text: 'Angular in its current form: signals, standalone components, SignalStore, accessible by default.' },

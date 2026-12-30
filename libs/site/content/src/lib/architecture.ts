@@ -129,11 +129,11 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
   },
   {
     id: 'ai-coding',
-    name: 'Building with AI, under control',
-    short: 'Built with AI',
-    tagline: 'An AI agent writes much of the code here, inside clear rules, checked by tools, and with decisions that stay mine',
+    name: 'Developing with AI agents',
+    short: 'AI agents',
+    tagline: 'Agents that write code, review it and keep the records, and what it takes to rely on them',
     intro:
-      'An AI agent writes code faster than anyone can read it, and it is convincing when it is wrong. So the question is not whether it can write the code, but what catches its mistakes. This repository is where I find out what a team would need.',
+      'Working with agents is a skill of its own, and it changes every few months. I try new ways of working here as they appear and keep what proves itself. The question behind all of it: an agent is fast, and convincing when it is wrong, so what catches its mistakes?',
     diagram: {
       alt: 'I decide the architecture and the scope. The agent, Claude Code, writes code and tests. Hooks check every edit, a second agent with a fresh view reviews larger changes, and the pipeline tests it after the push. What they find goes back to the agent.',
       caption: 'Three checks, each made to catch something else',
@@ -173,7 +173,7 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
     points: [
       {
         title: 'Knowledge lives in the repository',
-        text: 'Conventions, commands and limits stand in a file every session of the agent starts with, and the reasons in the decision records. They are kept like code. When a mistake happens twice, it becomes a rule.',
+        text: 'Conventions, commands and limits stand in a file every session of the agent starts with, and the reasons in the decision records. They are kept like code. Recurring work, such as writing a decision record, is a skill the agent loads when it needs it. When a mistake happens twice, it becomes a rule.',
       },
       {
         title: 'Requests and guarantees are kept apart',

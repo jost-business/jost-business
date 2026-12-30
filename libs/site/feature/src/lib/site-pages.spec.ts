@@ -27,8 +27,10 @@ describe('the public pages', () => {
     for (const topic of ARCHITECTURE_TOPICS) {
       await expect.element(page.getByRole('link', { name: topic.name, exact: true })).toHaveAttribute('href', `/architecture/${topic.id}`);
     }
+    for (const { title } of PROFILE.aiAtWork) await expect.element(page.getByRole('heading', { level: 3, name: title, exact: true })).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'How the models run and compare' })).toHaveAttribute('href', '/architecture/ai-models');
     const headings = page.getByRole('heading', { level: 2 }).elements();
-    expect(headings.map(heading => heading.textContent)).toEqual(['Architecture', 'Products', 'What I bring']);
+    expect(headings.map(heading => heading.textContent)).toEqual(['AI at work here', 'Architecture', 'Products', 'What I bring']);
   });
 
   it('shows the architecture before the products that stand on it', async () => {
@@ -91,8 +93,9 @@ describe('AboutPageComponent', () => {
 
     await expect.element(page.getByRole('heading', { name: 'Working with AI' })).toBeVisible();
     await expect.element(page.getByText(PROFILE.ai)).toBeVisible();
+    for (const { title } of PROFILE.aiAtWork) await expect.element(page.getByRole('heading', { name: title })).toBeVisible();
     await expect.element(page.getByRole('link', { name: 'AI models on my own server' })).toHaveAttribute('href', '/architecture/ai-models');
-    await expect.element(page.getByRole('link', { name: 'Building with AI, under control' })).toHaveAttribute('href', '/architecture/ai-coding');
+    await expect.element(page.getByRole('link', { name: 'Developing with AI agents' })).toHaveAttribute('href', '/architecture/ai-coding');
   });
 
   it('leaves out what is not filled in, so no placeholder goes live', async () => {

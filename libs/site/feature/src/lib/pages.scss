@@ -126,6 +126,15 @@ a:not(.on-dark) {
   font-weight: 500;
 }
 
+// Running text above and below cards
+.lead {
+  margin-bottom: var(--jost-space-8);
+}
+
+.more {
+  margin-top: var(--jost-space-8);
+}
+
 .learned {
   color: var(--jost-color-text);
   font-size: 1.35rem;

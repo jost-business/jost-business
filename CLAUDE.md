@@ -53,8 +53,8 @@ current Angular/Nx idiom, and say why when you replace an old one.
   before changing what they cover, write one with the `adr` skill
 - `docs/learn/spec.md` – the planned language learning app: decisions made
   with the user, draft spec, current status. Read it before working on it.
-- `docs/meals/spec.md` – the same for the calorie counter (Meals): slice 1 is
-  built, the later ones are planned.
+- `docs/meals/spec.md` – the same for the calorie counter (Meals): slices 1
+  to 3 are built, the later ones are planned.
 
 Import through workspace aliases (`@jost/...`), never relative paths across
 projects.

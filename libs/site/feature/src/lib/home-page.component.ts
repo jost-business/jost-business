@@ -13,6 +13,18 @@ import { PageHeadComponent, ProductCardComponent, SectionComponent, TopicCardCom
       <a class="on-dark" routerLink="/about">About me</a>
     </jost-page-head>
 
+    <jost-section heading="AI at work here">
+      <div class="cards">
+        @for (use of profile.aiAtWork; track use.title) {
+          <div>
+            <h3>{{ use.title }}</h3>
+            <p>{{ use.text }}</p>
+          </div>
+        }
+      </div>
+      <p class="more"><a [routerLink]="['/architecture', 'ai-models']">How the models run and compare</a></p>
+    </jost-section>
+
     <jost-section heading="Architecture">
       <div class="cards">
         @for (topic of topics; track topic.id) {

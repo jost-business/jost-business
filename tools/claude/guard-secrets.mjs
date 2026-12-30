@@ -1,5 +1,5 @@
 /**
- * Claude Code hook (PreToolUse, Bash): stops shell commands that touch secrets.
+ * Claude Code hook (PreToolUse, Bash and PowerShell): stops shell commands that touch secrets.
  *
  * The deny rules in .claude/settings.json already keep Read, Edit and Write
  * away from .env and the certificates, but they do not look inside shell
@@ -11,10 +11,18 @@
 import { readFileSync } from 'node:fs';
 
 const SECRETS = [
-  // .env and .env.local, but not .env.example and not process.env
-  { pattern: /(?<![\w.])\.env(?:\.local)?(?![\w.-])/, what: '.env' },
-  { pattern: /\bcerts\/\S*\.pem\b|\b(?:key|privkey)\.pem\b/, what: 'a certificate key' },
-  { pattern: /\/etc\/letsencrypt\b/, what: "the Let's Encrypt folder" },
+  // In any case: Windows opens .env for .ENV too.
+  // .env and all its variants, but not .env.example and not process.env
+  { pattern: /(?<![\w.])\.env(?!\.example\b)(?![\w-])/i, what: '.env' },
+  // The folder as a whole too: copying it takes the keys along
+  { pattern: /(?<![\w-])certs(?![\w-])|\b(?:key|privkey)\.pem\b|\*\.pem\b/i, what: 'a certificate key' },
+  { pattern: /\/etc\/letsencrypt\b/i, what: "the Let's Encrypt folder" },
+  // Prints the services with the passwords filled in, unless it is asked for names or a check only
+  {
+    pattern:
+      /\bdocker(?:\.exe)?[\s-]compose(?:\s+-\S+(?:\s+(?!config\b|convert\b)[^\s-]\S*)?)*\s+(?:config|convert)\b(?![^;|&\n]*\s(?:-q|--quiet|--services|--volumes|--images|--profiles)\b)/i,
+    what: 'the filled-in Compose file',
+  },
 ];
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
