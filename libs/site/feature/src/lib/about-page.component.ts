@@ -1,13 +1,13 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { Profile } from '@jost/site/content';
-import { PageHeadComponent, SectionComponent } from '@jost/site/ui';
+import { type Profile, topicsOf } from '@jost/site/content';
+import { PageHeadComponent, SectionComponent, TopicCardComponent } from '@jost/site/ui';
 
 /** Who is behind the site. Parts of the profile that are not filled in are left out. */
 @Component({
   selector: 'jost-about-page',
-  imports: [NgOptimizedImage, PageHeadComponent, RouterLink, SectionComponent],
+  imports: [NgOptimizedImage, PageHeadComponent, RouterLink, SectionComponent, TopicCardComponent],
   template: `
     @let me = profile();
     <jost-page-head kicker="About" [heading]="me.name" [intro]="me.claim">
@@ -30,6 +30,15 @@ import { PageHeadComponent, SectionComponent } from '@jost/site/ui';
         <p>{{ paragraph }}</p>
       }
       <p><a routerLink="/products">See it in the products</a></p>
+    </jost-section>
+
+    <jost-section heading="Working with AI">
+      <p>{{ me.ai }}</p>
+      <div class="cards">
+        @for (topic of aiTopics; track topic.id) {
+          <jost-topic-card [topic]="topic" />
+        }
+      </div>
     </jost-section>
 
     @if (me.career.length > 0) {
@@ -65,4 +74,6 @@ import { PageHeadComponent, SectionComponent } from '@jost/site/ui';
 export class AboutPageComponent {
   /** From the route: the router's input binding would replace a default with undefined. */
   readonly profile = input.required<Profile>();
+
+  protected readonly aiTopics = topicsOf({ topics: ['ai-models', 'ai-coding'] });
 }

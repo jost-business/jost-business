@@ -86,6 +86,15 @@ describe('AboutPageComponent', () => {
     await fixture.whenStable();
   }
 
+  it('shows the work with AI and leads to what stands behind it', async () => {
+    await render(PROFILE);
+
+    await expect.element(page.getByRole('heading', { name: 'Working with AI' })).toBeVisible();
+    await expect.element(page.getByText(PROFILE.ai)).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'AI models on my own server' })).toHaveAttribute('href', '/architecture/ai-models');
+    await expect.element(page.getByRole('link', { name: 'Building with AI, under control' })).toHaveAttribute('href', '/architecture/ai-coding');
+  });
+
   it('leaves out what is not filled in, so no placeholder goes live', async () => {
     await render({ ...PROFILE, career: [], cv: undefined, linkedIn: undefined, email: undefined, portrait: undefined });
 

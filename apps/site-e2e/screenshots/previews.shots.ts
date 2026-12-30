@@ -47,7 +47,7 @@ const previews: Preview[] = [
 async function pictureOf(page: Page, { image, diagramOn }: Preview): Promise<string | undefined> {
   if (image) {
     const file = join(site, image);
-    if (!existsSync(file)) throw new Error(`${file} is missing: take the screenshots first (learn-e2e and travel-e2e)`);
+    if (!existsSync(file)) throw new Error(`${file} is missing: take the screenshots first (learn-e2e, meals-e2e and travel-e2e)`);
     return embed(file, 'image/webp');
   }
   if (!diagramOn) return undefined;

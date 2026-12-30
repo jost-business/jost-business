@@ -2,7 +2,7 @@
 
 A calorie counter as a PWA at `/meals/`: take a photo of a plate, check what
 the app recognised, see the day's nutrients. Status: **slices 1 to 3 are
-built** (2026-12-30), not deployed yet; the rest is a draft.
+built** and deployed (2026-12-30); the rest is a draft.
 The model behind it is [ADR-0021](../adr/0021-estimate-meals-with-a-local-and-a-hosted-model.md)
 (Accepted).
 

@@ -17,8 +17,8 @@ import { DiagramComponent, PageHeadComponent, ProductCardComponent, SectionCompo
         <jost-diagram [diagram]="overview" />
         <div>
           <p>
-            Everything on this domain comes from one repository and runs on one server: independent apps, one login and one set of rules. It is where I try out
-            architecture before I recommend it at work.
+            Everything on this domain comes from one repository and runs on one server: independent apps, one login, one set of rules and an AI model of its
+            own. It is where I try out architecture and AI before I recommend them at work.
           </p>
           <div class="cards topics">
             @for (topic of topics; track topic.id) {

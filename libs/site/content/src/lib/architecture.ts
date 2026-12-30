@@ -1,6 +1,6 @@
 import type { Diagram, DiagramLine } from './diagram';
 
-export type TopicId = 'permissions' | 'live-access' | 'micro-frontends' | 'offline' | 'events' | 'decisions';
+export type TopicId = 'ai-models' | 'ai-coding' | 'permissions' | 'live-access' | 'micro-frontends' | 'offline' | 'events' | 'decisions';
 
 /** A part of the architecture the products are built on. */
 export interface ArchitectureTopic {
@@ -27,21 +27,31 @@ const line = (...points: DiagramLine['points']): DiagramLine => ({ points });
 
 /** The whole at a glance, above the topics. */
 export const ARCHITECTURE_OVERVIEW: Diagram = {
-  alt: 'The browser reaches nginx, which joins the public site, Learn, Travel and Admin under one domain. The apps share a header, a web component. They call one API, which decides about access and reads and writes PostgreSQL.',
-  caption: 'One entrance, independent apps, one place that decides',
-  height: 440,
+  alt: 'The browser reaches nginx, which joins the public site, Learn, Meals, Travel and Admin under one domain. The apps share a header, a web component. They call one API, which decides about access, reads and writes PostgreSQL and asks two AI models: Qwen3-VL on the own server and Claude at its provider.',
+  caption: 'One entrance, independent apps, one place that decides, two AI models',
+  height: 460,
   boxes: [
     { x: 60, y: 4, width: 200, height: 50, title: 'Browser', text: 'computer or phone' },
     { x: 2, y: 88, width: 316, height: 52, title: 'nginx', text: 'one domain, a path for every app', kind: 'strong' },
-    { x: 2, y: 174, width: 73, height: 52, title: 'Site', text: 'public' },
-    { x: 83, y: 174, width: 73, height: 52, title: 'Learn', text: 'offline' },
-    { x: 164, y: 174, width: 73, height: 52, title: 'Travel', text: 'maps' },
-    { x: 245, y: 174, width: 73, height: 52, title: 'Admin', text: 'accounts' },
+    { x: 2, y: 174, width: 60, height: 52, title: 'Site', text: 'public' },
+    { x: 66, y: 174, width: 60, height: 52, title: 'Learn', text: 'offline' },
+    { x: 130, y: 174, width: 60, height: 52, title: 'Meals', text: 'AI' },
+    { x: 194, y: 174, width: 60, height: 52, title: 'Travel', text: 'maps' },
+    { x: 258, y: 174, width: 60, height: 52, title: 'Admin', text: 'rights' },
     { x: 2, y: 234, width: 316, height: 50, title: 'Shared header', text: 'a web component, loaded at runtime' },
     { x: 2, y: 318, width: 316, height: 52, title: 'API', text: 'one login, one place that decides', kind: 'strong' },
-    { x: 60, y: 404, width: 200, height: 32, title: 'PostgreSQL' },
+    { x: 2, y: 404, width: 100, height: 52, title: 'PostgreSQL', text: 'data and jobs' },
+    { x: 110, y: 404, width: 100, height: 52, title: 'Qwen3-VL', text: 'AI, own server', kind: 'strong' },
+    { x: 218, y: 404, width: 100, height: 52, title: 'Claude', text: 'AI, hosted' },
   ],
-  lines: [arrow([160, 54], [160, 88]), arrow([160, 140], [160, 174]), arrow([160, 284], [160, 318]), arrow([160, 370], [160, 404])],
+  lines: [
+    arrow([160, 54], [160, 88]),
+    arrow([160, 140], [160, 174]),
+    arrow([160, 284], [160, 318]),
+    arrow([52, 370], [52, 404]),
+    arrow([160, 370], [160, 404]),
+    arrow([268, 370], [268, 404]),
+  ],
 };
 
 /**
@@ -51,6 +61,148 @@ export const ARCHITECTURE_OVERVIEW: Diagram = {
  * does the text.
  */
 export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
+  {
+    id: 'ai-models',
+    name: 'AI models on my own server',
+    short: 'AI models',
+    tagline: 'A vision model runs on the same server as the site, next to a hosted one, and weighed meals are the yardstick for both',
+    intro:
+      'Calling an AI service is quickly done. Running a model yourself teaches what lies behind it: memory, speed, isolation, and how to find out whether its answers are any good. In Meals a photo goes to two models that know nothing of each other, one here and one at a provider.',
+    diagram: {
+      alt: 'A photo of a meal reaches the API, which keeps a queue for each model. The local model, Qwen3-VL 4B, runs on the own server, the hosted one is Claude. Both answer in the same format, foods and grams. The calories come from a food table, and a person confirms the result.',
+      caption: 'Two models, one question, and the facts from a table',
+      height: 436,
+      boxes: [
+        { x: 60, y: 4, width: 200, height: 50, title: 'Photo of a meal', text: 'and a short note' },
+        { x: 2, y: 88, width: 316, height: 52, title: 'API', text: 'a queue of its own for each model', kind: 'strong' },
+        { x: 2, y: 180, width: 150, height: 52, title: 'Qwen3-VL 4B', text: 'on my own server' },
+        { x: 168, y: 180, width: 150, height: 52, title: 'Claude', text: 'hosted, by API' },
+        { x: 2, y: 272, width: 316, height: 52, title: 'Foods and grams', text: 'one format, checked by the API' },
+        { x: 2, y: 358, width: 150, height: 74, title: 'Food table', text: 'knows the calories', kind: 'strong' },
+        { x: 168, y: 358, width: 150, height: 74, title: 'A person', text: 'corrects, confirms', kind: 'strong' },
+      ],
+      lines: [
+        arrow([160, 54], [160, 88]),
+        arrow([77, 140], [77, 180]),
+        arrow([243, 140], [243, 180]),
+        arrow([77, 232], [77, 272]),
+        arrow([243, 232], [243, 272]),
+        arrow([77, 324], [77, 358]),
+        arrow([152, 395], [168, 395]),
+      ],
+    },
+    points: [
+      {
+        title: 'Measured before it was chosen',
+        text: 'Two sizes of an open vision model were tested on this server with ten photos from Nutrition5k, a public dataset of meals whose foods were weighed. The small one recognised 32 of 36 foods, the one twice its size 33. It also took half again as long and too much memory, so the small one was chosen.',
+      },
+      {
+        title: 'Locked in',
+        text: 'The model runs with Ollama in a container of its own, on ordinary processors without a graphics card. Limits on processors and memory keep the site running while it thinks. Its network has no way to the internet and only the API can reach it.',
+      },
+      {
+        title: 'The model is a part that can be swapped',
+        text: 'Both models sit behind one interface: photo and note in, foods and grams out, in a fixed JSON schema that the API checks again. Prompt, errors and format of a provider stay inside its own module, and a setting decides which models run.',
+      },
+      {
+        title: 'Models recognise, tables know',
+        text: 'In the test the models named foods well and weighed them badly, and asked about nutrients, one was simply wrong. So a model only names foods and estimates grams. Energy and nutrients come from the Swiss Food Composition Database, and nothing counts before a person has confirmed it.',
+      },
+      {
+        title: 'Judged by meals that were weighed',
+        text: 'Whoever corrects a suggestion stays close to it, which flatters the model that made it. So the comparison only counts meals marked as weighed. Each answer is stored with its model, prompt version, duration and cost.',
+      },
+    ],
+    rejected: [
+      {
+        title: 'Only a hosted model',
+        reason: 'Probably the fastest way to a good answer, but it teaches nothing about running a model, and leaves no choice but the provider.',
+      },
+      {
+        title: 'A larger model on a second server',
+        reason: 'It may recognise more, but it costs a second machine before anyone knows that recognition is what holds the app back.',
+      },
+      { title: 'Asking the model for the calories', reason: 'One step less, but the number would be a guess that looks like a fact.' },
+    ],
+    price:
+      'Without a graphics card a photo takes the local model over two minutes, so everything around it has to work without waiting. Two models are two integrations to look after, and as long as both run, every photo also goes to the provider of the hosted one.',
+  },
+  {
+    id: 'ai-coding',
+    name: 'Building with AI, under control',
+    short: 'Built with AI',
+    tagline: 'An AI agent writes much of the code here, inside clear rules, checked by tools, and with decisions that stay mine',
+    intro:
+      'An AI agent writes code faster than anyone can read it, and it is convincing when it is wrong. So the question is not whether it can write the code, but what catches its mistakes. This repository is where I find out what a team would need.',
+    diagram: {
+      alt: 'I decide the architecture and the scope. The agent, Claude Code, writes code and tests. Hooks check every edit, a second agent with a fresh view reviews larger changes, and the pipeline tests it after the push. What they find goes back to the agent.',
+      caption: 'Three checks, each made to catch something else',
+      height: 428,
+      boxes: [
+        { x: 40, y: 4, width: 240, height: 52, title: 'I decide', text: 'architecture, scope, priorities', kind: 'strong' },
+        { x: 40, y: 92, width: 240, height: 52, title: 'The agent builds', text: 'code, tests, documentation' },
+        { x: 40, y: 180, width: 240, height: 52, title: 'Hooks', text: 'after every single edit' },
+        { x: 40, y: 268, width: 240, height: 52, title: 'A reviewing agent', text: 'has not seen how it was made' },
+        { x: 40, y: 356, width: 240, height: 66, title: 'Pipeline', text: 'lint, types, tests, build', kind: 'strong' },
+      ],
+      lines: [
+        arrow([160, 56], [160, 92]),
+        arrow([160, 144], [160, 180]),
+        arrow([160, 232], [160, 268]),
+        arrow([160, 320], [160, 356]),
+        {
+          points: [
+            [280, 389],
+            [304, 389],
+            [304, 118],
+            [280, 118],
+          ],
+          arrow: true,
+          dashed: true,
+        },
+        ...[206, 294].map((y): DiagramLine => ({
+          points: [
+            [280, y],
+            [304, y],
+          ],
+          dashed: true,
+        })),
+      ],
+      labels: [{ x: 298, y: 253, text: 'findings go back', align: 'end' }],
+    },
+    points: [
+      {
+        title: 'Knowledge lives in the repository',
+        text: 'Conventions, commands and limits stand in a file every session of the agent starts with, and the reasons in the decision records. They are kept like code. When a mistake happens twice, it becomes a rule.',
+      },
+      {
+        title: 'Requests and guarantees are kept apart',
+        text: 'A written instruction is a request. What must hold belongs in a tool: the pipeline turns red when a check fails, and a hook checks and formats each file the agent edits, with tests of its own. A second hook is a safety net that stops commands naming files with secrets.',
+      },
+      {
+        title: 'A second pair of eyes',
+        text: 'Before a larger change is committed, a second agent reviews it. It starts afresh and has not seen how the code came about. It has found mistakes that the tests written with the code had confirmed.',
+      },
+      {
+        title: 'A test has to be able to fail',
+        text: 'An agent likes to write tests that would pass without the fix as well. So the test for a fix is run once against the old code. If it stays green there, it proves nothing.',
+      },
+      {
+        title: 'Decisions stay with a person',
+        text: 'The agent prepares a decision with options and their price. A record starts as a proposal and only counts once I have accepted it.',
+      },
+    ],
+    rejected: [
+      { title: 'Accepting what looks right', reason: 'The fastest way at first. But the mistakes that matter are the ones that look right.' },
+      {
+        title: 'A virtual team of agents',
+        reason:
+          'Project manager, developer and tester as separate agents sounds natural, but each handover loses context. Only the review gains from not knowing it.',
+      },
+    ],
+    price:
+      'Rules, hooks and reviews have to be built and maintained before they pay off. The reviewing agent shares the blind spots of the one it reviews, so in a team it comes before a human review and does not replace it.',
+  },
   {
     id: 'permissions',
     name: 'Permissions as relations',
@@ -199,15 +351,16 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
     intro:
       'The apps should not have to wait for each other, but a visitor should not notice where one ends. The simplest boundary the web has is the address, so that is where the apps are divided.',
     diagram: {
-      alt: 'nginx decides by address: / goes to the public site, /learn/ to the Learn app, /travel/ to Travel, /admin/ to Admin and /api/ to the API. Each is a container of its own. In the browser the apps share the header, a web component.',
+      alt: 'nginx decides by address: / goes to the public site, /learn/ to the Learn app, /meals/ to Meals, /travel/ to Travel, /admin/ to Admin and /api/ to the API. Each is a container of its own. In the browser the apps share the header, a web component.',
       caption: 'The address decides which container answers',
-      height: 412,
+      height: 466,
       boxes: [
         { x: 2, y: 4, width: 316, height: 52, title: 'nginx', text: 'the only door to the outside', kind: 'strong' },
         ...(
           [
             ['/', 'Public site', 'HTML, written at build'],
             ['/learn/', 'Learn', 'installable, offline'],
+            ['/meals/', 'Meals', 'photos, AI models'],
             ['/travel/', 'Travel', 'trips, photos, maps'],
             ['/admin/', 'Admin', 'accounts and rights'],
             ['/api/', 'API', 'Fastify, PostgreSQL'],
@@ -216,11 +369,11 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
           { x: 28, y: 80 + row * 54, width: 84, height: 32, title: address },
           { x: 146, y: 73 + row * 54, width: 172, height: 46, title, text },
         ]),
-        { x: 2, y: 356, width: 316, height: 52, title: 'Shared header', text: 'the apps load it in the browser', kind: 'strong' },
+        { x: 2, y: 410, width: 316, height: 52, title: 'Shared header', text: 'the apps load it in the browser', kind: 'strong' },
       ],
       lines: [
-        line([12, 56], [12, 312]),
-        ...[0, 1, 2, 3, 4].flatMap(row => [line([12, 96 + row * 54], [28, 96 + row * 54]), arrow([112, 96 + row * 54], [146, 96 + row * 54])]),
+        line([12, 56], [12, 366]),
+        ...[0, 1, 2, 3, 4, 5].flatMap(row => [line([12, 96 + row * 54], [28, 96 + row * 54]), arrow([112, 96 + row * 54], [146, 96 + row * 54])]),
       ],
     },
     points: [
@@ -353,7 +506,7 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
     rejected: [
       {
         title: 'Methods on the store',
-        reason: 'Less code and easier to follow by clicking through, and the other apps here work that way. But the method has to know every consequence.',
+        reason: 'Less code and easier to follow by clicking through, and the simpler apps here work that way. But the method has to know every consequence.',
       },
       {
         title: 'The classic NgRx Store',
@@ -361,7 +514,7 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
       },
     ],
     price:
-      'More code for each feature, and "who reacts to this?" is answered by a search instead of a click. It pays off where one action has several consequences, so only Learn works this way and the simpler apps do not.',
+      'More code for each feature, and "who reacts to this?" is answered by a search instead of a click. It pays off where one action has several consequences, so Learn and Meals work this way and the simpler apps do not.',
   },
   {
     id: 'decisions',
@@ -371,9 +524,9 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
     intro:
       'Code shows what was built, but not what was considered and dropped. A year later that is the question everyone asks. So each lasting decision here gets a short record: the situation, the options, the choice and what follows from it.',
     diagram: {
-      alt: 'Timeline of selected decisions from December 2026. 13 December: Learn as its own app, state through events. 17 December: visitors browse shared cards, permissions as relations, and progress per person, which replaces the decision about visitors. 19 December: offline cards. 28 December: public pages, prerendered.',
+      alt: 'Timeline of selected decisions from December 2026. 13 December: Learn as its own app, state through events. 17 December: visitors browse shared cards, permissions as relations, and progress per person, which replaces the decision about visitors. 19 December: offline cards. 28 December: public pages, prerendered. 29 December: two AI models side by side.',
       caption: 'A selection, December 2026. The dashed line leads to the decision that was replaced',
-      height: 414,
+      height: 474,
       boxes: [
         { x: 62, y: 4, width: 232, height: 46, title: 'Learn as its own app', text: 'record 2' },
         { x: 62, y: 64, width: 232, height: 46, title: 'State through events', text: 'record 6' },
@@ -382,9 +535,10 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
         { x: 62, y: 244, width: 232, height: 46, title: 'Progress for each person', text: 'record 13' },
         { x: 62, y: 304, width: 232, height: 46, title: 'Offline cards', text: 'record 18' },
         { x: 62, y: 364, width: 232, height: 46, title: 'Public pages, prerendered', text: 'record 20' },
+        { x: 62, y: 424, width: 232, height: 46, title: 'Two AI models side by side', text: 'record 21', kind: 'strong' },
       ],
       lines: [
-        ...[0, 1, 2, 3, 4, 5].map(row => line([178, 50 + row * 60], [178, 64 + row * 60])),
+        ...[0, 1, 2, 3, 4, 5, 6].map(row => line([178, 50 + row * 60], [178, 64 + row * 60])),
         {
           points: [
             [294, 267],
@@ -401,6 +555,7 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
         { x: 52, y: 152, text: '17 Dec', align: 'end' },
         { x: 52, y: 332, text: '19 Dec', align: 'end' },
         { x: 52, y: 392, text: '28 Dec', align: 'end' },
+        { x: 52, y: 452, text: '29 Dec', align: 'end' },
       ],
     },
     points: [

@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["playwright*.config.mts", "src/**/*.ts"]
+  "include": ["playwright*.config.mts", "src/**/*.ts", "screenshots/**/*.ts"]
 }

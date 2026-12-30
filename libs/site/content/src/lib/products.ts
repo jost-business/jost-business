@@ -51,9 +51,55 @@ const desktop = (file: string, alt: string, caption: string): Screenshot => ({ s
  * The products on the public site, in the order they are shown. An entry here
  * is all it takes: its page, its route and its line in the sitemap follow.
  * Screenshots show sample data only (`npx nx run learn-e2e:screenshots`,
- * `npx nx run travel-e2e:screenshots`).
+ * `npx nx run travel-e2e:screenshots`, `npx nx run meals-e2e:screenshots`).
  */
 export const PRODUCTS: readonly Product[] = [
+  {
+    id: 'meals',
+    name: 'Meals',
+    tagline: 'Two AI models recognise what is on the plate, a food table knows the calories',
+    status: 'Live',
+    intro:
+      'A calorie counter with little typing: take a photo, correct what the AI suggests, confirm. One model runs on my own server, one at a provider, and the app is built to show which one is closer to the scales. It is where I learn to run, measure and replace AI models.',
+    screenshots: [
+      phone(
+        'meals-check.webp',
+        'A meal on a phone: a drawn plate, below it the suggested foods with their weights to correct',
+        'The model suggests, a person decides',
+      ),
+      phone(
+        'meals-models.webp',
+        'The comparison of the hosted and the local model with their average error in calories',
+        'Both models compared, with sample numbers',
+      ),
+      phone('meals-history.webp', 'The calories of each day of a month as bars', 'A month at a glance, with sample data'),
+    ],
+    decisions: [
+      {
+        title: 'Two models instead of one belief',
+        problem: 'Is a small model on my own server good enough, or does it take a large hosted one? Opinions are plenty, numbers for this task were not.',
+        choice:
+          'Every photo goes to both, with the same picture and the same prompt. A meal can be marked as weighed, and those show how far each model is off. The price is two integrations and an estimated two to three cents a photo, until the numbers say which one stays.',
+      },
+      {
+        title: 'The AI does not get the last word',
+        problem: 'A language model answers with the same confidence whether it knows or guesses.',
+        choice:
+          'It only names foods and grams. The nutrients come from a food table with about 1,200 entries, unclear names become a choice instead of a guess, and a meal counts once a person has confirmed it. That is one more step for each meal, so correcting has to be quick.',
+      },
+      {
+        title: 'Waiting is not an option',
+        problem: 'The local model needs minutes for a photo. Nobody looks at a spinner that long.',
+        choice:
+          'A photo is saved at once and its estimate becomes a job in PostgreSQL, with a queue for each model, so the quick one never waits for the slow one. A restart loses nothing, and an event tells the open app when a result is there.',
+      },
+    ],
+    tech: ['Qwen3-VL', 'Ollama', 'Claude API', 'Structured outputs', 'Angular 22', 'NgRx SignalStore', 'PWA', 'Fastify', 'PostgreSQL', 'Docker'],
+    topics: ['ai-models', 'ai-coding', 'permissions', 'live-access', 'micro-frontends', 'events', 'decisions'],
+    learned:
+      'With AI the model is the smaller part of the work. What makes it useful is around it: a narrow question, facts from a reliable source, and a way to measure.',
+    liveLinks: [],
+  },
   {
     id: 'learn',
     name: 'Learn',
@@ -87,7 +133,7 @@ export const PRODUCTS: readonly Product[] = [
       },
     ],
     tech: ['Angular 22', 'NgRx SignalStore', 'PWA', 'IndexedDB', 'Fastify', 'PostgreSQL', 'ffmpeg', 'FSRS'],
-    topics: ['permissions', 'live-access', 'micro-frontends', 'offline', 'events', 'decisions'],
+    topics: ['ai-coding', 'permissions', 'live-access', 'micro-frontends', 'offline', 'events', 'decisions'],
     learned: 'Offline is a product decision before it is a technical one: what matters is that people know what they have with them.',
     liveLinks: [],
   },
@@ -123,7 +169,7 @@ export const PRODUCTS: readonly Product[] = [
       },
     ],
     tech: ['Angular 22', 'NgRx SignalStore', 'Leaflet', 'Fastify', 'sharp', 'PostgreSQL', 'Playwright'],
-    topics: ['permissions', 'live-access', 'micro-frontends'],
+    topics: ['ai-coding', 'permissions', 'live-access', 'micro-frontends'],
     learned: 'Most of the quality of a gallery is decided at the upload, long before anyone opens it.',
     liveLinks: [
       { label: 'Visa-free countries', href: '/travel/visa-free' },

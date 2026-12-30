@@ -20,6 +20,8 @@ export interface Profile {
   role: string;
   claim: string;
   about: readonly string[];
+  /** What they do with AI, above the topics that show it. */
+  ai: string;
   strengths: readonly { title: string; text: string }[];
   hobbies: readonly { name: string; text: string; photo?: Photo }[];
   career: readonly CareerStep[];
@@ -37,12 +39,18 @@ export interface Profile {
 export const PROFILE: Profile = {
   name: 'Jost',
   role: 'Full Stack Developer & Architect',
-  claim: 'I turn complex product ideas into clear systems that stay understandable as they grow.',
+  claim:
+    'I turn complex product ideas into clear systems that stay understandable as they grow, with an AI model I run myself and AI agents that build under clear rules.',
   about: [
     'I have been building software for more than 20 years, from the interface in the browser to the database and the server it runs on. Today I work as a full stack engineer and architect.',
     'What interests me most is the point where a product idea becomes a structure: which parts belong together, which must not know each other, and what a decision will cost in two years. On this site I try such decisions on real products before I recommend them to a team.',
   ],
+  ai: 'I work with AI intensively, and from both sides. I run a language model on my own server and built the app that compares it with a hosted one. And I develop with AI agents, to find out which rules, checks and reviews a team needs before it can rely on them.',
   strengths: [
+    {
+      title: 'AI in practice',
+      text: 'Running, measuring and integrating language models, self-hosted and hosted, and developing with AI agents under rules that tools check.',
+    },
     { title: 'Architecture', text: 'Clear boundaries between parts, decisions written down with their alternatives, and rules that tools can check.' },
     { title: 'Frontend', text: 'Angular in its current form: signals, standalone components, SignalStore, accessible by default.' },
     { title: 'Backend and operations', text: 'Typed APIs, PostgreSQL, authorization, containers and a pipeline that tests every change.' },

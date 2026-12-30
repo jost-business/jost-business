@@ -409,3 +409,9 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   Vorschlag angezeigt wird, schneidet im Vergleich darum zu gut ab. Zwei
   Modelle nur an Fällen vergleichen, deren Antwort unabhängig feststeht, und
   solche Fälle in der Anwendung von Anfang an kennzeichnen. (2026-12-29)
+- **Auch Texte der KI gegen den Code prüfen lassen.** Claude schrieb aus dem
+  vollen Kontext eine Beschreibung der eigenen Arbeit, und sie klang
+  stimmig. Ein Review Satz für Satz fand geplante Dinge als Tatsachen, aus
+  einem Teil „alle“ und aus einer Bitte eine Garantie. Für Texte nach
+  aussen (Website, Angebot, Dokumentation) einen Agenten mit frischem
+  Kontext jede Aussage belegen lassen. (2026-12-30)

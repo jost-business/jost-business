@@ -70,7 +70,7 @@ npx nx test travel-gallery                          # one project
 npx nx serve travel                                 # :4310, /api proxied to the API on :3005
 npx nx run site:assemble                            # public site as deployed: builds, checks every page's HTML
 npx nx run site:serve-static                        # the same, served on :4314
-npx nx run learn-e2e:screenshots                    # product screenshots from demo data (also travel-e2e)
+npx nx run learn-e2e:screenshots                    # product screenshots from demo data (also travel-e2e, meals-e2e)
 npx nx run site-e2e:previews                        # link preview images; run after the screenshots
 ```
 

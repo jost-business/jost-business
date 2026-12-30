@@ -43,7 +43,7 @@ export const SITE_ROUTES: Route[] = [
     title: 'About – Jost',
     data: {
       profile: PROFILE,
-      ...page(`${PROFILE.role} with more than 20 years of experience: how I work, and what I do when I am not building software.`, 'about'),
+      ...page(`${PROFILE.role} with more than 20 years of experience: how I work, what I do with AI, and what I do when I am not building software.`, 'about'),
     },
     loadComponent: () => import('./about-page.component').then(m => m.AboutPageComponent),
   },
