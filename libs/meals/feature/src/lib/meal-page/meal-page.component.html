@@ -44,7 +44,10 @@
     <section aria-labelledby="foods-title" [attr.inert]="store.busy() ? '' : null">
       <h2 id="foods-title">On the plate</h2>
       @if (store.unmatchedCount(); as open) {
-        <p class="choose">Choose {{ open === 1 ? '1 food' : open + ' foods' }} from the table: the photo did not settle {{ open === 1 ? 'it' : 'them' }}.</p>
+        <p class="choose">
+          Choose {{ open === 1 ? '1 food' : open + ' foods' }} from the table, or remove {{ open === 1 ? 'it' : 'them' }}: the photo did not settle
+          {{ open === 1 ? 'it' : 'them' }}.
+        </p>
       }
       <ul>
         @for (row of store.rows(); track row.key) {
@@ -66,9 +69,9 @@
       </ul>
       @if (meal.canEdit) {
         <div class="add" role="group" aria-label="Add what is missing">
-          <button type="button" [disabled]="isFull()" (click)="pickNew()">Add a food</button>
+          <button type="button" class="any" [disabled]="isFull()" (click)="pickNew()">Add a food</button>
           @for (food of hidden; track food) {
-            <button type="button" class="quiet" [disabled]="isFull()" [attr.aria-label]="'Add ' + food" (click)="pickNew(food)">+ {{ food }}</button>
+            <button type="button" [disabled]="isFull()" [attr.aria-label]="'Add ' + food" (click)="pickNew(food)">+ {{ food }}</button>
           }
         </div>
       }

@@ -6,12 +6,17 @@ dialog {
   width: 100%;
 }
 
+// Focused when the dialog opens, not by the user
+h2:focus {
+  outline: none;
+}
+
 h3,
 label {
   @include sheet.label-text;
 
   display: block;
-  margin: var(--jost-space-3) 0 var(--jost-space-1);
+  margin: var(--jost-space-6) 0 var(--jost-space-2);
 }
 
 input {
@@ -20,9 +25,13 @@ input {
   width: 100%;
 }
 
+h2 + h3 {
+  margin-top: var(--jost-space-4);
+}
+
 ul {
   display: grid;
-  gap: var(--jost-space-1);
+  gap: var(--jost-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -31,8 +40,9 @@ ul {
     justify-content: space-between;
     gap: var(--jost-space-3);
     width: 100%;
-    padding-block: var(--jost-space-2);
+    padding: var(--jost-space-3);
     font-weight: 400;
+    line-height: 1.35;
     text-align: left;
   }
 
@@ -43,8 +53,15 @@ ul {
 }
 
 .found {
-  min-height: 1.45em;
-  margin-block: var(--jost-space-2);
+  margin: 0;
   color: var(--jost-color-text-soft);
   font-size: 0.875rem;
+
+  &:not(:empty) {
+    margin-block: var(--jost-space-3) var(--jost-space-2);
+  }
+}
+
+.dialog-actions {
+  margin-top: var(--jost-space-6);
 }

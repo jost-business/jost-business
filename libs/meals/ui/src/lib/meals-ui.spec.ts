@@ -147,6 +147,8 @@ describe('FoodPickerComponent', () => {
     fixture.componentInstance.closed.subscribe(closed);
 
     await expect.element(page.getByRole('dialog', { name: 'Which food is it?' })).toBeVisible();
+    // On the first food the ring would look like a choice already made
+    await expect.element(page.getByRole('heading', { name: 'Which food is it?' })).toHaveFocus();
     await userEvent.click(page.getByRole('button', { name: /Salmon, steamed/ }));
     await userEvent.fill(page.getByRole('searchbox', { name: 'Search the food table' }), 'rice');
     expect(typed).toEqual(['rice']);

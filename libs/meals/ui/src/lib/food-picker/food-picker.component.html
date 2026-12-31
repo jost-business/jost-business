@@ -1,5 +1,5 @@
 <dialog #dialog aria-labelledby="picker-title" (close)="closed.emit()">
-  <h2 id="picker-title">{{ heading() }}</h2>
+  <h2 #title id="picker-title" tabindex="-1">{{ heading() }}</h2>
 
   @if (alternatives().length > 0) {
     <h3 id="maybe-title">It may be (per 100 g)</h3>

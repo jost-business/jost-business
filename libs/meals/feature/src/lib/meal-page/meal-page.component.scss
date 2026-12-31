@@ -8,7 +8,7 @@ h1:focus {
 img {
   display: block;
   width: 100%;
-  max-height: 16rem;
+  max-height: 20rem;
   border-radius: var(--jost-radius-lg);
   object-fit: cover;
 }
@@ -31,15 +31,33 @@ ul {
   color: var(--jost-color-danger);
 }
 
-.add,
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--jost-space-2);
+  gap: var(--jost-space-3);
+
+  // The step this page is for: as wide as there is room
+  .primary {
+    flex: 1 1 8rem;
+  }
 }
 
+// Four small ones in a line under the wide one
 .add {
-  margin-top: var(--jost-space-4);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--jost-space-2);
+  margin-top: var(--jost-space-6);
+
+  button {
+    padding-inline: 0;
+    font-size: 0.9375rem;
+  }
+
+  .any {
+    grid-column: 1 / -1;
+    font-size: inherit;
+  }
 }
 
 .sum {
@@ -47,7 +65,7 @@ ul {
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--jost-space-1) var(--jost-space-3);
-  margin: 0 0 var(--jost-space-3);
+  margin: 0 0 var(--jost-space-4);
 
   strong {
     font-size: 1.75rem;
@@ -58,10 +76,12 @@ ul {
 .weighed {
   display: flex;
   align-items: flex-start;
-  gap: var(--jost-space-2);
-  margin-bottom: var(--jost-space-4);
+  gap: var(--jost-space-3);
+  margin-bottom: var(--jost-space-6);
 
   input {
+    flex: none;
+    margin: 0;
     width: 1.25rem;
     height: 1.25rem;
     accent-color: var(--jost-color-primary);

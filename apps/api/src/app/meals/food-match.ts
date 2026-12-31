@@ -30,11 +30,11 @@ const DETAIL = 0.3;
 /** "Chia pudding" is a pudding: in English the last word says what it is. */
 const LAST_WORD = 1.6;
 
-/** Words that say nothing about which food it is, and how it was cut. */
+/** Words that say nothing about which food it is, and how it was cut. Ground meat is another matter, see PHRASES. */
 const FILLERS = new Set(
   [
     'a an and average fresh freshly from homemade in made mixed of on or per plain prepared salted style the type uniodised with without',
-    'boneless chopped chunk chunks crumbled cubed diced floret florets halved leaves peeled piece portion serving skinless slice sliced squeezed',
+    'boneless chopped chunk chunks crumbled cubed diced floret florets ground halved leaves peeled piece portion serving skinless slice sliced squeezed',
   ].flatMap(words => words.split(' ')),
 );
 
@@ -96,6 +96,7 @@ const SAME: Record<string, string> = {
 const PHRASES: [RegExp, string][] = [
   [/\bwhole[- ]?(wheat|grain)\b/g, 'wholegrain'],
   [/\bground (beef|meat|pork|veal|lamb)\b/g, 'minced $1'],
+  [/\b(beef|meat|pork|veal|lamb), ground\b/g, 'minced $1'],
   [/\bcherry tomato/g, 'tomato'],
   [/\btomato(es)?, cherry\b/g, 'tomato'],
   [/\b(bok|pak) cho[iy]\b/g, 'chinese cabbage'],

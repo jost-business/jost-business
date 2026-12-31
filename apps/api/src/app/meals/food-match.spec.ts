@@ -8,7 +8,7 @@ const FOODS: [name: string, category: string, kcal: number, synonyms?: string][]
   ['Potatoe, peeled, steamed (without addition of salt)', 'Cereal products, pulses and potatoes/Potatoes', 77],
   ['Potato, peeled, raw', 'Cereal products, pulses and potatoes/Potatoes', 76],
   ['Potato chips', 'Savoury snacks', 530],
-  ['Chicken, brest, pan fried (without addition of fat and salt)', 'Meat and offal/Poultry', 145],
+  ['Chicken, brest (schnitzel, ground), pan fried (without addition of fat and salt)', 'Meat and offal/Poultry', 145],
   ['Chicken, breast, without skin, raw', 'Meat and offal/Poultry', 105],
   ['Chicken egg, whole, hard boiled', 'Eggs', 144],
   ['Pasta with egg, cooked in salted water', 'Cereal products, pulses and potatoes/Pasta', 160],
@@ -65,7 +65,7 @@ describe('FoodMatcher', () => {
   it.each([
     ['rice, cooked', 'Rice polished, cooked in salted water'],
     ['Potatoes, boiled', 'Potatoe, peeled, steamed (without addition of salt)'],
-    ['chicken breast, grilled', 'Chicken, brest, pan fried (without addition of fat and salt)'],
+    ['chicken breast, grilled', 'Chicken, brest (schnitzel, ground), pan fried (without addition of fat and salt)'],
     ['boiled egg', 'Chicken egg, whole, hard boiled'],
     ['spaghetti, cooked', 'Pasta with egg, cooked in salted water'],
     ['feta cheese', 'Feta, cow milk'],
@@ -80,7 +80,7 @@ describe('FoodMatcher', () => {
     ['apple, red, raw', 'Apple, fresh'],
     ['red onion, raw, sliced', 'Onion, raw'],
     ['chicken leg, roasted, with skin', 'Chicken, leg with skin, roasted'],
-    ['chicken breast, grilled, diced', 'Chicken, brest, pan fried (without addition of fat and salt)'],
+    ['chicken breast, grilled, diced', 'Chicken, brest (schnitzel, ground), pan fried (without addition of fat and salt)'],
     ['tomatoes, cherry', 'Tomato, raw'],
     ['cheese, shredded', 'Cheese grated'],
     ['rice', 'Rice polished, cooked in salted water'],
@@ -115,6 +115,8 @@ describe('FoodMatcher', () => {
     const { foodId, alternativeIds } = matcher.match('cauliflower rice');
     expect(foodId).toBeNull();
     expect(alternativeIds.map(nameOf)).toContain('Rice polished, cooked in salted water');
+    // A spice the table does not have is not the chicken that was ground too
+    expect(matcher.match('cumin, ground')).toEqual({ foodId: null, alternativeIds: [] });
     expect(matcher.match('xyzzy')).toEqual({ foodId: null, alternativeIds: [] });
     expect(matcher.match('')).toEqual({ foodId: null, alternativeIds: [] });
   });
@@ -131,7 +133,7 @@ describe('FoodMatcher', () => {
     // Skin is fat on poultry, unlike on an apple
     ['turkey, roasted, with skin', 'Turkey, brest, pan fried'],
     // Breaded has far more calories, red beans are not green ones
-    ['chicken breast, breaded, baked', 'Chicken, brest, pan fried (without addition of fat and salt)'],
+    ['chicken breast, breaded, baked', 'Chicken, brest (schnitzel, ground), pan fried (without addition of fat and salt)'],
     ['red beans', 'Bean, green, steamed'],
   ])('asks about %s, and offers %s first', (asked, first) => {
     const { foodId, alternativeIds } = matcher.match(asked);
@@ -145,7 +147,7 @@ describe('FoodMatcher', () => {
   });
 
   it('finds foods while the last word is still being typed', () => {
-    expect(matcher.search('chicken bre', 1).map(nameOf)).toEqual(['Chicken, brest, pan fried (without addition of fat and salt)']);
+    expect(matcher.search('chicken bre', 1).map(nameOf)).toEqual(['Chicken, brest (schnitzel, ground), pan fried (without addition of fat and salt)']);
     expect(matcher.search('oliv', 5).map(nameOf)[0]).toBe('Olive oil');
     expect(matcher.search('potato', 2)).toHaveLength(2);
   });

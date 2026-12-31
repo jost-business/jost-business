@@ -138,6 +138,20 @@ test('fits a small phone, with the dialog open too', async ({ page, mealsApi }) 
   expect(box && box.x >= 0 && box.x + box.width <= 360).toBe(true);
 });
 
+for (const width of [360, 393, 440]) {
+  test(`another photo is one tap away, in one line on a phone ${width} px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto('/add');
+    await page.getByLabel('Choose a photo').setInputFiles(PHOTO);
+    const [retake, other] = [page.locator('label', { hasText: 'Retake' }), page.locator('label', { hasText: 'Choose another' })];
+    await expect(retake).toBeVisible();
+    const boxes = [await retake.boundingBox(), await other.boundingBox()];
+    expect(boxes[0]?.y).toBe(boxes[1]?.y);
+    // Two lines of text would make it higher than the 3rem of a large button
+    expect(boxes.map(box => box?.height)).toEqual([48, 48]);
+  });
+}
+
 test('the models are compared over the weighed meals, on a way there from the day', async ({ page, mealsApi }, testInfo) => {
   const how = { promptVersion: '1', photoEdge: 640, status: 'done', durationMs: 6000 } as const;
   mealsApi.measurements = [

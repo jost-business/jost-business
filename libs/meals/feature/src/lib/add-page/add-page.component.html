@@ -11,17 +11,19 @@
     }
     <!-- Two fields: with capture a phone opens the camera at once, without it Android
          shows only the gallery -->
-    <div class="ways">
+    <div class="ways" [class.again]="store.photo()">
       <label class="way" [class.main]="!store.photo()">
         <input #camera class="visually-hidden" type="file" accept="image/*" capture="environment" [disabled]="store.sending()" (change)="choose(camera)" />
-        {{ store.photo() ? 'Take another photo' : 'Take a photo' }}
+        {{ store.photo() ? 'Retake' : 'Take a photo' }}
       </label>
       <label class="way">
         <input #gallery class="visually-hidden" type="file" accept="image/*,.heic,.heif" [disabled]="store.sending()" (change)="choose(gallery)" />
-        {{ store.photo() ? 'Choose another photo' : 'Choose a photo' }}
+        {{ store.photo() ? 'Choose another' : 'Choose a photo' }}
       </label>
     </div>
-    <p class="soft">The whole plate from above at an angle, with a fork beside it for the size.</p>
+    @if (!store.photo()) {
+      <p class="soft">The whole plate from above at an angle, with a fork beside it for the size.</p>
+    }
   </section>
 
   <section aria-labelledby="note-title">

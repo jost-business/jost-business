@@ -25,8 +25,13 @@ export class FoodPickerComponent {
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
   constructor() {
-    afterNextRender(() => this.dialog().nativeElement.showModal());
+    afterNextRender(() => {
+      this.dialog().nativeElement.showModal();
+      // Not the first food, which the browser would take: that looks chosen already
+      this.title().nativeElement.focus();
+    });
   }
 }
