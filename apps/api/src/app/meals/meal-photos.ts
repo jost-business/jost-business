@@ -45,10 +45,11 @@ export async function deleteMealPhotosOf(ownerId: string): Promise<void> {
   await rm(join(mealsDir(), ownerId), { recursive: true, force: true });
 }
 
-/** The stored photo as the models get it: small, and JPEG, which both read. */
 export async function toModelPhoto(ownerId: string, name: string, edge: number): Promise<Buffer> {
-  return sharp(await readFile(join(mealsDir(), ownerId, name)))
-    .resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 85 })
-    .toBuffer();
+  return asModelPhoto(await readFile(join(mealsDir(), ownerId, name)), edge);
+}
+
+/** A photo as the models get it: small, and JPEG, which both read. */
+export function asModelPhoto(photo: Buffer, edge: number): Promise<Buffer> {
+  return sharp(photo).resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
 }

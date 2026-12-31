@@ -21,6 +21,8 @@ export class OllamaEstimator implements MealEstimator {
       {
         model: this.model,
         stream: false,
+        // Newer models think first unless told not to: minutes on our CPUs, and it counts against num_predict
+        think: false,
         format: ANSWER_SCHEMA,
         // The same photo gives the same answer; the limit ends an answer that repeats itself for ever
         options: { temperature: 0, num_predict: 1000 },

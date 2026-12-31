@@ -231,6 +231,23 @@ and runs, but suggests nothing.
 value turns them all off. A model that is named but not set up is left out,
 and the API's log says so at the start.
 
+### Trying another model
+
+Pull it into the volume like the first one (step 3), then measure both on
+twenty public photos of meals that were weighed food by food:
+
+```bash
+nohup docker compose exec -T api node apps/api/src/cli/evaluate-models.js qwen3-vl:4b-instruct qwen3.5:4b \
+  > ~/models.md 2> ~/models.log < /dev/null &
+```
+
+It takes about an hour per local model and goes on when the connection to the
+server ends; `docker compose exec api pkill -f evaluate-models` stops it and
+sums up what it has. Measure at a quiet time: photos sent through the app wait
+longer, and they make the models look slower than they are. `hosted` as a name measures Claude too, for about a cent a
+photo. The model the app uses is `OLLAMA_MODEL` in `docker-compose.yml`.
+`docker exec jost-business-ollama-1 ollama rm <name>` removes one that lost.
+
 A photo keeps the local model busy for minutes on four of the six cores. Before
 building images on a server short of memory: `docker compose stop ollama`, and
 `docker compose start ollama` afterwards. Photos sent meanwhile get no estimate

@@ -121,6 +121,7 @@ describe('OllamaEstimator', () => {
     expect(received.body).toMatchObject({
       model: 'small-model',
       stream: false,
+      think: false,
       format: ANSWER_SCHEMA,
       messages: [{ role: 'user', content: prompt('with oil'), images: [Buffer.from('a photo').toString('base64')] }],
     });
