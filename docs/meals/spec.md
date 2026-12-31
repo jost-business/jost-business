@@ -38,7 +38,7 @@ proposal until the user accepts it.
    confirmed meals count.
 2. **Correcting is the main screen.** In the first test both models were
    about 35 g off per food. If fixing that takes long, nobody uses the app.
-3. **Nothing waits for the model.** The local one takes minutes, the hosted one
+3. **Nothing waits for the model.** The local one takes a minute or more, the hosted one
    probably seconds. The meal is saved at once, and the app can be closed.
 4. **Honest numbers.** Values are shown as "about". A value the food table
    does not have is shown as missing, never as 0.

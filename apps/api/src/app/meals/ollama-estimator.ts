@@ -1,7 +1,7 @@
 import { request as httpRequest } from 'node:http';
 import { ANSWER_SCHEMA, type EstimateAnswer, type EstimateRequest, type MealEstimator, prompt, readAnswer, UnusableAnswerError } from './estimator';
 
-/** Two to four minutes are normal on our CPUs; after this it hangs. */
+/** One to four minutes are normal on our CPUs, depending on the model; after this it hangs. */
 const TIMEOUT_MS = 15 * 60 * 1000;
 /** An answer is a short list; more is not one. */
 const MAX_ANSWER_BYTES = 1024 * 1024;

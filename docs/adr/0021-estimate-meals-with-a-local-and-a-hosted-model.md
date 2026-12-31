@@ -173,22 +173,30 @@ bought no better calories. The hosted model is a Claude model at first.
   food table, so every new model or prompt is measured the same way
   (`DEPLOYMENT.md`, "Trying another model"). First run on 2026-12-31:
 
-  |                               | Qwen3-VL 4B    | Qwen3.5 4B, not thinking |
-  | ----------------------------- | -------------- | ------------------------ |
-  | Answered                      | 20 of 20       | 20 of 20                 |
-  | Calories off per meal         | 182 kcal, 52 % | 142 kcal, 57 %           |
-  | Calories of all meals         | 40 % over      | 18 % over                |
-  | Weight off per meal           | 58 %           | 28 %                     |
-  | Closest in calories           | 7 of 20        | 13 of 20                 |
-  | Foods the app would ask about | 23             | 15                       |
-  | Time per photo (median)       | 140 s          | 52 s                     |
+  |                                   | Qwen3-VL 4B    | Qwen3.5 4B, not thinking | Claude Opus 5.6 |
+  | --------------------------------- | -------------- | ------------------------ | --------------- |
+  | Answered                          | 20 of 20       | 20 of 20                 | 20 of 20        |
+  | Calories off per meal             | 182 kcal, 52 % | 142 kcal, 57 %           | 121 kcal, 57 %  |
+  | The same without one meal (below) | 188 kcal, 52 % | 102 kcal, 31 %           | 95 kcal, 41 %   |
+  | Calories of all meals             | 40 % over      | 18 % over                | 8 % over        |
+  | Weight off per meal               | 58 %           | 28 %                     | 26 %            |
+  | Closest of the three in calories  | 5 of 20        | 7 of 20                  | 8 of 20         |
+  | Foods the app would ask about     | 23             | 15                       | 27              |
+  | Time per photo (median)           | 140 s          | 52 s                     | 2 s             |
+  | Cost per photo                    | –              | –                        | 0.6 US cents    |
 
-  One meal decides the 57 %: "chia pudding" is not in the food table, the
-  script took dry chia seeds (889 kcal too much), the app would have asked.
-  Without that meal it is 188 kcal, 52 % against 102 kcal, 31 %. Qwen3.5 leaves
-  out small foods more often. Twenty photos still show a direction, not a
-  precise ranking.
+  Between the two local ones, Qwen3.5 was closer on 13 of the 20 meals. The meal
+  left out in the second row is "chia pudding", which is not in the food table:
+  the script takes the likeliest food, dry chia seeds, where the app asks.
+  Claude names foods best, and its more precise names are matched worst.
+  Qwen3.5 leaves out small foods more often. Twenty photos still show a
+  direction, not a precise ranking.
 
+- Changed on 2026-12-31: the local model is `qwen3.5:4b` (3.3 GB, Apache 2.0)
+  instead of `qwen3-vl:4b-instruct`, because of these numbers. It would think
+  before it answers, so the request turns that off (`think: false`). The
+  local and the hosted model keep running side by side; weighed meals of our
+  own still decide.
 - Bad: memory grows from photo to photo. Qwen3-VL 4B reached the 7 GB limit at
   the 16th photo in a row and was killed; asked again, it answered. Qwen3.5 4B
   stood at 6 GB after its twenty.

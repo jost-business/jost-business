@@ -83,7 +83,7 @@ test('the models compared', async ({ page, mealsApi }) => {
     sugar: 6,
     estimates: [
       { ...how, estimator: 'hosted', model: 'claude-opus-5-6', kcal: hosted, sugar: 7, costUsd: 0.013, durationMs: 6000 },
-      { ...how, estimator: 'ollama', model: 'qwen3-vl:4b-instruct', kcal: local, sugar: 4, costUsd: null, durationMs: 140_000 },
+      { ...how, estimator: 'ollama', model: 'qwen3.5:4b', kcal: local, sugar: 4, costUsd: null, durationMs: 52_000 },
     ],
   });
   mealsApi.measurements = [meal(14, 520, 565, 640), meal(13, 700, 655, 590), meal(12, 430, 470, 555), meal(11, 610, 590, 730)];

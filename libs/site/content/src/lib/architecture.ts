@@ -27,7 +27,7 @@ const line = (...points: DiagramLine['points']): DiagramLine => ({ points });
 
 /** The whole at a glance, above the topics. */
 export const ARCHITECTURE_OVERVIEW: Diagram = {
-  alt: 'The browser reaches nginx, which joins the public site, Learn, Meals, Travel and Admin under one domain. The apps share a header, a web component. They call one API, which decides about access, reads and writes PostgreSQL and asks two AI models: Qwen3-VL on the own server and Claude at its provider.',
+  alt: 'The browser reaches nginx, which joins the public site, Learn, Meals, Travel and Admin under one domain. The apps share a header, a web component. They call one API, which decides about access, reads and writes PostgreSQL and asks two AI models: Qwen3.5 on the own server and Claude at its provider.',
   caption: 'One entrance, independent apps, one place that decides, two AI models',
   height: 460,
   boxes: [
@@ -41,7 +41,7 @@ export const ARCHITECTURE_OVERVIEW: Diagram = {
     { x: 2, y: 234, width: 316, height: 50, title: 'Shared header', text: 'a web component, loaded at runtime' },
     { x: 2, y: 318, width: 316, height: 52, title: 'API', text: 'one login, one place that decides', kind: 'strong' },
     { x: 2, y: 404, width: 100, height: 52, title: 'PostgreSQL', text: 'data and jobs' },
-    { x: 110, y: 404, width: 100, height: 52, title: 'Qwen3-VL', text: 'AI, own server', kind: 'strong' },
+    { x: 110, y: 404, width: 100, height: 52, title: 'Qwen3.5', text: 'AI, own server', kind: 'strong' },
     { x: 218, y: 404, width: 100, height: 52, title: 'Claude', text: 'AI, hosted' },
   ],
   lines: [
@@ -69,13 +69,13 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
     intro:
       'Calling an AI service is quickly done. Running a model yourself teaches what lies behind it: memory, speed, isolation, and how to find out whether its answers are any good. In Meals a photo goes to two models that know nothing of each other, one here and one at a provider.',
     diagram: {
-      alt: 'A photo of a meal reaches the API, which keeps a queue for each model. The local model, Qwen3-VL 4B, runs on the own server, the hosted one is Claude. Both answer in the same format, foods and grams. The calories come from a food table, and a person confirms the result.',
+      alt: 'A photo of a meal reaches the API, which keeps a queue for each model. The local model, Qwen3.5 4B, runs on the own server, the hosted one is Claude. Both answer in the same format, foods and grams. The calories come from a food table, and a person confirms the result.',
       caption: 'Two models, one question, and the facts from a table',
       height: 436,
       boxes: [
         { x: 60, y: 4, width: 200, height: 50, title: 'Photo of a meal', text: 'and a short note' },
         { x: 2, y: 88, width: 316, height: 52, title: 'API', text: 'a queue of its own for each model', kind: 'strong' },
-        { x: 2, y: 180, width: 150, height: 52, title: 'Qwen3-VL 4B', text: 'on my own server' },
+        { x: 2, y: 180, width: 150, height: 52, title: 'Qwen3.5 4B', text: 'on my own server' },
         { x: 168, y: 180, width: 150, height: 52, title: 'Claude', text: 'hosted, by API' },
         { x: 2, y: 272, width: 316, height: 52, title: 'Foods and grams', text: 'one format, checked by the API' },
         { x: 2, y: 358, width: 150, height: 74, title: 'Food table', text: 'knows the calories', kind: 'strong' },
@@ -94,7 +94,7 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
     points: [
       {
         title: 'Measured before it was chosen',
-        text: 'Two sizes of an open vision model were tested on this server with ten photos from Nutrition5k, a public dataset of meals whose foods were weighed. The small one recognised 32 of 36 foods, the one twice its size 33. It also took half again as long and too much memory, so the small one was chosen.',
+        text: 'A tool of my own shows any model the same twenty meals from Nutrition5k, a public dataset of meals whose foods were weighed. That is how the first local model was replaced: a newer one of the same size came closer to the true calories on 13 of the 20 meals and needs about a minute for a photo instead of more than two.',
       },
       {
         title: 'Locked in',
@@ -106,7 +106,7 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
       },
       {
         title: 'Models recognise, tables know',
-        text: 'In the test the models named foods well and weighed them badly, and asked about nutrients, one was simply wrong. So a model only names foods and estimates grams. Energy and nutrients come from the Swiss Food Composition Database, and nothing counts before a person has confirmed it.',
+        text: 'In the first test the models named foods well and weighed them badly, and asked about nutrients, one was simply wrong. So a model only names foods and estimates grams. Energy and nutrients come from the Swiss Food Composition Database, and nothing counts before a person has confirmed it.',
       },
       {
         title: 'Judged by meals that were weighed',
@@ -116,7 +116,8 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
     rejected: [
       {
         title: 'Only a hosted model',
-        reason: 'Probably the fastest way to a good answer, but it teaches nothing about running a model, and leaves no choice but the provider.',
+        reason:
+          'By far the fastest, about two seconds for a photo, and in the test only a little closer in calories than the small one here. But it teaches nothing about running a model, and leaves no choice but the provider.',
       },
       {
         title: 'A larger model on a second server',
@@ -125,7 +126,7 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
       { title: 'Asking the model for the calories', reason: 'One step less, but the number would be a guess that looks like a fact.' },
     ],
     price:
-      'Without a graphics card a photo takes the local model over two minutes, so everything around it has to work without waiting. Two models are two integrations to look after, and as long as both run, every photo also goes to the provider of the hosted one.',
+      'Without a graphics card a photo takes the local model about a minute, so everything around it has to work without waiting. Two models are two integrations to look after, and as long as both run, every photo also goes to the provider of the hosted one.',
   },
   {
     id: 'ai-coding',

@@ -74,7 +74,7 @@ export function estimatorsFrom(env: Record<string, string | undefined>, log: Pic
     },
     ollama: () => {
       const url = env['OLLAMA_URL'];
-      return url ? new OllamaEstimator(url, env['OLLAMA_MODEL'] ?? 'qwen3-vl:4b-instruct') : undefined;
+      return url ? new OllamaEstimator(url, env['OLLAMA_MODEL'] ?? 'qwen3.5:4b') : undefined;
     },
   };
   return [...new Set(names)].flatMap(name => {

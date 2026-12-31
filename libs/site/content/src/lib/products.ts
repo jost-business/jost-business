@@ -89,12 +89,12 @@ export const PRODUCTS: readonly Product[] = [
       },
       {
         title: 'Waiting is not an option',
-        problem: 'The local model needs minutes for a photo. Nobody looks at a spinner that long.',
+        problem: 'The local model needs about a minute for a photo, and several photos queue. Nobody looks at a spinner that long.',
         choice:
           'A photo is saved at once and its estimate becomes a job in PostgreSQL, with a queue for each model, so the quick one never waits for the slow one. A restart loses nothing, and an event tells the open app when a result is there.',
       },
     ],
-    tech: ['Qwen3-VL', 'Ollama', 'Claude API', 'Structured outputs', 'Angular 22', 'NgRx SignalStore', 'PWA', 'Fastify', 'PostgreSQL', 'Docker'],
+    tech: ['Qwen3.5', 'Ollama', 'Claude API', 'Structured outputs', 'Angular 22', 'NgRx SignalStore', 'PWA', 'Fastify', 'PostgreSQL', 'Docker'],
     topics: ['ai-models', 'ai-coding', 'permissions', 'live-access', 'micro-frontends', 'events', 'decisions'],
     learned:
       'With AI the model is the smaller part of the work. What makes it useful is around it: a narrow question, facts from a reliable source, and a way to measure.',

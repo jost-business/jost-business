@@ -220,7 +220,7 @@ and runs, but suggests nothing.
    ```bash
    docker compose create ollama     # makes the volume
    docker run -d --rm --name meals-pull -v jost-business_ollama_data:/root/.ollama ollama/ollama:0.40.26
-   docker exec meals-pull ollama pull qwen3-vl:4b-instruct
+   docker exec meals-pull ollama pull qwen3.5:4b
    docker stop meals-pull
    ```
 
@@ -241,15 +241,16 @@ nohup docker compose exec -T api node apps/api/src/cli/evaluate-models.js qwen3-
   > ~/models.md 2> ~/models.log < /dev/null &
 ```
 
-It takes about an hour per local model and goes on when the connection to the
+It takes up to an hour per local model and goes on when the connection to the
 server ends; `docker compose exec api pkill -f evaluate-models` stops it and
 sums up what it has. Measure at a quiet time: photos sent through the app wait
-longer, and they make the models look slower than they are. `hosted` as a name measures Claude too, for about a cent a
-photo. The model the app uses is `OLLAMA_MODEL` in `docker-compose.yml`.
+longer, and they make the models look slower than they are. `hosted` as a name
+measures Claude too, for about half a cent a photo. The model the app uses
+is `OLLAMA_MODEL` in `docker-compose.yml`.
 `docker exec jost-business-ollama-1 ollama rm <name>` removes one that lost.
 
-A photo keeps the local model busy for minutes on four of the six cores. Before
-building images on a server short of memory: `docker compose stop ollama`, and
+A photo keeps the local model busy for about a minute on four of the six
+cores. Before building images on a server short of memory: `docker compose stop ollama`, and
 `docker compose start ollama` afterwards. Photos sent meanwhile get no estimate
 from it.
 

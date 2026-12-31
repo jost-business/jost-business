@@ -93,7 +93,7 @@ services:
       - MEAL_ESTIMATORS=${MEAL_ESTIMATORS:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OLLAMA_URL=http://ollama:11434
-      - OLLAMA_MODEL=qwen3-vl:4b-instruct
+      - OLLAMA_MODEL=qwen3.5:4b
       - MEAL_PHOTO_EDGE=${MEAL_PHOTO_EDGE:-640}
     volumes:
       # Trip photos: uploaded through the site, kept across rebuilds
@@ -120,7 +120,7 @@ services:
     environment:
       - OLLAMA_NO_CLOUD=1
       - OLLAMA_CONTEXT_LENGTH=4096
-      # A photo takes minutes and all of these limits: one at a time
+      # A photo takes about a minute and all of these limits: one at a time
       - OLLAMA_NUM_PARALLEL=1
       - OLLAMA_MAX_LOADED_MODELS=1
     # The site keeps two of the six cores and enough memory while a photo is looked at

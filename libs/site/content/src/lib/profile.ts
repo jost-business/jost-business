@@ -50,13 +50,13 @@ export const PROFILE: Profile = {
   aiAtWork: [
     {
       title: 'A language model on my own server',
-      text: 'An open vision model, Qwen3-VL, runs next to the site with Ollama: chosen by a test, limited in memory and cut off from the internet.',
+      text: 'An open vision model, Qwen3.5, runs next to the site with Ollama: chosen by a test, limited in memory and cut off from the internet.',
     },
     { title: 'Hosted models', text: 'Claude is connected through its API and answers in a fixed JSON schema. The time and cost of each answer are recorded.' },
     { title: 'AI that sees', text: 'In Meals both models look at a photo of a plate, name the foods and estimate their weight.' },
     {
       title: 'Measuring instead of believing',
-      text: 'The local model was chosen by a test on meals whose weight is known. The app compares it with the hosted one on everyday meals that were weighed.',
+      text: 'A tool of my own tests models on meals whose weight is known, and the local one was replaced when a newer one did better. The app compares it with the hosted one on everyday meals that were weighed.',
     },
     {
       title: 'AI agents in development',
