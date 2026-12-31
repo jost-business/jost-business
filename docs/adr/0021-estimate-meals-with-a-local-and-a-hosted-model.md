@@ -168,8 +168,30 @@ bought no better calories. The hosted model is a Claude model at first.
   a loaded model fit into memory together, or stop the model first.
 - Follow-up: measure smaller photos. With the 8B, a photo's answer took under
   30 s of 3.5 minutes; nearly all the rest went before the first word.
-- Follow-up: an evaluation script in the repo that repeats the test above, so
-  every new model or prompt is measured the same way.
+- Follow-up, done: `apps/api/src/cli/evaluate-models.ts` measures any model on
+  twenty weighed meals of Nutrition5k with the app's own photo size, prompt and
+  food table, so every new model or prompt is measured the same way
+  (`DEPLOYMENT.md`, "Trying another model"). First run on 2026-12-31:
+
+  |                               | Qwen3-VL 4B    | Qwen3.5 4B, not thinking |
+  | ----------------------------- | -------------- | ------------------------ |
+  | Answered                      | 20 of 20       | 20 of 20                 |
+  | Calories off per meal         | 182 kcal, 52 % | 142 kcal, 57 %           |
+  | Calories of all meals         | 40 % over      | 18 % over                |
+  | Weight off per meal           | 58 %           | 28 %                     |
+  | Closest in calories           | 7 of 20        | 13 of 20                 |
+  | Foods the app would ask about | 23             | 15                       |
+  | Time per photo (median)       | 140 s          | 52 s                     |
+
+  One meal decides the 57 %: "chia pudding" is not in the food table, the
+  script took dry chia seeds (889 kcal too much), the app would have asked.
+  Without that meal it is 188 kcal, 52 % against 102 kcal, 31 %. Qwen3.5 leaves
+  out small foods more often. Twenty photos still show a direction, not a
+  precise ranking.
+
+- Bad: memory grows from photo to photo. Qwen3-VL 4B reached the 7 GB limit at
+  the 16th photo in a row and was killed; asked again, it answered. Qwen3.5 4B
+  stood at 6 GB after its twenty.
 - Follow-up: after about 30 weighed meals, compare both models by the error in
   calories per meal, then sugar, and choose. A photo alone does not show
   weight, so the hosted model may recognise more and still weigh badly.
