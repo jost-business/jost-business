@@ -26,6 +26,36 @@ const FOODS: [name: string, category: string, kcal: number, synonyms?: string][]
   ['Sugar, white', 'Sweets/Sugar and sweeteners', 400],
   ['Sugar pea, raw', 'Vegetables/Fresh vegetables', 40],
   ['Eggplant, steamed', 'Vegetables/Cooked', 25, 'Aubergine'],
+  ['Apple, fresh', 'Fruit/Fresh fruit', 50],
+  ['Onion, raw', 'Vegetables/Fresh vegetables', 40],
+  ['Radicchio red, raw', 'Vegetables/Fresh vegetables', 20],
+  ['Celery, raw', 'Vegetables/Fresh vegetables', 18],
+  ['Tuna salad on oil-vinagre-dressing (made from tuna in water)', 'Fish/Dishes', 110],
+  ['Poultry with skin (average), raw', 'Meat and offal/Poultry', 160],
+  ['Chicken, leg with skin, roasted', 'Meat and offal/Poultry', 185],
+  ['Rice drink, plain', 'Non-alcoholic beverages/Drinks', 55],
+  ['Bean, green, steamed', 'Vegetables/Cooked', 30],
+  ['Tomato, raw', 'Vegetables/Fresh vegetables', 20],
+  ['Cherry, raw', 'Fruit/Fresh fruit', 60],
+  ['Chia seed', 'Nuts and seeds', 480],
+  ['Pudding, vanilla', 'Sweets/Desserts', 100],
+  ['Cheese grated', 'Milk and dairy products/Cheese', 400],
+  ['Milk chocolate with almond', 'Sweets/Chocolate', 530],
+  ['Almond drink, plain', 'Non-alcoholic beverages/Drinks', 30],
+  ['Soya drink, plain', 'Non-alcoholic beverages/Drinks', 40],
+  ['Soy drink, chocolate', 'Non-alcoholic beverages/Drinks', 76],
+  ['Green pea, raw', 'Vegetables/Fresh vegetables', 90],
+  ['Leafy salad (average), raw', 'Vegetables/Fresh vegetables', 17],
+  ['Rosti (shredded potatoes), unprepared', 'Cereal products, pulses and potatoes/Potatoes', 108],
+  ['Coconut', 'Fruit/Fresh fruit', 380],
+  ['Coconut, dried (coco flakes)', 'Fruit/Dried fruit', 650],
+  ['Porridge, prepared (with full fat milk)', 'Cereal products, pulses and potatoes/Cereals', 150],
+  ['Oat flakes', 'Cereal products, pulses and potatoes/Cereals', 380],
+  ['Turkey, brest, pan fried', 'Meat and offal/Poultry', 140],
+  ['Sunflower oil', 'Fats and oils', 900],
+  ['Sunflower seeds', 'Nuts and seeds', 600],
+  ['Tomato soup', 'Dishes/Soups', 40],
+  ['Lentil, cooked', 'Cereal products, pulses and potatoes/Pulses', 130],
 ];
 const matcher = new FoodMatcher(FOODS.map(([name, category, kcal, synonyms = ''], id) => ({ id, name, category, kcal, synonyms })));
 const nameOf = (id: number | null) => (id === null ? null : FOODS[id][0]);
@@ -45,6 +75,21 @@ describe('FoodMatcher', () => {
     // Words of a real answer: how it was peeled or ground does not make it another food
     ['kiwi fruit, raw, peeled', 'Kiwi fruit, raw'],
     ['icing sugar', 'Sugar, white'],
+    // Skin and colour say nothing about an apple, whatever else in the table has them
+    ['apple, raw, with skin', 'Apple, fresh'],
+    ['apple, red, raw', 'Apple, fresh'],
+    ['red onion, raw, sliced', 'Onion, raw'],
+    ['chicken leg, roasted, with skin', 'Chicken, leg with skin, roasted'],
+    ['chicken breast, grilled, diced', 'Chicken, brest, pan fried (without addition of fat and salt)'],
+    ['tomatoes, cherry', 'Tomato, raw'],
+    ['cheese, shredded', 'Cheese grated'],
+    ['rice', 'Rice polished, cooked in salted water'],
+    ['almond milk', 'Almond drink, plain'],
+    ['soy milk', 'Soya drink, plain'],
+    ['mixed greens', 'Leafy salad (average), raw'],
+    ['coconut, shredded', 'Coconut, dried (coco flakes)'],
+    ['oatmeal, cooked', 'Porridge, prepared (with full fat milk)'],
+    ['oatmeal, raw', 'Oat flakes'],
   ])('%s is %s', (asked, expected) => {
     expect(match(asked)).toBe(expected);
   });
@@ -72,6 +117,31 @@ describe('FoodMatcher', () => {
     expect(alternativeIds.map(nameOf)).toContain('Rice polished, cooked in salted water');
     expect(matcher.match('xyzzy')).toEqual({ foodId: null, alternativeIds: [] });
     expect(matcher.match('')).toEqual({ foodId: null, alternativeIds: [] });
+  });
+
+  it.each([
+    // What is in it or on it does not make it that
+    ['tuna salad with celery', 'Tuna salad on oil-vinagre-dressing (made from tuna in water)'],
+    // The last word says what it is
+    ['lentil soup', 'Tomato soup'],
+    // Dry seeds are not on a plate
+    ['chia pudding', 'Pudding, vanilla'],
+    // The table only has it out of the packet
+    ['hash browns', 'Rosti (shredded potatoes), unprepared'],
+    // Skin is fat on poultry, unlike on an apple
+    ['turkey, roasted, with skin', 'Turkey, brest, pan fried'],
+    // Breaded has far more calories, red beans are not green ones
+    ['chicken breast, breaded, baked', 'Chicken, brest, pan fried (without addition of fat and salt)'],
+    ['red beans', 'Bean, green, steamed'],
+  ])('asks about %s, and offers %s first', (asked, first) => {
+    const { foodId, alternativeIds } = matcher.match(asked);
+    expect(foodId).toBeNull();
+    expect(nameOf(alternativeIds[0])).toBe(first);
+  });
+
+  it('takes neither the oil nor the seeds when only the plant is named', () => {
+    expect(matcher.match('sunflower').foodId).toBeNull();
+    expect(matcher.match('greens').foodId).toBeNull();
   });
 
   it('finds foods while the last word is still being typed', () => {

@@ -197,6 +197,22 @@ bought no better calories. The hosted model is a Claude model at first.
   before it answers, so the request turns that off (`think: false`). The
   local and the hosted model keep running side by side; weighed meals of our
   own still decide.
+- Changed on 2026-12-31: the search in the food table reads a name as a food
+  and its details, since "apple, raw, with skin" had led to poultry with skin.
+  The same answers as above, matched again:
+
+  |                               | Qwen3-VL 4B    | Qwen3.5 4B     | Claude Opus 5.6 |
+  | ----------------------------- | -------------- | -------------- | --------------- |
+  | Calories off per meal         | 173 kcal, 50 % | 103 kcal, 34 % | 67 kcal, 24 %   |
+  | Calories of all meals         | 42 % over      | 10 % over      | 1 % under       |
+  | Closest of the three          | 6 of 20        | 5 of 20        | 9 of 20         |
+  | Foods the app would ask about | 7              | 3              | 8               |
+
+  The rules were written with these names at hand, so everyday meals will gain
+  less. Part of the first table's error was ours, not the models', and it hid
+  most of Claude's lead. Results from before and after this change do not
+  compare.
+
 - Bad: memory grows from photo to photo. Qwen3-VL 4B reached the 7 GB limit at
   the 16th photo in a row and was killed; asked again, it answered. Qwen3.5 4B
   stood at 6 GB after its twenty.

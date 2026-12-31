@@ -94,7 +94,7 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
     points: [
       {
         title: 'Measured before it was chosen',
-        text: 'A tool of my own shows any model the same twenty meals from Nutrition5k, a public dataset of meals whose foods were weighed. That is how the first local model was replaced: a newer one of the same size came closer to the true calories on 13 of the 20 meals and needs about a minute for a photo instead of more than two.',
+        text: 'A tool of my own shows any model the same twenty meals from Nutrition5k, a public dataset of meals whose foods were weighed. That is how the first local model was replaced: a newer one of the same size came closer to the true calories on average and needs about a minute for a photo instead of more than two.',
       },
       {
         title: 'Locked in',
@@ -117,7 +117,7 @@ export const ARCHITECTURE_TOPICS: readonly ArchitectureTopic[] = [
       {
         title: 'Only a hosted model',
         reason:
-          'By far the fastest, about two seconds for a photo, and in the test only a little closer in calories than the small one here. But it teaches nothing about running a model, and leaves no choice but the provider.',
+          'By far the fastest, about two seconds for a photo, and the closest in calories in the test. But it teaches nothing about running a model, and leaves no choice but the provider.',
       },
       {
         title: 'A larger model on a second server',

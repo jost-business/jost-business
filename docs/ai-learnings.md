@@ -415,3 +415,11 @@ jeweils am Ende ihres Abschnitts, mit Datum.
   einem Teil „alle“ und aus einer Bitte eine Garantie. Für Texte nach
   aussen (Website, Angebot, Dokumentation) einen Agenten mit frischem
   Kontext jede Aussage belegen lassen. (2026-12-30)
+- **Vor dem Modell den eigenen Code verdächtigen.** Im Vergleich lag das
+  grosse Modell kaum vor dem kleinen. Der Grund war nicht das Modell, sondern
+  der Schritt danach: Unsere Zuordnung kam mit seinen genaueren Antworten
+  schlechter zurecht. Nach der Korrektur halbierte sich sein Fehler fast,
+  ohne neues Modell und ohne neuen Prompt. Darum die Rohantworten jeder
+  Messung aufheben und die schlimmsten Ausreisser einzeln ansehen, bevor man
+  Modelle wechselt. Mit den Rohantworten lässt sich jede Änderung am eigenen
+  Code in Sekunden und ohne Kosten nachmessen. (2026-12-31)

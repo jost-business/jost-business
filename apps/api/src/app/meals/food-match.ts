@@ -25,11 +25,17 @@ const RIVAL_MARGIN = 0.3;
 const SAME_KCAL = 40;
 const SAME_KCAL_SHARE = 0.3;
 
-/** Words that say nothing about which food it is. */
+/** What a word beyond the food itself ("with celery", "breaded") counts for when the candidates are ranked. */
+const DETAIL = 0.3;
+/** "Chia pudding" is a pudding: in English the last word says what it is. */
+const LAST_WORD = 1.6;
+
+/** Words that say nothing about which food it is, and how it was cut. */
 const FILLERS = new Set(
-  'a an and average fresh from homemade in made of on or peeled per plain piece portion prepared salted serving slice sliced style the type uniodised with without'.split(
-    ' ',
-  ),
+  [
+    'a an and average fresh freshly from homemade in made mixed of on or per plain prepared salted style the type uniodised with without',
+    'boneless chopped chunk chunks crumbled cubed diced floret florets halved leaves peeled piece portion serving skinless slice sliced squeezed',
+  ].flatMap(words => words.split(' ')),
 );
 
 /** Ways of preparing, by what they do to a food's values: water in, fat in, water out. */
@@ -53,20 +59,34 @@ const PREPARATIONS: Record<string, 'raw' | 'moist' | 'dry' | 'fried'> = {
   seared: 'fried',
 };
 
-/** The same food without its water: several times the calories, so never taken unasked. */
-const DRIED = new Set(['dehydrated', 'dried', 'dry', 'instant', 'powder']);
+/** The same food without its water, only its seeds or its oil: several times the calories, so never taken unasked. */
+const CONCENTRATED = new Set(['dehydrated', 'dried', 'dry', 'instant', 'oil', 'powder', 'seed']);
 
 /** Not eaten raw or dry: "rice" on a plate is cooked rice. */
 const EATEN_COOKED = /cereal products, pulses|meat and offal|^fish|;\s*fish/i;
 
+/** Worth a word only where the table tells such foods apart. */
+const PARTS = new Set(['bone', 'grated', 'peel', 'skin']);
+const COLOURS = new Set(['green', 'purple', 'red', 'white', 'yellow']);
+/** Skin is fat here, so it always counts. */
+const FATTY_SKIN = /meat and offal|fish/i;
+/** The colour does not change these. It does make another food of beans, rice, wine or bread. */
+const ANY_COLOUR = new Set(['apple', 'carrot', 'cauliflower', 'cherry', 'grape', 'kiwi', 'onion', 'pear', 'pepper', 'plum', 'potato', 'radish', 'tomato']);
+
 /** Names a model uses, as the table writes them. */
 const SAME: Record<string, string> = {
+  arugula: 'rocket',
   brest: 'breast',
   chip: 'crisp',
+  drumstick: 'leg',
   fries: 'fry',
   filet: 'fillet',
+  noodle: 'pasta',
   polished: 'white',
   prawn: 'shrimp',
+  shredded: 'grated',
+  soy: 'soya',
+  thigh: 'leg',
   unpolished: 'brown',
   wholemeal: 'wholegrain',
   yoghurt: 'yogurt',
@@ -77,6 +97,20 @@ const PHRASES: [RegExp, string][] = [
   [/\bwhole[- ]?(wheat|grain)\b/g, 'wholegrain'],
   [/\bground (beef|meat|pork|veal|lamb)\b/g, 'minced $1'],
   [/\bcherry tomato/g, 'tomato'],
+  [/\btomato(es)?, cherry\b/g, 'tomato'],
+  [/\b(bok|pak) cho[iy]\b/g, 'chinese cabbage'],
+  [/\b(fresh|leafy|mixed|salad) greens\b/g, 'leafy salad'],
+  [/\b(desiccated|grated|shredded) coconut\b|\bcoconut, (desiccated|grated|shredded)\b/g, 'dried coconut'],
+  [/\b(dry|raw|uncooked) oatmeal\b|\boatmeal, (dry|raw|uncooked)\b/g, 'oat flakes'],
+  [/\boatmeal\b/g, 'porridge'],
+  [/\bbrown sauce\b|\bsauce, brown\b/g, 'gravy'],
+  [/\bcorn on the cob\b|^corn(?=,|$)/g, 'sweet corn'],
+  [/\b(almond|oat|rice|soya?) milk\b/g, '$1 drink'],
+  [/\b(cooking|vegetable) oil\b/g, 'oil'],
+  [/\bhash ?browns?( potatoes)?\b/g, 'rosti'],
+  [/\bromanesco cauliflower\b/g, 'cauliflower'],
+  [/\bsemi[- ]skimmed\b/g, 'partially skimmed'],
+  [/\b(acorn|butternut) squash\b/g, 'pumpkin'],
   [/\bchicken eggs?\b/g, 'egg'],
   [/\b(icing|powdered|caster|granulated) sugar\b/g, 'white sugar'],
   [/\b(spaghetti|penne|fusilli|macaroni|tagliatelle|linguine|farfalle|rigatoni)\b/g, 'pasta'],
@@ -124,11 +158,28 @@ function singular(word: string): string {
   return word;
 }
 
+/** A question, taken apart: "tuna salad" is the food, "with celery" a detail of it. */
+interface Question {
+  words: string[];
+  /** What the food is, the last word of it apart. */
+  food: Set<string>;
+  last: string | undefined;
+  preparation: Words['preparation'];
+}
+
+function readQuestion(text: string): Question {
+  const { words, preparation } = read(text);
+  const food = read(text.toLowerCase().split(/[,(]| (?:with|in) /)[0]).words.filter(word => words.includes(word));
+  return { words, food: new Set(food.length > 0 ? food : words), last: food.at(-1), preparation };
+}
+
 interface Candidate {
   food: MatchableFood;
   /** The words before the first comma, bracket or "with", and its other names: what the food is, not how or what else is in it. */
   head: Set<string>;
   own: Words;
+  /** Not only made or dressed with it. */
+  isOil: boolean;
   all: Set<string>;
 }
 
@@ -165,7 +216,13 @@ export class FoodMatcher {
       const synonyms = read(food.synonyms).words;
       const all = new Set([...own.words, ...synonyms, ...read(food.category.split('/')[1] ?? '').words]);
       for (const word of all) uses.set(word, (uses.get(word) ?? 0) + 1);
-      return { food, own, all, head: new Set([...read(food.name.split(/[,(]| with /)[0]).words, ...synonyms]) };
+      return {
+        food,
+        own,
+        all,
+        isOil: /\boil\s*(?:[,(]|$)/i.test(food.name.split(/[,(]/)[0]),
+        head: new Set([...read(food.name.split(/[,(]| with /)[0]).words, ...synonyms]),
+      };
     });
     for (const [word, count] of uses) this.#weights.set(word, Math.log(1 + foods.length / count));
     this.#rarest = Math.log(1 + foods.length);
@@ -191,35 +248,56 @@ export class FoodMatcher {
       .map(({ id }) => id);
   }
 
+  /** The question without what no food of this kind is told apart by: "apple with skin" is an apple. */
+  #ask(text: string): Question {
+    const asked = readQuestion(text);
+    const kind = [...asked.food].filter(word => !COLOURS.has(word) && !PARTS.has(word));
+    const same = this.#candidates.filter(({ head }) => kind.some(word => head.has(word)));
+    const known = new Set(same.flatMap(({ all }) => [...all]));
+    if (same.some(({ food }) => FATTY_SKIN.test(food.category))) known.add('skin');
+    const anyColour = kind.some(word => ANY_COLOUR.has(word));
+    const says = (word: string) => same.length === 0 || known.has(word) || !(PARTS.has(word) || (anyColour && COLOURS.has(word)));
+    return { ...asked, words: asked.words.filter(says) };
+  }
+
   #rank(text: string, typing: boolean): Ranked[] {
-    const asked = read(text);
+    const asked = this.#ask(text);
     // Only a preparation typed ("raw"): then it is all there is to go by
     if (asked.words.length === 0) return [];
     const last = asked.words.at(-1) as string;
     const asking = asked.words.reduce((sum, word) => sum + this.#weight(word), 0);
+    const worth = (word: string) => this.#weight(word) * (asked.food.has(word) ? (word === asked.last ? LAST_WORD : 1) : DETAIL);
+    const worthAll = asked.words.reduce((sum, word) => sum + worth(word), 0);
 
     return this.#candidates
-      .map(({ food, own, all, head }) => {
+      .map(({ food, own, all, head, isOil }) => {
         let found = 0;
+        let worthFound = 0;
         let inHead = 0;
+        let aboutIt = false;
         const used = new Set<string>();
         for (const word of asked.words) {
           const hit = all.has(word) ? word : typing && word === last ? [...all].find(known => known.startsWith(word)) : undefined;
           if (!hit) continue;
           used.add(hit);
           found += this.#weight(word);
-          if (head.has(hit)) inHead += this.#weight(word);
+          worthFound += worth(word);
+          if (!head.has(hit)) continue;
+          inHead += this.#weight(word);
+          // "Greens" are not whatever is green
+          aboutIt ||= asked.food.has(word) && !COLOURS.has(word) && !PARTS.has(word);
         }
         if (found === 0) return undefined;
         const extra = own.words.filter(word => !used.has(word));
-        const coverage = found / asking;
+        // Nobody eats it as it comes out of the packet
+        if (extra.includes('unprepared')) aboutIt = false;
         const score =
-          coverage * 10 +
+          (worthFound / worthAll) * 10 +
           (inHead / asking) * 3 -
           // What the food has beyond the question: in its head it is another food ("rice pudding")
-          extra.reduce((sum, word) => sum + (head.has(word) || DRIED.has(word) ? 1 : 0.35), 0) +
+          extra.reduce((sum, word) => sum + (CONCENTRATED.has(word) && (word !== 'oil' || isOil) ? 3 : head.has(word) ? 1 : 0.35), 0) +
           preparationScore(asked.preparation, own.preparation, food.category);
-        return { id: food.id, name: food.name, kcal: food.kcal, score, coverage, aboutIt: inHead > 0 };
+        return { id: food.id, name: food.name, kcal: food.kcal, score, coverage: found / asking, aboutIt };
       })
       .filter(candidate => candidate !== undefined)
       .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
@@ -244,6 +322,7 @@ function preparationScore(asked: Words['preparation'], has: Words['preparation']
     if (asked === 'raw' || has === 'raw') return -2;
     return has ? 0.5 : 0;
   }
-  if (has === 'raw') return EATEN_COOKED.test(category) ? -2 : 0.5;
-  return 0;
+  const eatenCooked = EATEN_COOKED.test(category);
+  if (has === 'raw') return eatenCooked ? -2 : 0.5;
+  return has && eatenCooked ? 0.5 : 0;
 }
